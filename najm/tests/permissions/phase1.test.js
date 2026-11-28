@@ -273,9 +273,11 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'راتب11'); XLSX.writeFile(wb, inF);
     const cF = path.join(dir, 'c.txt');
     const info = JSON.parse(execFileSync('node', [path.resolve(__dirname, '../../tools/attendance-sheet.js'), inF, outF, '--compact', cF], { env: process.env }).toString().trim().split('\n').pop());
-    const out = JSON.parse(fs.readFileSync(outF, 'utf8')); const payload = fs.readFileSync(cF, 'utf8'); fs.rmSync(dir, { recursive: true });
+    const out = JSON.parse(fs.readFileSync(outF, 'utf8')); const payload = fs.readFileSync(cF, 'utf8');
+    execFileSync('node', [path.resolve(__dirname, '../../tools/attendance-sheet.js'), inF, outF, '--compact', cF, '--times'], { env: process.env }); const withT = fs.readFileSync(cF, 'utf8'); fs.rmSync(dir, { recursive: true });
+    eq(withT, '2026-11|125:3@483-1020');   // --times: دخول 8:03 = 483 دقيقة · خروج 17:00 = 1020
     eq([payload, info.md5 === require('crypto').createHash('md5').update(payload).digest('hex')], ['2026-11|125:3', true]);   // الأيام بعد آخر بصمة بتتشال
-    eq(out, [{ code: '125', day: '2026-11-01', shift: '8:00 AM', in: '8:03 AM', leave: '' }, { code: '125', day: '2026-11-02', shift: '8:00 AM', in: '', leave: 'مرضي' }]);
+    eq(out, [{ code: '125', day: '2026-11-01', shift: '8:00 AM', in: '8:03 AM', leave: '', out: '5:00 PM' }, { code: '125', day: '2026-11-02', shift: '8:00 AM', in: '', leave: 'مرضي', out: '' }]);
     ok(!['7171717', '5252525', '4545454', '6363636'].some(v => (JSON.stringify(out) + payload).includes(v)), 'money columns leaked');
   });
   test('التحديث اليومي بالصيغة الصغيرة: md5 لازم يطابق، والحكم صح، ومن غير أوقات', async () => {
@@ -377,6 +379,25 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     await save('ops', '0000', 'day_review', { day: d3, code: x }, { kind: 'leave' });
     eq((await att(d3)).att, 'leave');   // الإجازة حالة منفصلة عن الراحة
     await db.query("update najm_settings set data = data - 'monthsFinal' where id = 1");
+    await db.query("delete from najm_alerts where kind = 'sheet_changed'");
+  });
+  test('ساعات الدخول والخروج الفعلية: بتتخزن من الشيت، والـ HR والتشغيل بس بيقروها، ودقايق التأخير بتتحسب', async () => {
+    const x = (await db.query("select code from najm_employees where branch=$1 and active and shift='Morning' and dept<>'قسم البقاله' order by code limit 1 offset 9", [B])).rows[0].code;
+    const md = p => require('crypto').createHash('md5').update(p).digest('hex');
+    // فبراير 2026: يوم 1: تأخير 17 دقيقة (دخول 8:17=497 · خروج 17:03=1023) · يوم 2: بدري (7:50=470) · يوم 3: خروج مفيش
+    const px = `2026-02|${x}:17@497-1023,0@470-1000,45@540`;
+    await db.query('select najm_att_sync_compact($1,$2,$3)', [px, md(px), 'f']);
+    await save('ops', '0000', 'user', { username: 'hr2' }, { name: 'HR تانية', role: 'hr', pin: '3232' });
+    const hm = async (u, pin, m) => (await asAnon(db, 'select najm_hr_month($1,$2,$3) r', [u, pin, m]))[0].r;
+    const r = await hm('hr2', '3232', '2026-02');
+    const d = Object.fromEntries(r.days.filter(q => q.code === x).map(q => [q.day.slice(8, 10), [q.att, q.in, q.out, q.late]]));
+    eq(d, { '01': ['late', '08:17', '17:03', 17], '02': ['on', '07:50', '16:40', 0], '03': ['vlate', '09:00', null, 45] });
+    eq(r.emps.some(e => e.code === x), true);
+    eq((await hm('ops', '0000', '2026-02')).days.length > 0, true);
+    eq((await hm('br', '1111', '2026-02')).error, 'najm: HR or operations only');
+    eq((await hm('hr2', '3232', 'bad')).error, 'najm: bad month');
+    // الجدول نفسه مقفول: مفيش حد (حتى لو anon) يقرا منه
+    eq((await asAnon(db, 'select count(*)::int n from najm_att_times'))[0].n, 0);   // RLS من غير policy: الجدول بيرجّع صفر صفوف لأي حد
     await db.query("delete from najm_alerts where kind = 'sheet_changed'");
   });
   test('جدول الراحات: اليوم الفاضي المخطط = راحة (حتى يومين ورا بعض)، وغير المخطط = غياب، ومن غير جدول = الحساب القديم', async () => {

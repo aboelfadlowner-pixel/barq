@@ -80,7 +80,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     await as({ username: 'haitham', name: 'هيثم', role: 'branch', branch: 'البيطاش الرئيسي', shift: '', depts: [] });
     ok(!(await p.evaluate(() => TABS.some(t => t[0] === 'review' && t[2]()))), 'branch manager still sees the review tab');
     await as({ username: 'hr1', name: 'الـ HR', role: 'hr', branch: '', shift: '', depts: [] });
-    eq(await p.evaluate(() => TABS.filter(tabOn).map(t => t[0])), ['review']);   // الـ HR تاب واحد بس (والبحث بيتضاف بعدين)
+    eq(await p.evaluate(() => TABS.filter(tabOn).map(t => t[0])), ['review', 'hr']);   // الـ HR تابين بس: المراجعة والبحث/التصدير
     await p.evaluate(code => { S.dayReview = { pending: [{ code, day: '2026-11-04' }], done: [], plan: { [code]: ['2026-11-03', '2026-11-10'] } }; day('2026-11-04').att[code] = 'abs'; go('review'); }, e.code);
     const t = await main(); ok(t.includes('أيام محتاجة مراجعة') && t.includes(e.name) && t.includes('متحسب غياب'), 'branch review screen');
     await p.evaluate(code => { document.getElementById('rv-' + code + '-2026-11-04').value = 'بدّل راحته'; reviewDo(code, '2026-11-04', 'off'); }, e.code);
@@ -90,6 +90,21 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     const o = await main(); ok(o.includes('القرارات اللي اتاخدت') && o.includes('بدّل راحته') && o.includes('راحة'), 'ops does not see the decision');
     await p.evaluate(code => reviewUndo(code, '2026-11-04'), e.code); await p.waitForTimeout(150);
     eq(await p.evaluate(code => [peekDay('2026-11-04').att[code], dayRev().pending.length], e.code), ['abs', 1]);
+  });
+  test('ملفات الحضور (HR / تشغيل): بحث بالكود أو الاسم بيعرض أيام الموظف وحالته، والتصدير شغال', async () => {
+    await as({ username: 'hr1', name: 'الـ HR', role: 'hr', branch: '', shift: '', depts: [] });
+    const e = await p.evaluate(() => { const e = activeEmps().find(x => x.branch === 'البيطاش الرئيسي'); return { code: e.code, name: e.name }; });
+    await p.evaluate(() => { HRV = { month: '', data: null, q: '', code: '', busy: false }; go('hr'); });
+    await p.waitForTimeout(400);
+    ok((await main()).includes('ملفات الحضور'), 'hr file view');
+    await p.evaluate(code => { HRV.q = code; HRV.code = code; render(); }, e.code);
+    const t = await main(); ok(t.includes(e.name) && t.includes('تصدير الموظف') && t.includes('تأخير (دقيقة)'), 'employee detail missing: ' + t.slice(0, 200));
+    // مدير الفرع مبيشوفش التاب
+    await as({ username: 'haitham', name: 'هيثم', role: 'branch', branch: 'البيطاش الرئيسي', shift: '', depts: [] });
+    ok(!(await p.evaluate(() => TABS.some(t => t[0] === 'hr' && t[2]()))), 'branch sees hr file');
+    // تصدير الشهر: بيعمل ملف Excel (شيت «ملخص» و«تفصيل الأيام»)
+    const sheets = await p.evaluate(() => { let names = null; const w = XLSX.writeFile; XLSX.writeFile = (wb, n) => { names = [wb.SheetNames, n]; }; hrExportAll(); XLSX.writeFile = w; return names; });
+    eq(sheets[0], ['ملخص', 'تفصيل الأيام']);
   });
   test('الاعتراض بيوصل لمدير التشغيل بس (المدير اللي ادى الكارت مبيشوفوش)', async () => {
     const issuer = card.by;

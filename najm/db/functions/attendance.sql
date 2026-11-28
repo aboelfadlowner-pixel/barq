@@ -33,7 +33,8 @@ begin
   woff := coalesce((cfg->'ruleVersions'->-1->'rules'->>'weeklyOff')::int, (cfg->>'weeklyOff')::int, 1);
   create temp table _r on commit drop as
     select x->>'code' as code, (x->>'day')::date as day, nullif(trim(x->>'shift'), '') as shift, nullif(trim(x->>'in'), '') as tin, nullif(trim(x->>'leave'), '') as leave,
-           coalesce(x->>'raw', concat_ws('|', trim(x->>'shift'), trim(x->>'in'), trim(x->>'leave'))) as raw
+           coalesce(x->>'raw', concat_ws('|', trim(x->>'shift'), trim(x->>'in'), trim(x->>'leave'))) as raw,
+           nullif(x->>'tr', '')::int as tr, nullif(x->>'to', '')::int as tout
     from jsonb_array_elements(p_rows) x where (x->>'day') ~ '^\d{4}-\d{2}-\d{2}$';
   select least(max(day), today) into lastd from _r where public.najm_tmin(tin) is not null;
   if lastd is null then return jsonb_build_object('saved', 0, 'note', 'مفيش بصمات في الملف'); end if;
@@ -99,6 +100,12 @@ begin
       values ('sheet_stale', null, today, jsonb_build_object('last', lastd, 'days', today - lastd, 'file', p_file))
     on conflict (kind, coalesce(code, ''), day) do nothing;
   end if;
+  -- الساعات الفعلية (للـ HR والتشغيل بس): بتتكتب مع كل تحديث للأيام اللي اتحسبت (مش الشهور النهائية ولا اللي اتعدّل بإيد)
+  insert into najm_att_times(code, day, t_in, t_out)
+    select r.code, r.day, to_char(make_time(r.tr / 60, r.tr % 60, 0), 'HH24:MI'), case when r.tout is not null then to_char(make_time(r.tout / 60 % 24, r.tout % 60, 0), 'HH24:MI') end
+    from _r r join _s s on s.code = r.code and s.day = r.day
+    where r.tr is not null and not exists (select 1 from najm_ratings m where m.code = r.code and m.day = r.day and m.att_src = 'manual')
+  on conflict (code, day) do update set t_in = excluded.t_in, t_out = excluded.t_out;
   insert into najm_ratings(day, code, att, att_time, att_src, att_raw)
     select day, code, st, tin, 'sheet', raw from _s
   on conflict (day, code) do update set att = excluded.att, att_time = excluded.att_time, att_src = 'sheet', att_raw = excluded.att_raw, updated_at = now()
@@ -136,12 +143,13 @@ begin
   if m !~ '^\d{4}-\d{2}$' then raise exception 'najm: bad month'; end if;
   select coalesce(jsonb_agg(jsonb_build_object('code', split_part(seg, ':', 1), 'day', ((m || '-01')::date + (t.i - 1)::int)::text,
            'shift', '0:00',
-           'in', case when t.tok ~ '^\d+$' then (t.tok::int / 60)::text || ':' || lpad((t.tok::int % 60)::text, 2, '0') when t.tok = 'x' then 'x' else '' end,
-           'leave', case when t.tok = 'L' then 'L' else '' end, 'raw', t.tok)), '[]'::jsonb)
+           'in', case when z.tok ~ '^\d+$' then (z.tok::int / 60)::text || ':' || lpad((z.tok::int % 60)::text, 2, '0') when z.tok = 'x' then 'x' else '' end,
+           'leave', case when z.tok = 'L' then 'L' else '' end, 'raw', z.tok, 'tr', z.tr, 'to', z.tout)), '[]'::jsonb)
     into rows
   from unnest(string_to_array(split_part(p_payload, '|', 2), ';')) seg,
-       unnest(string_to_array(split_part(seg, ':', 2), ',')) with ordinality t(tok, i)
-  where seg <> '' and t.tok <> '.';
+       unnest(string_to_array(split_part(seg, ':', 2), ',')) with ordinality t(tok0, i),
+       lateral (select split_part(t.tok0, '@', 1) tok, nullif(split_part(split_part(t.tok0, '@', 2), '-', 1), '') tr, nullif(split_part(split_part(t.tok0, '@', 2), '-', 2), '') tout) z
+  where seg <> '' and z.tok <> '.';
   return public.najm_att_sync_rows(rows, p_file, false);
 end $$;
 revoke all on function public.najm_att_sync_compact(text, text, text) from public, anon, authenticated;
@@ -227,3 +235,30 @@ begin
 end $$;
 revoke all on function public.najm_emp_sync(jsonb, text) from public, anon, authenticated;
 grant execute on function public.najm_emp_sync(jsonb, text) to service_role;
+
+-- شيت الشهر للـ HR والتشغيل بس: الموظفين اللي ليهم بصمة في الشهر + كل يوم (حالة · ساعة الدخول والخروج الفعلية · دقايق التأخير)
+-- دقايق التأخير: من الشيت زي ما هي، أو محسوبة من ساعة الدخول اللي الـ HR دخلتها في «نسي يبصم»
+create or replace function public.najm_hr_month(p_user text, p_pin text, p_month text)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare u najm_users; cfg jsonb; a date; b date;
+begin
+  select * into u from public.najm_auth(p_user, p_pin);
+  if u.username is null then return jsonb_build_object('error', 'najm: wrong username or PIN'); end if;
+  if u.role not in ('ops', 'hr') then return jsonb_build_object('error', 'najm: HR or operations only'); end if;
+  if coalesce(p_month, '') !~ '^\d{4}-\d{2}$' then return jsonb_build_object('error', 'najm: bad month'); end if;
+  select data into cfg from najm_settings where id = 1;
+  a := (p_month || '-01')::date; b := (a + interval '1 month')::date;
+  return jsonb_build_object(
+    'emps', coalesce((select jsonb_agg(jsonb_build_object('code', e.code, 'name', e.name, 'branch', e.branch, 'dept', e.dept, 'job', e.job, 'shift', e.shift, 'active', e.active) order by e.branch, e.name)
+        from najm_employees e where exists (select 1 from najm_ratings r where r.code = e.code and r.day >= a and r.day < b and r.att is not null)), '[]'),
+    'days', coalesce((select jsonb_agg(jsonb_build_object('code', r.code, 'day', r.day, 'att', r.att, 'src', r.att_src,
+        'late', case when r.att in ('on', 'late', 'vlate', 'xlate') then
+                  case when r.att_src = 'sheet' and r.att_raw ~ '^\d+$' then r.att_raw::int
+                       when r.att_time is not null then greatest(0, ((public.najm_tmin(r.att_time) - coalesce(public.najm_tmin(case when e.shift = 'Between' then coalesce(nullif(cfg->>'betweenTo', ''), cfg->'shiftStart'->>'Between') else cfg->'shiftStart'->>e.shift end),
+                                  case e.shift when 'Morning' then 540 when 'Between' then 780 else 1020 end) + 2160) % 1440) - 720)
+                       else 0 end end,
+        'in', coalesce(t.t_in, case when r.att_src = 'manual' then r.att_time end), 'out', t.t_out) order by r.code, r.day)
+        from najm_ratings r join najm_employees e on e.code = r.code left join najm_att_times t on t.code = r.code and t.day = r.day
+        where r.day >= a and r.day < b and r.att is not null), '[]'));
+end $$;
+grant execute on function public.najm_hr_month(text, text, text) to anon, authenticated;
