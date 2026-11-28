@@ -71,6 +71,22 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const r = [monthFinal('2999-01'), monthFinal('2020-01'), (S.settings.monthsFinal['2999-01'] = { by: 'x' }, monthFinal('2999-01'))];
       S.settings.monthsFinal = k; S.settings.monthFinalDay = d; return r; }), [false, true, true]);
   });
+  test('مجموعة تارجت مخصصة: العضو بياخد تارجت المجموعة بدل قسمه، وغير الأعضاء بيفضلوا على قسمهم', async () => {
+    eq(await p.evaluate(() => {
+      const keep = [S.targets, S.baseSales, S.sales, S.captains, S.settings.ruleVersions]; const m = '2026-05', br = 'فرع';
+      S.settings.ruleVersions = [{ from: '0000-00', rules: { ...RULE_DEF, ptsTiers: [[85, 50], [100, 100]], ptsMode: 'step' } }];
+      const emps = [{ code: 'a', name: 'أ', branch: br, dept: 'قسم', active: true }, { code: 'b', name: 'ب', branch: br, dept: 'قسم', active: true }, { code: 'c', name: 'ج', branch: br, dept: 'قسم تاني', active: true }];
+      const old = S.employees; S.employees = emps;
+      S.baseSales = {}; S.captains = {};
+      // تارجت القسم: 100 كيلو · المجموعة «فريق خاص» فيها a و c: 50 كيلو بنقط 40
+      S.targets = { [m]: { [deptKey(br, 'قسم')]: { type: 'sales', pts: 100, items: [{ key: 'x', name: 'س' }], total: 100 },
+                          [deptKey(br, 'فريق خاص')]: { type: 'sales', pts: 40, items: [{ key: 'y', name: 'ص' }], total: 50, members: ['a', 'c'] } } };
+      S.sales = { '2026-05-10': { [br]: { x: { name: 'س', qty: 100 }, y: { name: 'ص', qty: 50 } } } }; SALES_CACHE = {};
+      const t = e => empTarget(emps.find(x => x.code === e), m, '2026-05-20');
+      const r = [t('a').empPoints, t('b').empPoints, t('c').empPoints, groupOfEmp(emps[0], m)?.name, groupOfEmp(emps[1], m), tgtUnits(br, m).includes('فريق خاص'), unitMembers(m, br, 'قسم').map(e => e.code), unitMembers(m, br, 'فريق خاص').map(e => e.code)];
+      [S.targets, S.baseSales, S.sales, S.captains, S.settings.ruleVersions] = keep; S.employees = old; SALES_CACHE = {}; return r;
+    }), [40, 100, 40, 'فريق خاص', null, true, ['b'], ['a', 'c']]);
+  });
   test('قواعد الشهر: التغيير بيبدأ من الشهر الجاي والشهور اللي فاتت بتفضل بقواعدها', async () => {
     eq(await p.evaluate(() => { const keep = S.settings.ruleVersions;
       S.settings.ruleVersions = [{ from: '0000-00', rules: { ...RULE_DEF } }, { from: '2026-12', rules: { ...RULE_DEF, weeklyOff: 2, goal: 90 } }];

@@ -11,14 +11,14 @@ function catalog(){ // product list: code -> name (from uploaded sales; linked t
 function vTarget(){
   const m=monthOf(DATE);
   // الموظف بيشوف تارجت قسمه بس · مدير الفرع فرعه بس · التشغيل كل الفروع
-  if(isEmp()){const e=emp(ME);TG.branch=e.branch;TG.dept=e.dept;TG.mode='view';
-    return `<div class="sec-title"><h2>🎯 تارجت قسمك — ${esc(e.dept)} · ${monthName(m)}</h2></div>${targetDetail(m)}`;}
+  if(isEmp()){const e=emp(ME);const g=groupOfEmp(e,m);TG.branch=g?g.branch:e.branch;TG.dept=g?g.name:e.dept;TG.mode='view';
+    return `<div class="sec-title"><h2>🎯 تارجت ${g?'مجموعتك':'قسمك'} — ${esc(TG.dept)} · ${monthName(m)}</h2></div>${targetDetail(m)}`;}
   if(userBranches(USER).length&&!isOps()&&!userBranches(USER).includes(TG.branch))TG.branch=userBranches(USER)[0];
   if(!TG.branch)TG.branch=userBranches(USER)[0]||branches()[0];
-  const cards=deptsOf(TG.branch).map(d=>{
-    const p=deptProgress(m,TG.branch,d,DATE);const caps=captainsIn(m,DATE,e=>e.branch===TG.branch&&e.dept===d);const capPeople=new Set(caps.map(c=>c.code)).size;
+  const cards=tgtUnits(TG.branch,m).map(d=>{
+    const p=deptProgress(m,TG.branch,d,DATE);const unitM=new Set(unitMembers(m,TG.branch,d).map(x=>x.code));const caps=captainsIn(m,DATE,e=>unitM.has(e.code));const capPeople=new Set(caps.map(c=>c.code)).size;
     return `<div class="card" style="cursor:pointer" onclick="TG.dept='${esc(d)}';TG.mode='view';render()">
-      <div class="sec-title" style="margin:0 0 6px"><b>${esc(d)}</b>${p?`<span class="badge ${p.type==='sales'?'b-blue':'b-green'}">${p.type==='sales'?'مبيعات (كميات)':'تشغيلي'}</span>`:'<span class="badge b-gray">لم يُحدد</span>'}</div>
+      <div class="sec-title" style="margin:0 0 6px"><b>${esc(d)}</b>${isGroupUnit(m,TG.branch,d)?'<span class="badge b-purple">👥 مجموعة</span>':''}${p?`<span class="badge ${p.type==='sales'?'b-blue':'b-green'}">${p.type==='sales'?'مبيعات (كميات)':'تشغيلي'}</span>`:'<span class="badge b-gray">لم يُحدد</span>'}</div>
       ${p&&p.pct!=null?`${barHTML(p.pct,p.pace)}<div class="kv"><span>${p.pace!=null?`المفروض لحد النهارده ${fmt(p.pace)}%`:'الإنجاز'}</span><b>${fmt(p.pct)}% · ${(c=>+c?.pts>0?`${fmt(Math.round(+c.pts*tgtRatio(p.pct)))} / ${fmt(c.pts)}`:fmt(p.points))(tgtCfg(m,TG.branch,d))} نقطة</b></div>`:p?'<div class="small muted">مفيش بيانات لسه</div>':''}
       ${(c=>+c?.pts>0?`<div class="small muted">⭐ ${fmt(c.pts)} نقطة لو اتقفل</div>`:isOps()?'<div class="small" style="color:var(--red)">⭐ لسه محددتش نقط القسم ده</div>':'')(tgtCfg(m,TG.branch,d))}
       ${caps.length?`<div class="kv"><span><span class="cap-c" style="width:16px;height:16px;font-size:10px">C</span> كابتن شخصي</span><b style="color:var(--purple)">${fmt(capPeople)} موظف · ${fmt(caps.length)} منتج</b></div>`:''}
@@ -27,13 +27,14 @@ function vTarget(){
   return `<div class="sec-title"><h2>🎯 التارجت والكابتن — ${monthName(m)}</h2>
     <div class="row">${canUpload?`<button class="btn pri" onclick="importSales()">📥 تقرير المبيعات اليومي</button>`:''}${isOps()?`<button class="btn" onclick="importSales(true)">📊 مبيعات شهر كامل (للتخطيط)</button>`:''}${canUpload?`<button class="btn" onclick="openImports()">📂 الملفات المرفوعة</button>`:''}</div></div>
     <div class="lock" style="margin-bottom:10px"><b>النقط بيحددها مدير التشغيل أول كل شهر:</b> نقط تارجت كل قسم، ونقط كل كابتن، والمطلوب للعشرة الأوائل — والتطبيق بيحسب الباقي لوحده. التارجت بالكميات للقسم كله. <b>الكابتن</b>: تارجت شخصي إضافي لكل شيف/سيلز على صنف أو أكتر، بالكيلو المتباع من شيت فوديكس. الأقسام اللي مش مبيعات: نضافة + تقييم المدير المباشر. شكوى ضغط في البيع = −${S.settings.complaintPenalty}%.</div>
+    ${isOps()?`<div class="row" style="margin-bottom:10px;gap:8px"><button class="btn gold" onclick="newGroup()">➕ مجموعة تارجت مخصصة</button>${groupsLastMonthHint(m)}</div>`:''}
     <div class="chips" style="margin-bottom:12px">${(userBranches(USER).length&&!isOps()?userBranches(USER):branches()).map(b=>`<button class="chip ${TG.branch===b?'on':''}" onclick="TG.branch='${esc(b)}';TG.dept='';render()">${esc(b)}</button>`).join('')}</div>
     ${ribbonHTML([TG.branch])}
     ${TG.dept?(TG.mode==='edit'&&isOps()?targetEditor(m):targetDetail(m)):''}
     <div class="grid g-2" style="margin-top:12px">${cards||'<div class="empty">مفيش أقسام</div>'}</div>`;
 }
 function captainPanel(m){
-  const L=activeEmps().filter(e=>e.branch===TG.branch&&e.dept===TG.dept);
+  const L=unitMembers(m,TG.branch,TG.dept);
   const rows=L.map(e=>({e,caps:captainsOfEmp(e,m,DATE,false)})).filter(x=>x.caps.length);
   const team=L.filter(e=>inScope(e));const can=team.length>0;
   return `<div class="card" style="margin-top:10px;border-color:#cfc4ff;background:#faf8ff"><div class="sec-title" style="margin:0 0 6px"><h3>🎗️ الكابتن الشخصي</h3><span class="small muted">كل موظف ليه صنف أو أكتر — بيتحسب من كيلوهات الفرع في شيت فوديكس</span></div>
@@ -59,7 +60,8 @@ function toggleCap(code,sku){const c=(S.captains[monthOf(DATE)]?.[code]||[]).fin
 async function delCap(code,sku){if(!await askConfirm('حذف الكابتن؟'))return;const M=S.captains[monthOf(DATE)];M[code]=(M[code]||[]).filter(x=>x.sku!==sku);save();render();push('captain',{month:monthOf(DATE),code,sku},null);}
 function targetDetail(m){
   const p=deptProgress(m,TG.branch,TG.dept,DATE);
-  const head=`<div class="sec-title"><h3>${esc(TG.branch)} — ${esc(TG.dept)}</h3><div class="row">${isOps()?`<button class="btn sm" onclick="TG.mode='edit';render()">✏️ تعديل التارجت</button>`:''}<button class="btn sm" onclick="TG.dept='';render()">✕</button></div></div>`;
+  const gc=groupCfgs(m).find(g=>g.branch===TG.branch&&g.name===TG.dept);
+  const head=`<div class="sec-title"><h3>${esc(TG.branch)} — ${esc(TG.dept)} ${gc?'<span class="badge b-purple">👥 مجموعة</span>':''}</h3><div class="row">${isOps()?`<button class="btn sm" onclick="TG.mode='edit';render()">✏️ تعديل التارجت</button>`:''}<button class="btn sm" onclick="TG.dept='';render()">✕</button></div></div>`;
   let body;
   if(!p) body=`<div class="empty">التارجت الأساسي لسه متحددش للقسم ده</div>`;
   else if(p.type==='sales'&&p.total) body=`<div class="tbl-wrap" style="max-height:45vh"><table><thead><tr><th>الصنف</th><th>الشهر اللي فات</th><th>المتباع</th></tr></thead><tbody>
@@ -71,7 +73,8 @@ function targetDetail(m){
   else body=`${isMgr()&&deptInScope(TG.branch,TG.dept)?`<div class="row" style="margin-bottom:8px"><b class="small">تسجيل يوم ${esc(DATE)}:</b>${p.kpis.filter(k=>k.kind!=='mgr').map(k=>`<label class="small">${esc(k.name)} <input class="inp" type="number" style="width:70px" value="${S.kpiVals[DATE]?.[deptKey(TG.branch,TG.dept)]?.[k.id]??''}" onchange="setKpi('${k.id}',this.value)"></label>`).join('')}</div>`:''}
     <table><thead><tr><th>المؤشر</th><th>النوع</th><th>التارجت</th><th>المحقق</th><th>الإنجاز</th></tr></thead><tbody>
     ${p.kpis.map(k=>`<tr><td>${esc(k.name)}</td><td class="small">${KPI_KINDS[k.kind]}</td><td>${fmt(k.target,1)}${k.kind==='errors'?' حد أقصى':k.kind==='score'?' متوسط':k.kind==='mgr'?'%':''}</td><td>${k.val!=null?fmt(k.val,1)+(k.kind==='mgr'?'%':''):'—'} <span class="small muted">(${fmt(k.n)} يوم)</span></td><td style="min-width:140px">${barHTML(k.pct)}<span class="small">${fmt(k.pct)}%</span></td></tr>`).join('')}</tbody></table>`;
-  return `<div class="card">${head}${body}</div>${p?.type!=='manual'?captainPanel(m):''}`;
+  const membersTxt=gc?`<div class="small muted" style="margin-bottom:8px">الأعضاء (${fmt(gc.members.length)}): ${gc.members.map(c=>esc(emp(c)?.name||c)).join('، ')}</div>`:'';
+  return `<div class="card">${head}${membersTxt}${body}</div>${p?.type!=='manual'?captainPanel(m):''}`;
 }
 function setKpi(id,v){const k=deptKey(TG.branch,TG.dept);const D=S.kpiVals[DATE]||(S.kpiVals[DATE]={});const b=D[k]||(D[k]={});if(v==='')delete b[id];else b[id]=+v;save();render();push('kpi',{day:DATE,dkey:k,branch:TG.branch},b);}
 let DRAFT=null;
@@ -80,7 +83,8 @@ function targetEditor(m){
   const key=deptKey(TG.branch,TG.dept);
   if(!DRAFT||DRAFT._key!==key+m){const cur=S.targets[m]?.[key];DRAFT=cur?JSON.parse(JSON.stringify(cur)):{type:'sales',items:[],kpis:[]};DRAFT.items=DRAFT.items||[];DRAFT.kpis=DRAFT.kpis||[];DRAFT._key=key+m;DRAFT.mult=S.settings.defaultMultiplier;DRAFT.q='';DRAFT.totalTouched=+DRAFT.total>0;}
   const head=`<div class="sec-title"><h3>✏️ تارجت ${esc(TG.branch)} — ${esc(TG.dept)} — ${monthName(m)}</h3><div class="row"><button class="btn pri sm" onclick="saveTarget()">💾 حفظ</button><button class="btn sm" onclick="DRAFT=null;TG.mode='view';render()">إلغاء</button></div></div>
-    <div class="card" style="margin-bottom:10px;border-color:#cfc4ff;background:#faf8ff"><b>⭐ نقط القسم للشهر ده</b><div class="row" style="margin-top:6px">
+    ${Array.isArray(DRAFT.members)?groupMembersHTML():''}
+    <div class="card" style="margin-bottom:10px;border-color:#cfc4ff;background:#faf8ff"><b>⭐ نقط ${Array.isArray(DRAFT.members)?'المجموعة':'القسم'} للشهر ده</b><div class="row" style="margin-top:6px">
       <label class="small">نقط التارجت لو اتقفل 100%<br><input class="inp" type="number" style="width:120px" value="${DRAFT.pts??''}" placeholder="مثلاً 100" onchange="DRAFT.pts=+this.value||null"></label></div>
       <div class="small muted" style="margin-top:4px">شرط العشرة الأوائل: القسم يحقق ${fmt(TGT_G())}% من التارجت (من «قواعد الشهر» في الإعدادات).</div></div>
     <div class="chips" style="margin-bottom:10px"><button class="chip ${DRAFT.type==='sales'?'on':''}" onclick="DRAFT.type='sales';render()">🛒 مبيعات (كميات)</button><button class="chip ${DRAFT.type==='manual'?'on':''}" onclick="DRAFT.type='manual';render()">🧹 تشغيلي</button></div>`;
@@ -109,6 +113,64 @@ async function saveTarget(){
   if(DRAFT.type==='sales'&&!(+DRAFT.total>0)){toast('حط تارجت القسم الكلي');return;}
   const cfg=DRAFT.type==='sales'?{type:'sales',items:DRAFT.items.map(i=>({key:i.key,name:i.name})),total:+DRAFT.total}:{type:'manual',kpis:DRAFT.kpis.filter(k=>k.name.trim())};
   if(DRAFT.pts>0)cfg.pts=DRAFT.pts;if(DRAFT.need>0)cfg.need=DRAFT.need;
+  if(Array.isArray(DRAFT.members)){cfg.members=[...new Set(DRAFT.members.map(String))];await groupsUniq(m,key,cfg.members);}   // مجموعة مخصصة: الأعضاء
   (S.targets[m]||(S.targets[m]={}))[key]=cfg;save();DRAFT=null;TG.mode='view';render();
   if(await push('target',{month:m,dkey:key},cfg)!==false)toast('💾 اتحفظ التارجت');
+}
+
+// ---------- مجموعات التارجت المخصصة ----------
+// المجموعة = اسم من عند مدير التشغيل + أعضاء (من أي قسم في الفرع) + تارجت زي القسم. العضو بياخد تارجت المجموعة بدل قسمه، ومجموعة واحدة بس لكل موظف
+function newGroup(){
+  const m=monthOf(DATE),br=TG.branch||branches()[0];
+  openModal(`<button class="x" onclick="closeModal()">✕</button><h2>➕ مجموعة تارجت مخصصة</h2><div class="small muted" style="margin-bottom:8px">فرع ${esc(br)}. اختار الاسم والأعضاء، وبعدين تحط التارجت زي أي قسم.</div>
+    <label>اسم المجموعة<br><input class="inp" id="g_name" placeholder="مثلاً: فريق الشيكولاتة" style="width:100%"></label>
+    <div class="small" style="margin:8px 0 4px">الأعضاء (من أي قسم في الفرع):</div>
+    <input class="inp" id="g_q" placeholder="بحث بالاسم" oninput="groupPickFilter()" style="width:100%;margin-bottom:6px">
+    <div id="g_list" style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px">${groupPickHTML(m,br)}</div>
+    <div class="row" style="margin-top:10px"><button class="btn pri" onclick="createGroup('${esc(br)}')">إنشاء وتحديد التارجت</button><button class="btn" onclick="closeModal()">إلغاء</button></div>`);
+}
+const groupPickHTML=(m,br,have=[])=>activeEmps().filter(e=>e.branch===br).sort((a,b)=>a.name.localeCompare(b.name)).map(e=>{const g=groupOfEmp(e,m);return `<label class="small" data-n="${esc(norm(e.name))}" style="display:flex;gap:6px;align-items:center;padding:3px 0"><input type="checkbox" class="g_pick" value="${esc(e.code)}" ${have.includes(String(e.code))?'checked':''}> ${esc(e.name)} <span class="muted">· ${esc(e.dept||'')}</span>${g?`<span class="badge b-purple">في ${esc(g.name)}</span>`:''}</label>`;}).join('');
+function groupPickFilter(){const q=norm($('#g_q').value);document.querySelectorAll('#g_list label').forEach(l=>{l.style.display=!q||l.dataset.n.includes(q)?'flex':'none';});}
+async function createGroup(br){
+  const m=monthOf(DATE),name=($('#g_name').value||'').trim();const codes=[...document.querySelectorAll('.g_pick:checked')].map(x=>x.value);
+  if(!name){toast('اكتب اسم المجموعة');return;}if(name.includes('|')){toast('الاسم مايكونش فيه |');return;}
+  if(!codes.length){toast('اختار موظف واحد على الأقل');return;}
+  const key=deptKey(br,name);if(S.targets[m]?.[key]){toast('الاسم ده موجود');return;}
+  if(deptsOf(br).includes(name)){toast('الاسم ده نفس اسم قسم — اختار اسم تاني');return;}
+  const taken=codes.filter(c=>groupOfEmp(emp(c),m));
+  if(taken.length&&!await askConfirm(`${taken.length} موظف في مجموعة تانية — هيتنقلوا للمجموعة دي (مجموعة واحدة بس لكل موظف). كمّل؟`))return;
+  await groupsUniq(m,key,codes);
+  const cfg={type:'sales',items:[],members:codes};(S.targets[m]||(S.targets[m]={}))[key]=cfg;save();closeModal();
+  TG.branch=br;TG.dept=name;TG.mode='edit';DRAFT=null;render();
+  await push('target',{month:m,dkey:key},cfg);toast('👥 اتعملت المجموعة — حط التارجت وادوس حفظ');
+}
+// مجموعة واحدة بس لكل موظف: الأعضاء الجداد بيتشالوا من أي مجموعة تانية في نفس الشهر
+async function groupsUniq(m,key,codes){
+  const set=new Set(codes.map(String));
+  for(const g of groupCfgs(m)){if(g.key===key)continue;const left=g.members.filter(c=>!set.has(c));
+    if(left.length!==g.members.length){g.cfg.members=left;save();await push('target',{month:m,dkey:g.key},g.cfg);}}
+}
+function groupMembersHTML(){
+  const m=monthOf(DATE),br=TG.branch;
+  return `<div class="card" style="margin-bottom:10px;border-color:#cfc4ff;background:#faf8ff"><div class="sec-title" style="margin:0 0 6px"><b>👥 أعضاء المجموعة (${fmt(DRAFT.members.length)})</b><button class="btn sm red" onclick="deleteGroup()">🗑️ حذف المجموعة</button></div>
+    <div class="chips" style="margin-bottom:6px">${DRAFT.members.map(c=>`<span class="chip on" style="cursor:default">${esc(emp(c)?.name||c)} <a style="cursor:pointer;margin-inline-start:4px" onclick="DRAFT.members=DRAFT.members.filter(x=>x!=='${esc(c)}');render()">✕</a></span>`).join('')||'<span class="small muted">مفيش أعضاء</span>'}</div>
+    <select class="inp" id="g_add" onchange="if(this.value){DRAFT.members.push(this.value);render();}"><option value="">+ إضافة عضو…</option>${activeEmps().filter(e=>e.branch===br&&!DRAFT.members.includes(String(e.code))).sort((a,b)=>a.name.localeCompare(b.name)).map(e=>`<option value="${esc(e.code)}">${esc(e.name)} — ${esc(e.dept||'')}</option>`).join('')}</select></div>`;
+}
+async function deleteGroup(){
+  const m=monthOf(DATE),key=deptKey(TG.branch,TG.dept);
+  if(!await askConfirm(`حذف مجموعة «${TG.dept}»؟ أعضاؤها هيرجعوا لتارجت أقسامهم.`))return;
+  delete S.targets[m][key];DRAFT=null;TG.dept='';TG.mode='view';save();render();await push('target',{month:m,dkey:key},null);toast('اتحذفت المجموعة');
+}
+// أول الشهر: مجموعات الشهر اللي فات بتتنسخ بضغطة (بالأعضاء والأصناف والتارجت الكلي) وتعدّل براحتك
+function groupsLastMonthHint(m){
+  const pm=prevMonth(m),mine=groupCfgs(m).length,prev=groupCfgs(pm).length;
+  if(mine||!prev)return '';
+  return `<button class="btn" onclick="copyGroupsLastMonth()">📋 انسخ مجموعات ${monthName(pm)} (${fmt(prev)})</button>`;
+}
+async function copyGroupsLastMonth(){
+  const m=monthOf(DATE),pm=prevMonth(m);let src=groupCfgs(pm);
+  if(!src.length&&LIVE){try{const r=await sbGet(`najm_targets?month=eq.${pm}&select=dkey,cfg`);(S.targets[pm]=Object.fromEntries(r.map(x=>[x.dkey,x.cfg])));src=groupCfgs(pm);}catch(e){}}
+  if(!src.length){toast('مفيش مجموعات الشهر اللي فات');return;}
+  for(const g of src){const cfg=JSON.parse(JSON.stringify(g.cfg));delete cfg.pts_done;(S.targets[m]||(S.targets[m]={}))[g.key]=cfg;await push('target',{month:m,dkey:g.key},cfg);}
+  save();render();toast(`📋 اتنسخت ${src.length} مجموعة — راجع التارجت وعدّله`);
 }

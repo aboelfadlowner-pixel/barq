@@ -15,6 +15,12 @@ function lastMonthQty(month,branch,sku){const pm=prevMonth(month);const b=S.base
 // نسبة النقط اللي الموظف بياخدها من نقط التارجت/الكابتن حسب الإنجاز
 const tgtRatio=p=>p==null?null:(pts(p)||0)/100;
 const tgtCfg=(month,branch,dept)=>S.targets[month]?.[deptKey(branch,dept)]||null;
+// مجموعات تارجت مخصصة (من تصميم مدير التشغيل): تارجت باسم من عنده لموظف أو أكتر — بتتخزن جوه تارجت القسم (cfg.members = أكواد الأعضاء)
+const groupCfgs=month=>Object.entries(S.targets[month]||{}).filter(([,c])=>Array.isArray(c?.members)).map(([k,c])=>({key:k,branch:k.split('|')[0],name:k.slice(k.indexOf('|')+1),members:c.members.map(String),cfg:c}));
+const groupOfEmp=(e,month)=>groupCfgs(month).find(g=>g.members.includes(String(e?.code)))||null;
+const tgtUnits=(branch,month)=>[...deptsOf(branch),...groupCfgs(month).filter(g=>g.branch===branch).map(g=>g.name)];   // أقسام الفرع + مجموعاته
+const isGroupUnit=(month,branch,unit)=>groupCfgs(month).some(g=>g.branch===branch&&g.name===unit);
+const unitMembers=(month,branch,unit)=>{const g=groupCfgs(month).find(x=>x.branch===branch&&x.name===unit);return g?activeEmps().filter(e=>g.members.includes(String(e.code))):activeEmps().filter(e=>e.branch===branch&&e.dept===unit&&!groupOfEmp(e,month));};
 function deptProgress(month,branch,dept,upto,empCode){
   const cfg=S.targets[month]?.[deptKey(branch,dept)];
   if(!cfg) return null;
@@ -34,7 +40,7 @@ function deptProgress(month,branch,dept,upto,empCode){
   const days=monthDays(month,upto);const key=deptKey(branch,dept);
   const kpis=(cfg.kpis||[]).map(k=>{
     if(k.kind==='mgr'){ // average direct-manager star (0..1) from the daily ratings — per employee, or the department average
-      const codes=empCode?[empCode]:activeEmps().filter(e=>e.branch===branch&&e.dept===dept).map(e=>e.code);
+      const codes=empCode?[empCode]:unitMembers(month,branch,dept).map(e=>e.code);
       const vs=[];for(const d of days)for(const c of codes){const m=score(d,c).mgr;if(m!=null)vs.push(m);}
       const val=vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;
       return {...k,val:val==null?null:val*100,pct:val==null||!(k.target>0)?null:Math.min(cap,val*100/k.target*100),n:vs.length};
@@ -84,7 +90,7 @@ function deptPart(month,branch,dept,upto,code){
   return {dp,cfg,manD,base,deptMax:dp?(manD?+cfg.pts:100):0};
 }
 function empTarget(e,month,upto){
-  const segs=deptSegments(e,month,upto);
+  const grp=groupOfEmp(e,month);const segs=grp?[{branch:grp.branch,dept:grp.name,w:1}]:deptSegments(e,month,upto);   // عضو مجموعة مخصصة: تارجت المجموعة بدل قسمه
   const P=segs.map(s=>({...deptPart(month,s.branch,s.dept,upto,e.code),w:s.w}));
   const last=P[P.length-1];
   const caps=captainsOfEmp(e,month,upto);
