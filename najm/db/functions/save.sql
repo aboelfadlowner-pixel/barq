@@ -161,6 +161,7 @@ begin
     if not exists (select 1 from najm_ratings x where x.code = k_code and x.day = k_day and x.att_raw = '-') then raise exception 'najm: not a blank day'; end if;
     if del then
       delete from najm_day_reviews where code = k_code and day = k_day;
+      delete from najm_att_times where code = k_code and day = k_day;
       update najm_ratings set att = 'abs', att_src = 'sheet', att_time = null, updated_at = now() where code = k_code and day = k_day and att_src = 'manual';
     else
       s := p_data->>'kind';
@@ -183,6 +184,12 @@ begin
         on conflict (code, day) do update set kind = excluded.kind, reason = excluded.reason, by_user = excluded.by_user, t_in = excluded.t_in, t_out = excluded.t_out, at = now();
       update najm_ratings set att = case when s = 'forgot' then dpt when s = 'abs' then 'abs' when s = 'leave' then 'leave' else 'off' end,
         att_time = case when s = 'forgot' then p_data->>'in' end, att_src = 'manual', updated_at = now() where code = k_code and day = k_day;
+      if s = 'forgot' then
+        insert into najm_att_times(code, day, t_in, t_out) values (k_code, k_day, p_data->>'in', nullif(p_data->>'out', ''))
+          on conflict (code, day) do update set t_in = excluded.t_in, t_out = excluded.t_out;
+      else
+        delete from najm_att_times where code = k_code and day = k_day;
+      end if;
     end if;
   elsif p_kind = 'att_appeal_decide' then
     -- اعتراض على غياب: القبول بيحوّل اليوم لإجازة ومابيتغيّرش بتحديث الشيت (manual)، والرفض بيسيبه غياب. القرار لمدير التشغيل بس

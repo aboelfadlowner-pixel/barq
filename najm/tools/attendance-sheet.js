@@ -3,6 +3,7 @@
 // وأي عمود تاني (الراتب، بدل الـ KPI، الجزاءات، السلف، الإضافي...) مبيتقريش خالص.
 // الاستخدام:  node attendance-sheet.js <file.xlsx> <out.json> [--compact <payload.txt>] [--emps <emps.json>]
 // --emps: بيانات الموظف من راس كل بلوك بس: الكود · الاسم · القسم · الوظيفة · الفرع (+ أكتر ميعاد وردية متكرر، وأيام «دخول + خروج» في آخر أسبوع، والرجوع بعد غياب) — من غير أي فلوس   (محتاج: npm i --no-save xlsx@0.18.5)
+// --times: مع --compact بيضيف «@دخول-خروج» (دقايق من نص الليل) لكل يوم فيه بصمة
 // --compact: صيغة صغيرة للتحديث اليومي «YYYY-MM|كود:يوم1,يوم2,...;كود:...» — كل يوم: دقايق التأخير عن ميعاد الوردية (0 لو بدري)
 //            أو L إجازة أو - من غير بصمة ولا إجازة أو x مش مقروء / فرق أكتر من 4 ساعات عن ميعاد الوردية (للمراجعة) — ومعاها md5 عشان الداتابيز تتأكد إنها وصلت زي ما هي
 const XLSX = require('xlsx');
@@ -10,6 +11,7 @@ const fs = require('fs');
 const [, , inFile, outFile] = process.argv;
 const argOf = f => { const i = process.argv.indexOf(f); return i > 0 ? process.argv[i + 1] : null; };
 const compactFile = argOf('--compact'), empsFile = argOf('--emps'), flag = compactFile ? '--compact' : null;
+const withTimes = process.argv.includes('--times');   // --times: كمان ساعات الدخول والخروج الفعلية («@دخول-خروج») عشان الـ HR — الـ payload بيكبر
 if (!inFile || !outFile) { console.error('usage: node attendance-sheet.js <file.xlsx> <out.json>'); process.exit(2); }
 
 const norm = s => String(s ?? '').trim().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
@@ -41,7 +43,7 @@ for (const name of wb.SheetNames) {
     if (!EMPS[code] || (!EMPS[code].name && id.name)) EMPS[code] = id;
     for (let k = h + 1; k < rows.length && k < h + 40; k++) {
       const day = sheetDate(rows[k][c.date]); if (!day) break;
-      out.push({ code, day, shift: String(rows[k][c.shift] ?? '').trim(), in: String(rows[k][c.in] ?? '').trim(), leave: c.leave >= 0 ? String(rows[k][c.leave] ?? '').trim() : '' });
+      out.push({ code, day, shift: String(rows[k][c.shift] ?? '').trim(), in: String(rows[k][c.in] ?? '').trim(), leave: c.leave >= 0 ? String(rows[k][c.leave] ?? '').trim() : '', out: c.out >= 0 ? String(rows[k][c.out] ?? '').trim() : '' });
       if (c.out >= 0 && /\d:\d\d/.test(String(rows[k][c.out] ?? ''))) OUTS.add(code + '|' + day);   // بصمة الخروج — بنعدّ أيام «دخول + خروج» بس (مبتتحفظش)
     }
     i = h;
@@ -80,7 +82,7 @@ if (flag === '--compact' && compactFile) {
     const toks = []; let any = false;
     for (let d = 1; d <= nDays; d++) {
       const r = D[d]; let t = '.';
-      if (r) { if (r.leave) { t = 'L'; any = true; } else if (tmin(r.in) != null) { const a = tmin(r.shift), b = tmin(r.in); if (a == null) t = 'x'; else { let x = b - a; if (x < -720) x += 1440; if (x > 720) x -= 1440; /* فرق أكتر من 4 ساعات = ميعاد الوردية مش مظبوط في الشيت (مش تأخير) ← بيتساب للمراجعة */ t = Math.abs(x) > 240 ? 'x' : String(Math.max(0, x)); } any = true; } else if (r.in) t = 'x'; else t = '-'; }
+      if (r) { if (r.leave) { t = 'L'; any = true; } else if (tmin(r.in) != null) { const a = tmin(r.shift), b = tmin(r.in); if (a == null) t = 'x'; else { let x = b - a; if (x < -720) x += 1440; if (x > 720) x -= 1440; /* فرق أكتر من 4 ساعات = ميعاد الوردية مش مظبوط في الشيت (مش تأخير) ← بيتساب للمراجعة */ t = Math.abs(x) > 240 ? 'x' : String(Math.max(0, x)); } any = true; /* الساعات الفعلية (دقايق من نص الليل) للـ HR: «@دخول-خروج» */ const ti = tmin(r.in), to = tmin(r.out); if (withTimes) t += '@' + ti + (to != null ? '-' + to : ''); } else if (r.in) t = 'x'; else t = '-'; }
       toks.push(t);
     }
     if (!any) continue;
@@ -94,7 +96,7 @@ if (flag === '--compact' && compactFile) {
     segs.push(code + ':' + toks.join(','));
   }
   const payload = month + '|' + segs.join(';');
-  if (!/^[0-9A-Za-z:,;|.\-]+$/.test(payload)) { console.error('unexpected characters in payload'); process.exit(1); }
+  if (!/^[0-9A-Za-z:,;|.@\-]+$/.test(payload)) { console.error('unexpected characters in payload'); process.exit(1); }
   fs.writeFileSync(compactFile, payload);
   const md5 = require('crypto').createHash('md5').update(payload).digest('hex');
   console.log(JSON.stringify({ compact: compactFile, month, lastDay: last, employees: segs.length, length: payload.length, md5, newStarters: starters, stoppedOverWeek: stopped, shiftMismatchDays: review }));
