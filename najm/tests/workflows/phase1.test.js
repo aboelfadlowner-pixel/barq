@@ -106,6 +106,21 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     const sheets = await p.evaluate(() => { let names = null; const w = XLSX.writeFile; XLSX.writeFile = (wb, n) => { names = [wb.SheetNames, n]; }; hrExportAll(); XLSX.writeFile = w; return names; });
     eq(sheets[0], ['ملخص', 'تفصيل الأيام']);
   });
+  test('مجموعة تارجت مخصصة: مدير التشغيل يعمل مجموعة باسم وأعضاء، العضو في مجموعة واحدة بس، والتارجت بتاعها بيتحفظ', async () => {
+    await as(OPS);
+    const L = await p.evaluate(() => { go('target'); TG.branch = 'البيطاش الرئيسي'; TG.dept = ''; render(); return activeEmps().filter(e => e.branch === TG.branch).slice(0, 3).map(e => e.code); });
+    await p.evaluate(L => { newGroup(); document.querySelector('#g_name').value = 'فريق خاص'; document.querySelectorAll('.g_pick').forEach(c => { c.checked = L.slice(0, 2).includes(c.value); }); createGroup(TG.branch); }, L);
+    await p.waitForTimeout(200);
+    // مجموعة تانية بتاخد عضو من الأولى ← بيسأل وبيتشال من الأولى (مجموعة واحدة لكل موظف)
+    await p.evaluate(L => { newGroup(); document.querySelector('#g_name').value = 'فريق تاني'; document.querySelectorAll('.g_pick').forEach(c => { c.checked = c.value === L[1]; }); createGroup(TG.branch); }, L);
+    await answer(); await p.waitForTimeout(300);
+    const r = await p.evaluate(L => { const m = monthOf(DATE);
+      const out = { members1: S.targets[m][deptKey(TG.branch, 'فريق خاص')].members, members2: S.targets[m][deptKey(TG.branch, 'فريق تاني')].members, groupOfSecond: groupOfEmp(emp(L[1]), m)?.name, groupOfFirst: groupOfEmp(emp(L[0]), m)?.name, units: tgtUnits(TG.branch, m).filter(u => u.startsWith('فريق')) };
+      TG.dept = 'فريق خاص'; TG.mode = 'view'; render(); out.shown = document.querySelector('#main').innerText.includes('مجموعة');
+      delete S.targets[m][deptKey(TG.branch, 'فريق خاص')]; delete S.targets[m][deptKey(TG.branch, 'فريق تاني')]; TG.dept = ''; return out; }, L);
+    eq([r.members1, r.members2, r.groupOfSecond, r.groupOfFirst, r.shown], [[L[0]], [L[1]], 'فريق تاني', 'فريق خاص', true]);
+    eq(r.units, ['فريق خاص', 'فريق تاني']);
+  });
   test('الاعتراض بيوصل لمدير التشغيل بس (المدير اللي ادى الكارت مبيشوفوش)', async () => {
     const issuer = card.by;
     await as({ username: issuer, name: issuer, role: issuer === 'haitham' ? 'branch' : 'shift', branch: 'البيطاش الرئيسي', shift: issuer === 'islam' ? 'Night' : 'Morning', depts: [] });
