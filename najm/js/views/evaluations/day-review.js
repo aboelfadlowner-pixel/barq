@@ -36,7 +36,7 @@ async function reviewDo(code,day,kind){
   if(await push('day_review',{day,code},{kind,reason})!==false){toast(`✔ اتسجل ${REV_KIND[kind]}`);if(LIVE)refresh(true);}
 }
 // نسخة التجربة: نفس أثر القرار على اليوم نفسه
-function applyReviewLocal(d,code,kind){const D=(typeof day==='function')?day(d):null;if(D&&D.att)D.att[code]=kind==='abs'?'abs':'off';RANK_CACHE=null;}
+function applyReviewLocal(d,code,kind){const D=(typeof day==='function')?day(d):null;if(D&&D.att)D.att[code]=kind==='abs'?'abs':kind==='leave'?'leave':'off';RANK_CACHE=null;}
 async function reviewUndo(code,dayS){
   const R=dayRev();R.done=R.done.filter(d=>!(d.code===code&&revDay(d.day)===dayS));R.pending.push({code,day:dayS});
   const D=day(dayS);if(D&&D.att)D.att[code]='abs';RANK_CACHE=null;save();render();

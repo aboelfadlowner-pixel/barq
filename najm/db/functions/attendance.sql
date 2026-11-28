@@ -53,7 +53,7 @@ begin
     with r as (select * from _r where day <= lastd
                  and code in (select code from _r where day <= lastd and (public.najm_tmin(tin) is not null or leave is not null))
                  and code in (select code from najm_employees where active)),
-    c as (select r.*, case when leave is not null then 'off'
+    c as (select r.*, case when leave is not null then 'leave'
                            when public.najm_tmin(tin) is not null and public.najm_tmin(shift) is not null then
                              (select case when dd <= grace then 'on' when dd <= latemax then 'late' when dd <= vlatemax then 'vlate' else 'xlate' end
                               from (select (public.najm_tmin(tin) - public.najm_tmin(shift) + 2160) % 1440 - 720 dd) z)
@@ -112,7 +112,7 @@ begin
     values ('system', 'att_sync', jsonb_build_object('file', p_file, 'from', d1, 'to', lastd, 'saved', n, 'manual_kept', skipped, 'unknown', to_jsonb(unk)));
   return jsonb_build_object('saved', n, 'manual_kept', skipped, 'changed_past_days', chg, 'from', d1, 'to', lastd, 'last_day_partial', partial, 'frozen_days', frz, 'stale_days', today - lastd, 'unknown', to_jsonb(coalesce(unk, '{}')),
     'on', (select count(*) from _s where st = 'on'), 'late', (select count(*) from _s where st in ('late', 'vlate', 'xlate')),
-    'abs', (select count(*) from _s where st = 'abs'), 'off', (select count(*) from _s where st = 'off'));
+    'abs', (select count(*) from _s where st = 'abs'), 'off', (select count(*) from _s where st = 'off'), 'leave', (select count(*) from _s where st = 'leave'));
 end $$;
 -- بتتنادى من التحديث اليومي بس (مش من المتصفح)
 revoke all on function public.najm_att_sync_rows(jsonb, text, boolean) from public, anon, authenticated;

@@ -256,7 +256,7 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     await fails(asAnon(db, 'select najm_att_sync($1,$2)', [JSON.stringify(rows), 'x']), /permission denied/);
     const r = (await db.query('select najm_att_sync($1,$2) r', [JSON.stringify(rows), 'حضور ppv-03-2026'])).rows[0].r;
     const st = Object.fromEntries((await db.query("select to_char(day,'DD') d, att, att_src from najm_ratings where code=$1 and day between '2026-03-01' and '2026-03-31' order by day", [x])).rows.map(r => [r.d, r.att]));
-    eq(st, { '07': 'on', '08': 'late', '09': 'xlate', '10': 'xlate', '11': 'off', '12': 'off', '13': 'abs', '14': 'on' });
+    eq(st, { '07': 'on', '08': 'late', '09': 'xlate', '10': 'xlate', '11': 'leave', '12': 'off', '13': 'abs', '14': 'on' });
     eq([r.to, r.unknown], ['2026-03-14', ['88888888']]);
     // مدير التشغيل عدّل يوم الغياب بإيده ← التحديث الجاي مبيرجّعهوش
     await save('ops', '0000', 'att', { day: base + '13', code: x, reason: 'كان في مأمورية' }, { st: 'on' });
@@ -288,7 +288,7 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     const r = (await db.query('select najm_att_sync_compact($1,$2,$3) r', [payload, md5, 'حضور ppv-04-2026'])).rows[0].r;
     const st = Object.fromEntries((await db.query("select to_char(day,'DD') d, att, att_time from najm_ratings where code=$1 and day between '2026-04-01' and '2026-04-30' order by day", [x])).rows.map(r => [r.d, [r.att, r.att_time]]));
     // 1 أبريل أربعاء: الأسبوع من السبت 28 مارس · 4 أبريل سبت = أسبوع جديد
-    eq(st, { '01': ['on', null], '02': ['late', null], '03': ['vlate', null], '04': ['off', null], '05': ['off', null], '06': ['abs', null], '07': ['on', null] });
+    eq(st, { '01': ['on', null], '02': ['late', null], '03': ['vlate', null], '04': ['leave', null], '05': ['off', null], '06': ['abs', null], '07': ['on', null] });
     eq(r.to, '2026-04-07');
   });
 
@@ -305,13 +305,13 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     const id = (await db.query("select id from najm_att_appeals where code=$1 and status='pending'", [x])).rows[0].id;
     await fails(save('br', '1111', 'att_appeal_decide', { id }, { accept: true }), /operations manager only/);
     await save('ops', '0000', 'att_appeal_decide', { id }, { accept: true, note: 'تمام' });
-    eq((await db.query("select att, att_src from najm_ratings where code=$1 and day=$2", [x, t])).rows[0], { att: 'off', att_src: 'manual' });
+    eq((await db.query("select att, att_src from najm_ratings where code=$1 and day=$2", [x, t])).rows[0], { att: 'leave', att_src: 'manual' });
     await fails(save('ops', '0000', 'att_appeal_decide', { id }, { accept: false }), /already decided/);
     // تحديث الشيت بعد كده مبيلمسش اليوم المتعدّل
     const mo = t.slice(0, 7), dd = +t.slice(8, 10);
     const px = `${mo}|${x}:` + Array.from({ length: dd }, (_, i) => i + 1 === dd ? '-' : '0').join(',');
     await db.query('select najm_att_sync_compact($1,$2,$3)', [px, require('crypto').createHash('md5').update(px).digest('hex'), 'f']);
-    eq((await db.query("select att from najm_ratings where code=$1 and day=$2", [x, t])).rows[0].att, 'off');
+    eq((await db.query("select att from najm_ratings where code=$1 and day=$2", [x, t])).rows[0].att, 'leave');
   });
   test('الشهر النهائي: التحديث من الشيت مبيغيّرش فيه (تنبيه بس)، واليوم الممسوح من الشيت بيتشال في الشهر المفتوح', async () => {
     const x = (await db.query("select code from najm_employees where branch=$1 and shift='Night' and dept<>'قسم البقاله' order by code limit 1 offset 7", [B])).rows[0].code;
@@ -367,7 +367,7 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     await db.query("update najm_settings set data = jsonb_set(coalesce(data, '{}'::jsonb), '{monthsFinal}', jsonb_build_object($1::text, jsonb_build_object('by','ops'))) where id = 1", [mo]);
     await fails(save('br', '1111', 'day_review', { day: d2, code: x }, { kind: 'off' }), /month is final/);
     await save('ops', '0000', 'day_review', { day: d2, code: x }, { kind: 'leave' });
-    eq((await att()).att, 'off');
+    eq((await att()).att, 'leave');   // الإجازة حالة منفصلة عن الراحة
     await db.query("update najm_settings set data = data - 'monthsFinal' where id = 1");
     await db.query("delete from najm_alerts where kind = 'sheet_changed'");
   });

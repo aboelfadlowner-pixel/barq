@@ -4,7 +4,7 @@ function vRate(){
   if(isHC())return vRateHC();
   const list=filtered(true).filter(ratable);const D=peekDay(DATE);const field=isOps()?null:RATE_FIELD[USER.role];
   /* البصمة من الشيت — المديرين بيشوفوها بس، والتشغيل بيعدّل استثناء بسبب */const canAtt=isOps();const CL=critList(USER.role);const withPray=hasPrayItem();
-  const off=e=>D.att[e.code]==='abs'||D.att[e.code]==='off';
+  const off=e=>D.att[e.code]==='abs'||isOffSt(D.att[e.code]);
   const left=field?list.filter(e=>!dayLocked(e)&&!off(e)&&!rateDone(DATE,field,e.code)):[];
   const stale=isHy()||!field?[]:list.filter(e=>!dayLocked(e)&&!off(e)&&rateStale(DATE,field,e.code));
   return `<div class="sec-title"><h2>${isOps()?'الموظفين':'تقييم'} يوم ${esc(DATE)} — ${ROLES[USER.role]}</h2>
@@ -43,7 +43,7 @@ const critLen=()=>isHy()?5:CRITERIA.length+(hasPrayItem()?1:0);
 
 // ---------- الكاميرات: كل يوم لكل موظف حاضر — الصلاة والبريك ----------
 const CAM_NOTE='يجب مراعاة الدقة في التقييم، لأنه بيتراجع. إذا اتضح وجود تلاعب في النتائج، بيتخصم 50% من تارجت موظف الكاميرات. ولو فيه موظف حاضر ماتقيّمش، بيتخصم من نقاط تارجتك.';
-const camPresent=e=>{const st=peekDay(DATE).att[e.code];return st!=='abs'&&st!=='off';};
+const camPresent=e=>{const st=peekDay(DATE).att[e.code];return st!=='abs'&&!isOffSt(st);};
 function camRowsHTML(e,D){const pv=D.pray?.[e.code],bv=D.brk?.[e.code];
   return `<div class="crit"><span class="small">🕌 الصلاة <span class="muted">(كاميرات · ¼)</span></span><span class="seg">${[[1,'صلّى'],[0,'ماصلّاش']].map(([v,t])=>`<button class="${pv===v?'on':''}" onclick="setCam('pray','${e.code}',${v})">${t}</button>`).join('')}</span></div>
   <div class="crit"><span class="small">☕ البريك <span class="muted">(كاميرات · ¼)</span></span><span class="seg">${[[1,'التزم'],[0,'كسر البريك']].map(([v,t])=>`<button class="${bv===v?'on':''}" onclick="setCam('brk','${e.code}',${v})">${t}</button>`).join('')}</span></div>`;}

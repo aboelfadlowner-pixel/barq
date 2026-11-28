@@ -66,7 +66,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     await as(OPS); await p.evaluate(() => go('cards'));
     const t = await main(); ok(t.includes('اعتراضات على الغياب') && t.includes('كان يوم راحتي'), 'ops does not see the absence appeal');
     await p.evaluate(() => { const a = S.attAppeals.find(x => x.status === 'pending'); decideAttAppeal(a.id, true); }); await answer('تمام');
-    eq(await p.evaluate(d => [peekDay(d).att[S.attAppeals[0].code], S.attAppeals[0].status], day), ['off', 'accepted']);
+    eq(await p.evaluate(d => [peekDay(d).att[S.attAppeals[0].code], S.attAppeals[0].status], day), ['leave', 'accepted']);
   });
   test('القوايم الطويلة: 30 موظف بس وزرار «عرض المزيد» بيزوّد 30', async () => {
     await as(OPS);

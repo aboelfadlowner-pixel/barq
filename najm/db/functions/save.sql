@@ -166,7 +166,7 @@ begin
       if s not in ('off', 'leave', 'abs') then raise exception 'najm: bad decision'; end if;
       insert into najm_day_reviews(code, day, kind, reason, by_user) values (k_code, k_day, s, nullif(trim(p_data->>'reason'), ''), u.username)
         on conflict (code, day) do update set kind = excluded.kind, reason = excluded.reason, by_user = excluded.by_user, at = now();
-      update najm_ratings set att = case when s = 'abs' then 'abs' else 'off' end, att_src = 'manual', updated_at = now() where code = k_code and day = k_day;
+      update najm_ratings set att = case when s = 'abs' then 'abs' when s = 'leave' then 'leave' else 'off' end, att_src = 'manual', updated_at = now() where code = k_code and day = k_day;
     end if;
   elsif p_kind = 'att_appeal_decide' then
     -- اعتراض على غياب: القبول بيحوّل اليوم لإجازة ومابيتغيّرش بتحديث الشيت (manual)، والرفض بيسيبه غياب. القرار لمدير التشغيل بس
@@ -176,7 +176,7 @@ begin
     update najm_att_appeals set status = case when coalesce((p_data->>'accept')::boolean, false) then 'accepted' else 'rejected' end,
       decided_by = u.username, decided_at = now(), decision_note = p_data->>'note' where id = ap.id;
     if coalesce((p_data->>'accept')::boolean, false) then
-      update najm_ratings set att = 'off', att_src = 'manual', updated_at = now() where code = ap.code and day = ap.day;
+      update najm_ratings set att = 'leave', att_src = 'manual', updated_at = now() where code = ap.code and day = ap.day;
     end if;
     k_code := ap.code; k_day := ap.day;
   elsif p_kind = 'leave_plan' then
@@ -393,7 +393,7 @@ begin
   elsif p_kind = 'att_bulk' then
     -- شيت الحضور الشهري (مدير التشغيل): كل سطر {day, code, st, time} — بيتسجل كله مرة واحدة
     if jsonb_typeof(p_data) <> 'array' or jsonb_array_length(p_data) > 1000 then raise exception 'najm: bad attendance rows'; end if;
-    if exists (select 1 from jsonb_array_elements(p_data) x where x->>'st' not in ('on','late','vlate','xlate','abs','off')) then
+    if exists (select 1 from jsonb_array_elements(p_data) x where x->>'st' not in ('on','late','vlate','xlate','abs','off','leave')) then
       raise exception 'najm: bad attendance status'; end if;
     insert into najm_ratings(day, code, att, att_time, att_src)
       select (x->>'day')::date, x->>'code', x->>'st', nullif(x->>'time', ''), 'sheet'

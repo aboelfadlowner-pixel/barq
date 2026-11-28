@@ -80,7 +80,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
   test('التأهل: مغابش خالص ومخدش غير إجازاته الأسبوعية (المرضي بيطلّعه)، والقسم حقق 100%', async () => {
     eq(await p.evaluate(() => { const tg = { v: 100, need: 100, dept: 100 }, m = s => ({ monthScore: 90, offMax: 5, ...s });
       return [qualify(m({ abs: 0, off: 4 }), tg).ok, qualify(m({ abs: 1, off: 0 }), tg).ok, qualify(m({ abs: 0, off: 6 }), tg).ok,
-        qualify(m({ abs: 0, off: 4 }), { ...tg, dept: 92 }).ok, allowedOff('2026-02'), allowedOff('2026-11')]; }), [true, false, false, false, 4, 5]);
+        qualify(m({ abs: 0, off: 4 }), { ...tg, dept: 92 }).ok, allowedOff('2026-02'), allowedOff('2026-11')]; }), [true, false, false, false, 4, 4]);
   });
   test('الموظف اللي اتنقل في نص الشهر: التارجت متقسم على القسمين بالأيام', async () => {
     eq(await p.evaluate(() => {
@@ -128,7 +128,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const P = parseMonthSheet(rows); DATE = keep;
       const st = Object.fromEntries(P.recs.filter(r => r.code === code).map(r => [r.day.slice(8), r.st]));
       return [st, P.unknown, P.rest, P.to, isMonthSheet(rows), ['7171717', '5252525', '4545454', '6363636'].some(x => JSON.stringify(P).includes(x))];
-    }), [{ '07': 'on', '08': 'late', '09': 'xlate', '10': 'xlate', '11': 'off', '12': 'off', '13': 'abs', '14': 'on' }, ['99999999'], 1, '2026-11-14', true, false]);
+    }), [{ '07': 'on', '08': 'late', '09': 'xlate', '10': 'xlate', '11': 'leave', '12': 'off', '13': 'abs', '14': 'on' }, ['99999999'], 1, '2026-11-14', true, false]);
   });
   test('نجمة الهايجين (اللبس) من البنود المطلوبة بس', async () => {
     eq(await p.evaluate(() => [hyScore([2, -1, -1, -1, -1]), hyScore([2, 2, 2, 2, 0]), hyScore([1, -1, 2, -1, -1]), hyScore([2, -1, null, -1, -1]), hyScore([-1, -1, -1, -1, -1])]), [1, 0.75, 0.75, null, null]);

@@ -39,7 +39,7 @@ function vDash(){
   const m=monthOf(DATE);const list=filtered(false);const bs=F.branch?[F.branch]:branches();
   const top=bs.map(b=>{
     const L=activeEmps().filter(e=>e.branch===b);
-    const pres=L.filter(e=>{const st=peekDay(DATE).att[e.code];return st&&st!=='abs'&&st!=='off';}).length;
+    const pres=L.filter(e=>{const st=peekDay(DATE).att[e.code];return st&&st!=='abs'&&!isOffSt(st);}).length;
     const tg=[...new Set(L.map(e=>e.dept))].map(d=>deptProgress(m,b,d,DATE)).filter(x=>x&&x.pct!=null);
     const tpct=tg.length?tg.reduce((a,x)=>a+x.pct,0)/tg.length:null;
     const isF=S.branches.find(x=>x.name===b)?.kind==='factory';
