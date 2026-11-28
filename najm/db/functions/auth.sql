@@ -53,6 +53,7 @@ alter function public.najm_login(text, text) volatile;
 create or replace function public.najm_in_scope(u public.najm_users, p_code text)
 returns boolean language sql stable security definer set search_path = public as $$
   select case when u.role = 'ops' then true
+    when u.role = 'hr' then false   -- الـ HR مالهاش نطاق تقييم (بس قرارات الأيام الفاضية)
     else exists (select 1 from najm_employees e where e.code = p_code
       and (u.branch is null or e.branch = u.branch or e.branch = any(coalesce(u.branches, '{}')))
       and (u.role <> 'shift' or public.najm_shift_group(e.shift) = any(public.najm_user_shift_groups(u.shift, u.shifts)))

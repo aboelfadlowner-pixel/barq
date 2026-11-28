@@ -24,9 +24,12 @@ const TABS=[
   ['settings','الإعدادات',()=>isOps()],
   ['screens','شاشة الفرع',()=>isMgr()],
 ];
+// الـ HR بتشوف تابين بس: أيام للمراجعة والبحث/التصدير
+const HR_TABS=['review','hr'];
+const tabOn=t=>t[2]()&&(!isHR()||HR_TABS.includes(t[0]));
 function renderNav(){
   const pend=isOps()?S.cards.filter(c=>cardStatus(c)==='pending').length+(S.appeals||[]).filter(a=>a.status==='pending').length+(S.attAppeals||[]).filter(a=>a.status==='pending').length:0;
-  $('#nav').innerHTML=TABS.filter(t=>t[2]()).map(t=>`<button class="${VIEW===t[0]?'on':''}" onclick="go('${t[0]}')">${typeof t[1]==='function'?t[1]():t[1]}${t[0]==='review'&&reviewPending()?`<span class="cnt">${fmt(reviewPending())}</span>`:''}${t[0]==='cards'&&pend?`<span class="cnt">${fmt(pend)}</span>`:''}</button>`).join('');
+  $('#nav').innerHTML=TABS.filter(tabOn).map(t=>`<button class="${VIEW===t[0]?'on':''}" onclick="go('${t[0]}')">${typeof t[1]==='function'?t[1]():t[1]}${t[0]==='review'&&reviewPending()?`<span class="cnt">${fmt(reviewPending())}</span>`:''}${t[0]==='cards'&&pend?`<span class="cnt">${fmt(pend)}</span>`:''}</button>`).join('');
   $('#roleBtn').innerHTML=USER?`🔐 ${esc(USER.name)} · ${ROLES[USER.role]} — خروج`:isEmp()?`👤 ${esc(emp(ME).name.split(' ')[0])} — خروج`:'دخول';
 }
 function go(v){VIEW=v;render();window.scrollTo(0,0);}
@@ -35,7 +38,7 @@ function frozenBanner(){const m=monthOf(DATE);return m<monthOf(ymd(new Date()))&
 function shiftMonth(n){const d=new Date(DATE+'T00:00:00');const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));DATE=ymd(d);$('#dayPick').value=DATE;RANK_CACHE=null;LIVE?refresh():render();}
 function render(){
   if(TVB){tvUpdate();return;}
-  if(!TABS.find(t=>t[0]===VIEW&&t[2]()))VIEW='dash';
+  if(!TABS.find(t=>t[0]===VIEW&&tabOn(t)))VIEW=isHR()?'review':'dash';
   renderNav();
   $('#main').innerHTML=frozenBanner()+{screens:()=>`<h2>📺 شاشة الفرع</h2><div class="card" style="max-width:520px"><div class="small muted" style="margin-bottom:8px">افتح رابط الفرع على التلفزيون وسيبه شغال — بيعرض رجل اليوم ودوري الأقسام والكابتن والكؤوس، وبيتحدث كل دقيقة.</div>${tvLinks()}</div>`,dash:vDash,me:vMe,league:vLeague,progress:vProgress,vote:vVote,players:vPlayers,rate:vRate,day:vDay,month:vMonth,target:vTarget,cards:vCards,review:vReview,emps:vEmps,settings:vSettings}[VIEW]();
 }

@@ -332,42 +332,50 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     await db.query("update najm_settings set data = data - 'monthsFinal' where id = 1");
     await db.query("delete from najm_alerts where kind = 'sheet_changed'");   // تنبيهات الاختبار ده متوصلش لاختبار التنبيهات
   });
-  test('مراجعة الأيام الفاضية: مدير الفرع يقرر في فرعه بس، القرار بيتثبّت، والتشغيل يشوفه، والتراجع بيرجّعه غياب', async () => {
+  test('مراجعة الأيام الفاضية: الـ HR بس تقرر (مدير الفرع لأ)، القرار بيتثبّت، «نسي يبصم» بيحسب الحالة، والتشغيل يشوف القرارات', async () => {
     const x = (await db.query("select code from najm_employees where branch=$1 and active and shift='Night' and dept<>'قسم البقاله' and code not in (select emp_code from najm_users where coalesce(emp_code,'')<>'') order by code desc limit 1 offset 3", [B])).rows[0].code;
-    const other = (await db.query("select code from najm_employees where branch<>$1 and active limit 1", [B])).rows[0].code;
     const md = p => require('crypto').createHash('md5').update(p).digest('hex');
     const t = today(), mo = t.slice(0, 7), dd = +t.slice(8, 10);
-    if (dd < 3) return;   // محتاجين يومين فاتوا في نفس الشهر
-    // جدول الراحات: يوم 1 بس. اليوم 2 فاضي (غير مخطط) ← غياب، واليوم 1 فاضي ومخطط ← راحة
+    if (dd < 4) return;   // محتاجين تلات أيام فاتوا في نفس الشهر
+    await save('ops', '0000', 'user', { username: 'hr1' }, { name: 'الـ HR', role: 'hr', pin: '3131' });
+    // جدول الراحات: يوم 1 بس. أيام 2 و3 فاضية (غير مخططة) ← غياب
     await save('ops', '0000', 'leave_plan', { month: mo }, { rows: [{ code: x, days: [1] }] });
-    const px = `${mo}|${x}:-,-,` + Array.from({ length: dd - 2 }, () => '0').join(',');
+    const px = `${mo}|${x}:-,-,-,` + Array.from({ length: dd - 3 }, () => '0').join(',');
     await db.query('select najm_att_sync_compact($1,$2,$3)', [px, md(px), 'f']);
-    const d2 = `${mo}-02`;
-    const att = async () => (await db.query("select att, att_src from najm_ratings where code=$1 and day=$2", [x, d2])).rows[0];
-    eq(await att(), { att: 'abs', att_src: 'sheet' });
-    const files = async u => (await asAnon(db, 'select najm_files($1,$2) r', [u, u === 'ops' ? '0000' : '1111']))[0].r.day_review;
-    eq((await files('br')).pending.some(p => p.code === x && p.day.slice(0, 10) === d2), true);
-    // مدير الفرع ميقررش لموظف فرع تاني ولا مدير الشيفت
-    await fails(save('br', '1111', 'day_review', { day: d2, code: other }, { kind: 'off' }), /outside your scope|not a blank day/);
-    await fails(save('sh', '2222', 'day_review', { day: d2, code: x }, { kind: 'off' }), /branch manager or operations only|wrong username or PIN/);
-    await fails(save('br', '1111', 'day_review', { day: d2, code: x }, { kind: 'bogus' }), /bad decision/);
-    await save('br', '1111', 'day_review', { day: d2, code: x }, { kind: 'off' });   // السبب اختياري
-    eq(await att(), { att: 'off', att_src: 'manual' });
-    // تحديث الشيت مبيلمسهوش، ومدير التشغيل بيشوف القرار ومين قرره
+    const d2 = `${mo}-02`, d3 = `${mo}-03`;
+    const att = async d => (await db.query("select att, att_src, att_time from najm_ratings where code=$1 and day=$2", [x, d])).rows[0];
+    eq([(await att(d2)).att, (await att(d2)).att_src], ['abs', 'sheet']);
+    const files = async (u, pin) => (await asAnon(db, 'select najm_files($1,$2) r', [u, pin]))[0].r.day_review;
+    eq((await files('hr1', '3131')).pending.some(p => p.code === x && p.day.slice(0, 10) === d2), true);
+    eq(await files('br', '1111'), null);   // مدير الفرع مبيشوفش التاب
+    // مدير الفرع ومدير الشيفت مبيقرروش، والـ HR مالهاش غير ده
+    await fails(save('br', '1111', 'day_review', { day: d2, code: x }, { kind: 'off' }), /HR or operations only/);
+    await fails(save('sh', '2222', 'day_review', { day: d2, code: x }, { kind: 'off' }), /HR or operations only|wrong username or PIN/);
+    await fails(save('hr1', '3131', 'rate', { day: d2, code: x }, [2, 2, 2, 2]), /HR can only review/);
+    await fails(save('hr1', '3131', 'day_review', { day: d2, code: x }, { kind: 'bogus' }), /bad decision/);
+    eq((await asAnon(db, 'select count(*)::int n from najm_full_scores($1,$2,$3,$3)', ['hr1', '3131', d2]))[0].n, 0);   // مفيش نجوم ولا تقييمات للـ HR
+    await save('hr1', '3131', 'day_review', { day: d2, code: x }, { kind: 'off' });   // السبب اختياري
+    eq([(await att(d2)).att, (await att(d2)).att_src], ['off', 'manual']);
+    // تحديث الشيت مبيلمسهوش، والتشغيل بيشوف القرار واسم الـ HR
     await db.query('select najm_att_sync_compact($1,$2,$3)', [px, md(px), 'f']);
-    eq((await att()).att, 'off');
-    const ops = await files('ops'); const done = ops.done.find(d => d.code === x);
-    eq([done.kind, done.by, ops.pending.some(p => p.code === x && p.day.slice(0, 10) === d2)], ['off', 'br', false]);
-    // تغيير القرار لغياب مع سبب، وبعدين التراجع ← غياب من الشيت (مستني)
-    await save('br', '1111', 'day_review', { day: d2, code: x }, { kind: 'abs', reason: 'غاب فعلاً' });
-    eq((await files('ops')).done.find(d => d.code === x).reason, 'غاب فعلاً');
-    await save('br', '1111', 'day_review', { day: d2, code: x }, null);
-    eq(await att(), { att: 'abs', att_src: 'sheet' });
-    // بعد ما الشهر يبقى نهائي مدير الفرع مبيغيّرش، والتشغيل يغيّر
+    eq((await att(d2)).att, 'off');
+    const ops = await files('ops', '0000'); const done = ops.done.find(d => d.code === x && d.day.slice(0, 10) === d2);
+    eq([done.kind, done.by], ['off', 'hr1']);
+    // نسي يبصم: ساعة الدخول إجبارية، والحالة بتتحسب من ميعاد الوردية (الليل 17:00 افتراضي: 17:05 في ميعاده · 17:25 تأخير)
+    await fails(save('hr1', '3131', 'day_review', { day: d3, code: x }, { kind: 'forgot' }), /bad time/);
+    await save('hr1', '3131', 'day_review', { day: d3, code: x }, { kind: 'forgot', in: '17:25', out: '03:10', reason: 'الكاميرات' });
+    const f = await att(d3);
+    eq([f.att, f.att_time, f.att_src], ['late', '17:25', 'manual']);
+    const dn = (await files('ops', '0000')).done.find(d => d.code === x && d.day.slice(0, 10) === d3);
+    eq([dn.kind, dn.in, dn.out, dn.reason], ['forgot', '17:25', '03:10', 'الكاميرات']);
+    // التراجع بيرجّع غياب من الشيت (مستني)
+    await save('hr1', '3131', 'day_review', { day: d3, code: x }, null);
+    eq([(await att(d3)).att, (await att(d3)).att_src, (await att(d3)).att_time], ['abs', 'sheet', null]);
+    // بعد النهائي الـ HR مبتغيّرش، والتشغيل يغيّر
     await db.query("update najm_settings set data = jsonb_set(coalesce(data, '{}'::jsonb), '{monthsFinal}', jsonb_build_object($1::text, jsonb_build_object('by','ops'))) where id = 1", [mo]);
-    await fails(save('br', '1111', 'day_review', { day: d2, code: x }, { kind: 'off' }), /month is final/);
-    await save('ops', '0000', 'day_review', { day: d2, code: x }, { kind: 'leave' });
-    eq((await att()).att, 'leave');   // الإجازة حالة منفصلة عن الراحة
+    await fails(save('hr1', '3131', 'day_review', { day: d3, code: x }, { kind: 'off' }), /month is final/);
+    await save('ops', '0000', 'day_review', { day: d3, code: x }, { kind: 'leave' });
+    eq((await att(d3)).att, 'leave');   // الإجازة حالة منفصلة عن الراحة
     await db.query("update najm_settings set data = data - 'monthsFinal' where id = 1");
     await db.query("delete from najm_alerts where kind = 'sheet_changed'");
   });
