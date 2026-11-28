@@ -28,7 +28,7 @@ const rateDone=(d,f,code)=>{const a=f==='hy'?peekDay(d).hy?.[code]:rateOf(d,f,co
 // التقييم محتاج مراجعة في الدورة دي: ماشي على تقييم من دورة قبل كده (المدير يعدّله أو يدوس تأكيد — مش إجباري)
 const rateStale=(d,f,code)=>{if(!CARRY_FIELDS.includes(f))return false;const r=rateOf(d,f,code,true);return !!r.arr&&r.carried&&(r.from==null||r.from<cycleStart(d));};
 function mgrStar(d,code,e){
-  const st=peekDay(d).att[code];if(st==='abs'||st==='off')return {mgr:null,mc:false,parts:{br:null,sh:null,fr:null}};   // يوم غياب أو راحة: مفيش نجوم مديرين
+  const st=peekDay(d).att[code];if(st==='abs'||isOffSt(st))return {mgr:null,mc:false,parts:{br:null,sh:null,fr:null}};   // يوم غياب أو راحة: مفيش نجوم مديرين
   const b=crit(rateArr(d,'br',code)),s=crit(rateArr(d,'sh',code)),f=crit(rateArr(d,'fr',code));
   let mgr,mc;
   if(isFresh(e)){mgr=b==null&&f==null?null:q25(((b||0)+(f||0))/2);mc=b!=null&&f!=null;}   // البقاله: مدير الفرع + مدير الفريش بس (مدير الشيفت مالوش دعوة)

@@ -60,7 +60,7 @@ function tvUpdate(){
   $('#tvBranch').textContent=`${TVB} · ${monthName(monthOf(DATE))}`;
   // KPIs
   const L=activeEmps().filter(e=>e.branch===TVB);const D=peekDay(DATE);
-  const pres=L.filter(e=>{const st=D.att[e.code];return st&&st!=='abs'&&st!=='off';}).length;
+  const pres=L.filter(e=>{const st=D.att[e.code];return st&&st!=='abs'&&!isOffSt(st);}).length;
   const sc=L.map(e=>score(DATE,e.code).total).filter(v=>v!=null);const avg=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null;
   const m=monthOf(DATE);const tg=deptsOf(TVB).map(d=>deptProgress(m,TVB,d,DATE)).filter(x=>x&&x.pct!=null);const tp=tg.length?tg.reduce((a,x)=>a+x.pct,0)/tg.length:null;
   const greens=L.reduce((a,e)=>a+(cardCount(e.code,m,DATE).g||0),0);

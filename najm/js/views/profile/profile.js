@@ -42,7 +42,7 @@ function empProfileHTML(e){
 function rateLeft(u){
   const f=u.role==='ops'?null:RATE_FIELD[u.role];if(!f)return null;const D=peekDay(DATE);
   const L=(u.role==='ops'?activeEmps():activeEmps().filter(e=>inScopeOf(u,e))).filter(e=>ratableBy(u,e));
-  const need=L.filter(e=>D.att[e.code]!=='abs'&&D.att[e.code]!=='off');
+  const need=L.filter(e=>D.att[e.code]!=='abs'&&!isOffSt(D.att[e.code]));
   const left=need.filter(e=>!rateDone(DATE,f,e.code)).length;
   return {left,total:need.length};
 }

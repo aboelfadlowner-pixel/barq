@@ -70,7 +70,7 @@ declare
   fresh boolean := p_dept = any (array(select jsonb_array_elements_text(coalesce(p_settings->'freshDepts','["قسم البقاله"]'::jsonb))));
   a numeric; b numeric := public.najm_crit(r.br); s numeric := public.najm_crit(r.sh);
   f numeric := public.najm_crit(r.fr); h numeric := public.najm_hy(r.hy);
-  m numeric; mc boolean; tot numeric; anyv boolean; lv smallint; pl numeric; cm numeric; off boolean := r.att in ('abs', 'off');
+  m numeric; mc boolean; tot numeric; anyv boolean; lv smallint; pl numeric; cm numeric; off boolean := r.att in ('abs', 'off', 'leave');
 begin
   -- يوم غياب أو راحة: مفيش نجوم مديرين ولا صلاة ولا كاميرات
   if off then b := null; s := null; f := null; end if;
@@ -82,7 +82,7 @@ begin
   pl := case when off or lv is null then null else lv * 0.25 end;
   -- الكاميرات: صلّى ¼ + التزم بالبريك ¼
   cm := case when off or (r.pray is null and r.brk is null) then null else coalesce(r.pray, 0) * 0.25 + coalesce(r.brk, 0) * 0.25 end;
-  a := case when r.att is null or r.att = 'off' then null
+  a := case when r.att is null or r.att in ('off', 'leave') then null
             else coalesce((p_settings->'att'->>r.att)::numeric,
                           case r.att when 'on' then 2 when 'late' then 1.2 when 'vlate' then 0.4 else 0 end) end;   -- xlate (فوق الحد) = 0 إلا لو اتغيّر من الإعدادات
   if fresh then
@@ -305,7 +305,7 @@ begin
     'emp', jsonb_build_object('code', e.code, 'name', e.name, 'branch', e.branch, 'dept', e.dept, 'job', e.job, 'shift', e.shift, 'active', e.active),
     'months', coalesce((select jsonb_agg(m order by m->>'month' desc) from (
       select jsonb_build_object('month', x.m, 'n', x.n, 'avg', case when x.n > 0 then round(x.sum / x.n, 2) end,
-               'worked', x.worked, 'off', x.off, 'abs', x.abs, 'late', x.late,
+               'worked', x.worked, 'off', x.off, 'leave', x.leave, 'abs', x.abs, 'late', x.late,
                'yellow', c.y, 'red', c.r, 'green', c.g, 'card_pts', cp.v, 'medal', md.n > 0, 'medals_n', md.n, 'wins', coalesce(w.n, 0),
                'cashier', ca.p, 'complaints', coalesce(cm.n, 0),
                'kpi_pts', case when x.n > 0 or md.n > 0 then greatest(0, round(x.sum / 5 * r.dm + cp.v + md.n * mpts)) end,
@@ -315,7 +315,7 @@ begin
                    count(*) filter (where rt.tot is not null and rt.att is distinct from 'abs') n,
                    coalesce(sum(rt.tot) filter (where rt.att is distinct from 'abs'), 0) sum,
                    count(*) filter (where rt.att in ('on', 'late', 'vlate', 'xlate')) worked,
-                   count(*) filter (where rt.att = 'off') off, count(*) filter (where rt.att = 'abs') abs,
+                   count(*) filter (where rt.att = 'off') off, count(*) filter (where rt.att = 'leave') leave, count(*) filter (where rt.att = 'abs') abs,
                    count(*) filter (where rt.att in ('late', 'vlate', 'xlate')) late
             from (select r2.day, r2.att, (public.najm_score(r2, e.dept, cfg)->>'total')::numeric tot from najm_ratings r2 where r2.code = p_code) rt
             group by 1) x

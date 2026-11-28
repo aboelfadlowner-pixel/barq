@@ -27,7 +27,9 @@ function tierPts(p,r=RULES()){
 }
 // أيام الشغل الفعلي (في ميعاده / تأخير) — الإجازة والغياب مش بيتحسبوا
 const WORK_ST=['on','late','vlate','xlate'];
+// راحة (off) وإجازة (leave): الاتنين مبيتحسبوش (لا نجوم ولا غياب) — بس الراحة هي اللي بتتعدّ من حصة الـ 4 أيام، والإجازة (مرضي / سنوي) لأ
+const isOffSt=st=>st==='off'||st==='leave';
 // الإجازات المسموحة في الشهر للمؤهل = الإجازة الأسبوعية × عدد الأسابيع (لأعلى)
-const allowedOff=(m,r=RULES())=>(+r.weeklyOff||0)*Math.ceil(daysInMonth(m)/7);
+const allowedOff=(m,r=RULES())=>+r.monthlyOff>0?+r.monthlyOff:4;   // الراحة 4 أيام ثابتة في الشهر
 // نقط اليوم الكامل (5 نجوم) — مثلاً 500 ÷ 26 ≈ 19.2
 const dayPts=(m)=>{const r=rulesFor(m);return (+r.kpiPts||500)/(+r.kpiDays||26);};

@@ -12,7 +12,7 @@ function score(d,code){
   if(P&&!D.full?.[code])return {st:P.att,att:attStar(P.att),mgr:null,ops:null,parts:{},fresh:isFresh(e),bonus:P.bonus?.5:0,base:P.total==null?null:P.total-(P.bonus?.5:0),total:P.total,complete:P.complete,pub:true};
   const att=attStar(st);                                   // البصمة
   const {mgr,mc,parts}=mgrStar(d,code,e);                  // المدير المباشر (مكمّل من آخر تقييم)
-  const off=st==='abs'||st==='off';const o=null;   // مدير التشغيل مبقاش بيقيّم الموظفين (بيدي وسام برق)
+  const off=st==='abs'||isOffSt(st);const o=null;   // مدير التشغيل مبقاش بيقيّم الموظفين (بيدي وسام برق)
   const lv=prayLevel(d,code);const pr=off||lv==null?null:lv*CAM_Q;   // صلاة المدير (كل 4 أيام): ملتزم ½ · بيقطع ¼ · مبيصليش 0
   const pv=D.pray?.[code],bv=D.brk?.[code];const cm=off||(pv==null&&bv==null)?null:(pv||0)*CAM_Q+(bv||0)*CAM_Q;   // الكاميرات: الصلاة ¼ + البريك ¼
   const h=hyStar(D,code);                                  // الهايجين

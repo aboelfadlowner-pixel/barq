@@ -33,7 +33,7 @@ async function decideAttAppeal(id,accept){
   const note=await askText(accept?'قبول الاعتراض — اليوم هيبقى إجازة. ملاحظة للموظف (اختياري):':'رفض الاعتراض — السبب للموظف:');if(note===null)return;
   if(!accept&&!note.trim()){toast('اكتب سبب الرفض');return;}
   a.status=accept?'accepted':'rejected';a.decidedBy=USER.username;a.note=note.trim();
-  if(accept){day(String(a.day).slice(0,10)).att[a.code]='off';RANK_CACHE=null;}
+  if(accept){day(String(a.day).slice(0,10)).att[a.code]='leave';RANK_CACHE=null;}
   save();render();await push('att_appeal_decide',{id:a.id,code:a.code},{accept,note:note.trim()});refresh(true);toast(accept?'✔ اتقبل — اليوم بقى إجازة':'اترفض الاعتراض');
 }
 async function approveCard(id,ok){const c=S.cards.find(x=>x.id===id);if(!c)return;c.status=ok?'approved':'rejected';c.approved=ok;c.decidedBy=USER.username;save();render();await push('card_approve',{id},{approved:ok});refresh(true);}

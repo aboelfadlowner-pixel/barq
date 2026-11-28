@@ -72,7 +72,7 @@ function parseMonthSheet(rows){
     if(!e||!e.active){unknown.push(b.code);continue;}
     const used={};
     for(const d of D){
-      if(d.leave){recs.push({code:b.code,day:d.day,st:'off',time:null,why:d.leave});continue;}
+      if(d.leave){recs.push({code:b.code,day:d.day,st:'leave',time:null,why:d.leave});continue;}
       if(toMin(d.inT)!=null){const st=attFromShift(d.shift,d.inT);if(!st){bad.push({code:b.code,day:d.day,why:`ميعاد الوردية مش واضح (${esc(d.shift||'فاضي')})`});continue;}recs.push({code:b.code,day:d.day,st,time:d.inT});continue;}
       if(d.inT&&toMin(d.inT)==null){bad.push({code:b.code,day:d.day,why:`وقت الدخول مش واضح (${esc(d.inT)})`});continue;}
       // من غير بصمة ولا إجازة: أول يوم في الأسبوع = راحة، والباقي غياب
