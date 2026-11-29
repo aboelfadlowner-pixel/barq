@@ -301,6 +301,13 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       S.mgrCrit = saveC; S.mgrDaily = saveD; return out; });
     eq(r, [10, 5, 5, '2031-03-09', false, '2031-03-05', '2031-03-09']);
   });
+  test('الكارت: المثالية مفيهاش رقم افتراضي، والتقييم الإجمالي بعد 3 مؤشرات على الأقل', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const e = activeEmps()[0]; const f = futStats(e); const have = ['sales', 'disc', 'beh', 'skill', 'ideal'].filter(k => f[k] != null).length;
+      return { ideal: f.ideal, ovr: f.ovr, have, g: (msOf(e).cards || {}).g || 0, wins: msOf(e).wins || 0 }; });
+    if (!r.g && !r.wins) ok(r.ideal == null || r.ideal !== 55, 'ideal baseline shown');
+    ok(r.have >= 3 || r.ovr == null, 'ovr shown with <3 stats: ' + JSON.stringify(r));
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();
