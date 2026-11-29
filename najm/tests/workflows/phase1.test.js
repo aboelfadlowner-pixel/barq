@@ -80,7 +80,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     await as({ username: 'haitham', name: 'هيثم', role: 'branch', branch: 'البيطاش الرئيسي', shift: '', depts: [] });
     ok(!(await p.evaluate(() => TABS.some(t => t[0] === 'review' && t[2]()))), 'branch manager still sees the review tab');
     await as({ username: 'hr1', name: 'الـ HR', role: 'hr', branch: '', shift: '', depts: [] });
-    eq(await p.evaluate(() => TABS.filter(tabOn).map(t => t[0])), ['review', 'hr']);   // الـ HR تابين بس: المراجعة والبحث/التصدير
+    eq(await p.evaluate(() => TABS.filter(tabOn).map(t => t[0])), ['review', 'dayq', 'hr']);   // الـ HR تابين بس: المراجعة والبحث/التصدير
     await p.evaluate(code => { S.dayReview = { pending: [{ code, day: '2026-11-04' }], done: [], plan: { [code]: ['2026-11-03', '2026-11-10'] } }; day('2026-11-04').att[code] = 'abs'; go('review'); }, e.code);
     const t = await main(); ok(t.includes('أيام محتاجة مراجعة') && t.includes(e.name) && t.includes('متحسب غياب'), 'branch review screen');
     await p.evaluate(code => { document.getElementById('rv-' + code + '-2026-11-04').value = 'بدّل راحته'; reviewDo(code, '2026-11-04', 'off'); }, e.code);
@@ -134,7 +134,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     await as({ username: 'hr1', name: 'الـ HR', role: 'hr', branch: '', shift: '', depts: [] });
     const r = await p.evaluate(() => { const keep = [DATE, S.dayReview]; const es = activeEmps().slice(0, 2); const [a, b] = es; const d = '2026-11-12';
       S.dayReview = { pending: [{ code: b.code, day: d }], done: [], plan: { [a.code]: ['2026-11-03'], [b.code]: ['2026-11-04'] } };
-      day(d).att[a.code] = 'on'; day(d).att[b.code] = 'abs'; DATE = d; RANK_CACHE = null; go('review'); const t = document.querySelector('#main').innerText;
+      day(d).att[a.code] = 'on'; day(d).att[b.code] = 'abs'; DATE = d; RANK_CACHE = null; go('dayq'); const t = document.querySelector('#main').innerText;
       const out = { t, name: b.name }; [DATE, S.dayReview] = keep; delete S.days[d].att[a.code]; delete S.days[d].att[b.code]; RANK_CACHE = null; return out; });
     ok(r.t.includes('بحث باليوم') && r.t.includes('مفروض يبصم') && r.t.includes('بصم') && r.t.includes('مبصمش') && r.t.includes(r.name) && r.t.includes('نسي يبصم'), 'day view: ' + r.t.slice(0, 300));
   });
