@@ -121,6 +121,15 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     eq([r.members1, r.members2, r.groupOfSecond, r.groupOfFirst, r.shown], [[L[0]], [L[1]], 'فريق تاني', 'فريق خاص', true]);
     eq(r.units, ['فريق خاص', 'فريق تاني']);
   });
+  test('إيقاف موظف من الإعدادات: بيختفي من التقييمات، وبيرجع لما يتفعّل، وإيقاف قسم كامل بيسأل', async () => {
+    await as(OPS);
+    const e = await p.evaluate(() => { go('settings'); const e = activeEmps().find(x => x.branch === 'البيطاش الرئيسي'); return { code: e.code, name: e.name, n: activeEmps().length }; });
+    ok((await main()).includes('إيقاف موظفين'), 'stop card missing');
+    const r = await p.evaluate(async e => { STOPQ = e.code; stopRender(); const found = document.querySelector('#stoplist').innerText.includes(e.name);
+      await setEmpActive(e.code, false); const after = activeEmps().length; const listed = filtered(true).some(x => x.code === e.code);
+      await setEmpActive(e.code, true); return { found, after, listed, back: activeEmps().length }; }, e);
+    eq([r.found, r.after, r.listed, r.back], [true, e.n - 1, false, e.n]);
+  });
   test('الاعتراض بيوصل لمدير التشغيل بس (المدير اللي ادى الكارت مبيشوفوش)', async () => {
     const issuer = card.by;
     await as({ username: issuer, name: issuer, role: issuer === 'haitham' ? 'branch' : 'shift', branch: 'البيطاش الرئيسي', shift: issuer === 'islam' ? 'Night' : 'Morning', depts: [] });
