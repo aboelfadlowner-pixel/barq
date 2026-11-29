@@ -86,7 +86,7 @@ function targetEditor(m){
     ${Array.isArray(DRAFT.members)?groupMembersHTML():''}
     <div class="card" style="margin-bottom:10px;border-color:#cfc4ff;background:#faf8ff"><b>⭐ نقط ${Array.isArray(DRAFT.members)?'المجموعة':'القسم'} للشهر ده</b><div class="row" style="margin-top:6px">
       <label class="small">نقط التارجت لو اتقفل 100%<br><input class="inp" type="number" style="width:120px" value="${DRAFT.pts??''}" placeholder="مثلاً 100" onchange="DRAFT.pts=+this.value||null"></label></div>
-      <div class="small muted" style="margin-top:4px">شرط العشرة الأوائل: القسم يحقق ${fmt(TGT_G())}% من التارجت (من «قواعد الشهر» في الإعدادات).</div></div>
+      <div class="small muted" style="margin-top:4px">التارجت منفصل عن الـ KPI والجوايز — ليه مكافأته الخاصة. المطلوب: القسم يحقق ${fmt(TGT_G())}% من التارجت (من «قواعد الشهر» في الإعدادات).</div></div>
     <div class="chips" style="margin-bottom:10px"><button class="chip ${DRAFT.type==='sales'?'on':''}" onclick="DRAFT.type='sales';render()">🛒 مبيعات (كميات)</button><button class="chip ${DRAFT.type==='manual'?'on':''}" onclick="DRAFT.type='manual';render()">🧹 تشغيلي</button></div>`;
   if(DRAFT.type==='manual') return `<div class="card">${head}
     <div class="row small" style="margin-bottom:8px">قوالب: ${Object.keys(PRESETS).map(p=>`<button class="btn sm" onclick="applyPreset('${p}')">${p}</button>`).join('')}</div>

@@ -105,10 +105,10 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const r = [rulesFor('2026-11').weeklyOff, rulesFor('2026-12').weeklyOff, rulesFor('2027-03').goal, rulesFor('2025-01').goal];
       S.settings.ruleVersions = keep; return r; }), [1, 2, 90, 85]);
   });
-  test('التأهل: مغابش خالص ومخدش غير إجازاته الأسبوعية (المرضي بيطلّعه)، والقسم حقق 100%', async () => {
+  test('التأهل: مغابش خالص ومخدش غير إجازاته الأسبوعية (المرضي بيطلّعه)، والتارجت مبيدخلش في التأهل', async () => {
     eq(await p.evaluate(() => { const tg = { v: 100, need: 100, dept: 100 }, m = s => ({ monthScore: 90, offMax: 5, ...s });
       return [qualify(m({ abs: 0, off: 4 }), tg).ok, qualify(m({ abs: 1, off: 0 }), tg).ok, qualify(m({ abs: 0, off: 6 }), tg).ok,
-        qualify(m({ abs: 0, off: 4 }), { ...tg, dept: 92 }).ok, allowedOff('2026-02'), allowedOff('2026-11')]; }), [true, false, false, false, 4, 4]);
+        qualify(m({ abs: 0, off: 4 }), { ...tg, dept: 92 }).ok, allowedOff('2026-02'), allowedOff('2026-11')]; }), [true, false, false, true, 4, 4]);
   });
   test('الموظف اللي اتنقل في نص الشهر: التارجت متقسم على القسمين بالأيام', async () => {
     eq(await p.evaluate(() => {
@@ -193,13 +193,20 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
   test('نسبة نقط التارجت (الشرايح المعتمدة): أقل من 85% صفر · من 85% نص · 100% فأكتر كامل', async () => {
     eq(await ev(() => [40, 60, 84, 85, 99, 100, 120].map(tgtRatio)), [0, 0, 0, 0.5, 0.5, 1, 1]);
   });
-  test('العشرة الأوائل: لازم الـ KPI والتارجت مع بعض (والأيام مكتملة)', async () => {
+  test('العشرة الأوائل: بالـ KPI بس (التارجت منفصل)', async () => {
     eq(await ev(() => [
       qualify({ abs: 0, off: 0, monthScore: 90 }, { dept: 104 }).ok,
       qualify({ abs: 0, off: 0, monthScore: 90 }, { dept: 90 }).ok,
       qualify({ abs: 0, off: 0, monthScore: 70 }, { dept: 104 }).ok,
       qualify({ abs: 0, off: 0, monthScore: 90 }, null).ok,
-    ]), [true, false, false, false]);
+    ]), [true, true, false, true]);
+  });
+  test('مكافأة التارجت: بند صرف منفصل = النقط ÷ 100 × المكافأة، ومبتأثرش على التأهل', async () => {
+    const r = await ev(() => { const keep = S.settings.bonusAt100; S.settings.bonusAt100 = 1000; RANK_CACHE = null;
+      const R = ranks(), L = duePrizes(); const tg = L.filter(x => x.kind === 'tgt'); const bad = tg.filter(x => { const e = R.rows.find(y => y.e.code === x.code); return x.amount !== Math.round(e.ms.target.empPoints / 100 * 1000); });
+      const same = R.rows.filter(x => x.q.ok).length; S.settings.bonusAt100 = 0; RANK_CACHE = null; const none = duePrizes().filter(x => x.kind === 'tgt').length; const same0 = ranks().rows.filter(x => x.q.ok).length; S.settings.bonusAt100 = keep; RANK_CACHE = null;
+      return { n: tg.length, bad: bad.length, none, sameQ: same === same0 }; });
+    ok(r.bad === 0 && r.none === 0 && r.sameQ, JSON.stringify(r));
   });
   test('الترتيب: المؤهلين الأول، والجوايز للمؤهلين بس', async () => {
     const r = await ev(() => { const R = ranks(); const firstNot = R.rows.findIndex(x => !x.q.ok); return { okBefore: R.rows.slice(0, firstNot < 0 ? R.rows.length : firstNot).every(x => x.q.ok), prizeOnlyQualified: R.rows.every(x => !cupOf(prizeRank(x.e.code)) || x.q.ok) }; });

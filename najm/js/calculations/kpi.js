@@ -16,10 +16,10 @@ function monthSummary(e,month,upto){
 }
 const KPI_G=()=>+RULES().goal||85, TGT_G=()=>+RULES().targetGoal||100;
 // التأهل: الـ KPI + نقط التارجت + أقل أيام شغل (لو لسه في أيام فاضلة في الشهر، بيتحسب «لسه يقدر يلحق»)
-// التأهل: الـ KPI + القسم حقق التارجت (100%) + مغابش خالص ومخدش غير إجازاته الأسبوعية (المرضي بيطلّعه)
+// التأهل (العامل المثالي والجوايز): الـ KPI + مغابش خالص ومخدش غير إجازاته الأسبوعية (المرضي بيطلّعه). التارجت منفصل: ليه مكافأته الخاصة ومبيدخلش في التأهل
 function qualify(ms,tg){const k=ms.monthScore;const abs=ms.abs||0,off=ms.off||0,offMax=ms.offMax??allowedOff(monthOf(DATE));
   const kOk=k!=null&&k>=KPI_G(),tOk=tg?.dept!=null&&tg.dept>=TGT_G(),dOk=abs===0&&off<=offMax,dDone=(ms.left||0)===0;
-  return {kOk,tOk,dOk,dDone,abs,off,offMax,ok:kOk&&tOk&&dOk};}
+  return {kOk,tOk,dOk,dDone,abs,off,offMax,ok:kOk&&dOk};}
 // عرض الـ KPI بالنقط (من غير فلوس — الفلوس للتشغيل بس)
 const kpiTxt=ms=>ms?.kpiPts==null?'—':`${fmt(ms.kpiPts)} نقطة`;
 
