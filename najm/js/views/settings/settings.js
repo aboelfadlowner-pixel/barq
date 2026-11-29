@@ -23,6 +23,7 @@ function vSettings(){
      <div class="small muted" style="margin-top:6px">كل مدير شيفت بيقفل شيفته (Between مع الليل). لو اتأخر عن الميعاد، الخصم بيتسجل في رصيده تلقائي من غير موافقتك. لو التاريخ فاضي، الخصم مش شغال.</div></div>
    <div class="card"><h3>🔑 الرقم السري للموظفين</h3><div class="small muted" style="margin-bottom:6px">الموظف بيدخل صفحته بكود البصمة بس. لو عايز تحط رقم سري لموظف معين: افتح ملفه ودوس «🔑 حط رقم سري» — وبعدها هيدخل بيه، وهو بس اللي يقدر يصوّت للمديرين ويعترض على كارت أو شكوى (عشان محدش يصوّت أو يعترض بكود زميله).</div>
      <div class="small">عندهم رقم سري: <b>${fmt(Object.keys(S.empPins||{}).length)}</b> من ${fmt(activeEmps().length)} موظف</div></div>
+   ${stopCardHTML()}
    ${rulesCardHTML()}
    <div class="card"><h3>📈 تقرير الـ10 أيام</h3><div class="row"><label class="small">أيام التقرير<br><input class="inp" style="width:110px" value="${esc((s.checkpoints||[10,20]).join('، '))}" onchange="setS('checkpoints',this.value.split(/[،,\s]+/).map(Number).filter(x=>x>0&&x<31))"></label></div><div class="small muted" style="margin-top:6px">آخر يوم في الشهر بيطلع فيه تقرير دايماً.</div></div>
    <div class="card"><h3>🧾 باندات هيد الكاشير</h3><div class="small muted" style="margin-bottom:6px">نقط كل حدث بيسجله هيد الكاشير على الكاشير (+ بتزوّد، − بتنقّص من نقط التارجت من أول 85%). نقط الكاشير للشهر (مثلاً 2600) بتتحدد من «التارجت والكابتن» ← نقط قسم الكاشير.</div>
@@ -174,3 +175,29 @@ async function openSettingsLog(){
 }
 
 function setCashierBand(id,v){const arr=(S.settings.cashierBands||CASHIER_BANDS_DEF.map(b=>({id:b.id,pts:b.pts}))).map(x=>({...x}));const b=arr.find(x=>x.id===id);if(b)b.pts=v;else arr.push({id,pts:v});setS('cashierBands',arr,'نقط باند هيد الكاشير');}
+
+// ---------- إيقاف موظفين: الموقوف مبيظهرش في التقييمات ولا الترتيب (وبيفضل موقوف حتى لو لسه في الشيت) ----------
+let STOPQ='';
+function stopCardHTML(){
+  const all=S.employees,stopped=all.filter(e=>e.active===false);
+  const q=norm(STOPQ);const L=(q?all.filter(e=>norm(e.name).includes(q)||String(e.code)===STOPQ.trim()):stopped).slice(0,40);
+  const depts=[...new Set(activeEmps().map(e=>e.dept).filter(Boolean))].sort();
+  return `<div class="card"><h3>⏸️ إيقاف موظفين</h3><div class="small muted" style="margin-bottom:8px">الموظف الموقوف <b>مبيظهرش في التقييمات والترتيب</b> وبيفضل موقوف حتى لو لسه في شيت البصمة. تقدر ترجّعه في أي وقت. موقوفين دلوقتي: <b>${fmt(stopped.length)}</b>.</div>
+    <div class="row" style="margin-bottom:8px"><input class="inp" id="stopq" placeholder="ابحث بالاسم أو الكود" value="${esc(STOPQ)}" style="max-width:260px" oninput="STOPQ=this.value;stopRender()">
+      <select class="inp" id="stopdept"><option value="">إيقاف قسم كامل…</option>${depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select><button class="btn sm red" onclick="stopDept()">إيقاف القسم</button></div>
+    <div id="stoplist">${stopListHTML(L,!!q)}</div></div>`;
+}
+const stopListHTML=(L,searching)=>L.length?`<div class="tbl-wrap" style="max-height:40vh"><table><tbody>${L.map(e=>`<tr style="${e.active===false?'opacity:.6':''}"><td><b>${esc(e.name)}</b> <span class="small muted">كود ${esc(e.code)} · ${esc(e.branch)} · ${esc(e.dept||'')}</span></td><td>${e.active===false?'<span class="badge b-gray">موقوف</span>':''}</td><td>${e.active===false?`<button class="btn sm" onclick="setEmpActive('${esc(e.code)}',true)">▶️ تفعيل</button>`:`<button class="btn sm red" onclick="setEmpActive('${esc(e.code)}',false)">⏸️ إيقاف</button>`}</td></tr>`).join('')}</tbody></table></div>`:`<div class="small muted">${searching?'مفيش موظف بالاسم أو الكود ده':'مفيش موظفين موقوفين'}</div>`;
+function stopRender(){const q=norm(STOPQ);const L=(q?S.employees.filter(e=>norm(e.name).includes(q)||String(e.code)===STOPQ.trim()):S.employees.filter(e=>e.active===false)).slice(0,40);const el=$('#stoplist');if(el)el.innerHTML=stopListHTML(L,!!q);}
+async function setEmpActive(code,on){
+  const e=emp(code);if(!e)return;e.active=on;RANK_CACHE=null;save();stopRender();
+  if(await push('employee',{code:e.code},{name:e.name,branch:e.branch,dept:e.dept,job:e.job,shift:e.shift,active:on})!==false)toast(on?'▶️ اتفعّل '+e.name:'⏸️ اتوقف '+e.name+' — مبقاش بيظهر في التقييمات');
+}
+async function stopDept(){
+  const d=$('#stopdept').value;if(!d){toast('اختار القسم');return;}
+  const L=activeEmps().filter(e=>e.dept===d);if(!L.length)return;
+  if(!await askConfirm(`إيقاف قسم «${d}» كله (${L.length} موظف)؟ مش هيظهروا في التقييمات، وتقدر ترجّعهم واحد واحد.`))return;
+  for(const e of L){e.active=false;}RANK_CACHE=null;save();render();
+  for(let i=0;i<L.length;i+=10)await Promise.all(L.slice(i,i+10).map(e=>push('employee',{code:e.code},{name:e.name,branch:e.branch,dept:e.dept,job:e.job,shift:e.shift,active:false})));
+  toast(`⏸️ اتوقف ${L.length} موظف من «${d}»`);
+}
