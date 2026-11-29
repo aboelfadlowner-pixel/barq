@@ -30,10 +30,12 @@ function futStats(e){
   const s=R?avg(R.c1,R.c3):null;
   const skill=s!=null?clamp99(35+(s/2*100)*0.64+3*(R.bonus_n||0)):null;
   // المثالية: الكروت الخضرا + السلوك المثالي + رجل اليوم
-  const ideal=(R||k.g||ms.wins)?clamp99(55+9*k.g+6*(R?.bonus_n||0)+3*ms.wins-5*k.y-15*k.r):null;
+  // من غير سبب حقيقي (أخضر / موقف مثالي / رجل يوم) مفيش رقم — عشان مايبقاش في رقم افتراضي بيساوي الناس ببعض
+  const ideal=(k.g||(R?.bonus_n||0)||ms.wins)?clamp99(55+9*k.g+6*(R?.bonus_n||0)+3*ms.wins-5*k.y-15*k.r):null;
   const st={sales,disc,beh,skill,ideal};
   let w=0,sum=0;for(const[kk,v]of Object.entries(st))if(v!=null){w+=FUT_W[kk];sum+=v*FUT_W[kk];}
-  const ovr=w?clamp99(sum/w+Math.min(5,ms.wins)):null;
+  const have=Object.values(st).filter(v=>v!=null).length;   // التقييم الإجمالي بعد 3 مؤشرات على الأقل
+  const ovr=(w&&have>=3)?clamp99(sum/w+Math.min(5,ms.wins)):null;
   return {...st,ovr,tier:ovr==null?'bronze':ovr>=85?'gold':ovr>=70?'silver':'bronze'};
 }
 const FUT_LBL=[['sales','السيلز'],['disc','الانضباط'],['beh','السلوك'],['skill','القدرة الخاصة'],['ideal','المثالية']];
