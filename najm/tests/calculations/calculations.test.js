@@ -66,7 +66,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       return [r.matched.map(m => [m.code, m.days]), r.unmatched.map(u => [u.badCode, u.days])];
     }), [[['223', [2, 4]], ['65', [3]]], [['7', [1]]]]);
   });
-  test('نهائي الشهر: مؤقت قبل يوم 8 من الشهر اللي بعده، ونهائي بعده أو بالاعتماد', async () => {
+  test('نهائي الشهر: مؤقت قبل يوم المهلة من الشهر اللي بعده، ونهائي بعده أو بالاعتماد', async () => {
     eq(await p.evaluate(() => { const k = S.settings.monthsFinal, d = S.settings.monthFinalDay; S.settings.monthsFinal = {}; S.settings.monthFinalDay = 8;
       const r = [monthFinal('2999-01'), monthFinal('2020-01'), (S.settings.monthsFinal['2999-01'] = { by: 'x' }, monthFinal('2999-01'))];
       S.settings.monthsFinal = k; S.settings.monthFinalDay = d; return r; }), [false, true, true]);

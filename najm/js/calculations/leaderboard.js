@@ -20,11 +20,11 @@ function cupOf(rank){if(!rank)return null;return rank===1?'gold':rank===2?'silve
 const CUP_NAME={gold:'الكأس الدهبي',silver:'الكأس الفضي',bronze:'الكأس البرونزي',top10:'جايزة العشرة الأوائل'};
 const money$=n=>`${fmt(n)} جنيه`;
 const cash=()=>isOps(); // prize amounts are shown to the operations manager only
-// الشهر نهائي: مدير التشغيل اعتمده، أو عدّى يوم monthFinalDay (8) من الشهر اللي بعده (لما شيت HR يتكتب فيه الإجازات)
+// الشهر نهائي: مدير التشغيل اعتمده (يوم 30)، أو عدّى يوم monthFinalDay (2 = بحد أقصى يوم 1 من الشهر اللي بعده) — الـ HR بتخلّص قراراتها قبله
 function monthFinal(m){
   if(S.settings.monthsFinal?.[m])return true;
   const y=+m.slice(0,4),mo=+m.slice(5,7),nx=mo===12?`${y+1}-01`:`${y}-${pad(mo+1)}`;
-  return ymd(new Date())>=`${nx}-${pad(+S.settings.monthFinalDay||8)}`;
+  return ymd(new Date())>=`${nx}-${pad(+S.settings.monthFinalDay||2)}`;
 }
 function duePrizes(){
   const m=monthOf(DATE);const P=prizes();const out=[];

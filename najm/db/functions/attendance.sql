@@ -10,12 +10,12 @@ returns int language sql immutable set search_path = public as $$
   from (select regexp_match(coalesce(t, ''), '(\d{1,2}):(\d{2})') m) x;
 $$;
 
--- الشهر النهائي: اتعتمد من مدير التشغيل (settings.monthsFinal) أو عدّى يوم monthFinalDay (8) من الشهر اللي بعده
+-- الشهر النهائي: اتعتمد من مدير التشغيل (settings.monthsFinal) أو عدّى يوم monthFinalDay (2: بحد أقصى يوم 1) من الشهر اللي بعده
 create or replace function public.najm_month_final(p_m text)
 returns boolean language sql stable set search_path = public as $$
   select exists (select 1 from najm_settings s where s.id = 1 and s.data->'monthsFinal' ? p_m)
       or (now() at time zone 'Africa/Cairo')::date >= ((p_m || '-01')::date + interval '1 month'
-            + (coalesce((select (data->>'monthFinalDay')::int from najm_settings where id = 1), 8) - 1) * interval '1 day')::date;
+            + (coalesce((select (data->>'monthFinalDay')::int from najm_settings where id = 1), 2) - 1) * interval '1 day')::date;
 $$;
 
 -- الحكم لكل يوم (نفس قواعد التطبيق): إجازة مكتوبة ← إجازة · بصمة ← في ميعاده / تأخير بسيط / كبير من ميعاد ورديته الحقيقي
