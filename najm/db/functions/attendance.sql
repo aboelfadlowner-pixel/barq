@@ -103,8 +103,10 @@ begin
   -- الساعات الفعلية (للـ HR والتشغيل بس): بتتكتب مع كل تحديث للأيام اللي اتحسبت (مش الشهور النهائية ولا اللي اتعدّل بإيد)
   insert into najm_att_times(code, day, t_in, t_out)
     select r.code, r.day, to_char(make_time(r.tr / 60, r.tr % 60, 0), 'HH24:MI'), case when r.tout is not null then to_char(make_time(r.tout / 60 % 24, r.tout % 60, 0), 'HH24:MI') end
-    from _r r join _s s on s.code = r.code and s.day = r.day
-    where r.tr is not null and not exists (select 1 from najm_ratings m where m.code = r.code and m.day = r.day and m.att_src = 'manual')
+    from _r r
+    where r.tr is not null and r.day <= lastd and not public.najm_month_final(to_char(r.day, 'YYYY-MM'))
+      and r.code in (select code from najm_employees where active)
+      and not exists (select 1 from najm_ratings m where m.code = r.code and m.day = r.day and m.att_src = 'manual')
   on conflict (code, day) do update set t_in = excluded.t_in, t_out = excluded.t_out;
   insert into najm_ratings(day, code, att, att_time, att_src, att_raw)
     select day, code, st, tin, 'sheet', raw from _s
@@ -259,6 +261,9 @@ begin
                        else 0 end end,
         'in', coalesce(t.t_in, case when r.att_src = 'manual' then r.att_time end), 'out', t.t_out) order by r.code, r.day)
         from najm_ratings r join najm_employees e on e.code = r.code left join najm_att_times t on t.code = r.code and t.day = r.day
-        where r.day >= a and r.day < b and r.att is not null), '[]'));
+        where r.day >= a and r.day < b and r.att is not null), '[]'),
+    -- ساعات الدخول/الخروج لكل يوم فيه بصمة (حتى اللي الحالة بتاعته متساب: ميعاد وردية مختلف) — لتقرير الالتزام بالشيفت
+    'times', coalesce((select jsonb_agg(jsonb_build_object('code', t.code, 'day', t.day, 'in', t.t_in, 'out', t.t_out) order by t.code, t.day)
+        from najm_att_times t where t.day >= a and t.day < b), '[]'));
 end $$;
 grant execute on function public.najm_hr_month(text, text, text) to anon, authenticated;
