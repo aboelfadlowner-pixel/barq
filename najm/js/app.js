@@ -19,6 +19,7 @@ const TABS=[
   ['league','المديرين والسوق',()=>isMgr()&&!isLimited()],
   ['target',()=>isEmp()?'تارجت قسمي':'التارجت والكابتن',()=>!isGuest()],
   ['review','أيام للمراجعة',()=>canReview()],
+  ['dayq','بحث باليوم',()=>canReview()],
   ['hr','ملفات الحضور',()=>canHrFile()],
   ['cards','الكروت',()=>isMgr()&&!isHy()&&!isLimited()],
   ['emps','ملفات الموظفين',()=>isMgr()&&!isHy()&&!isLimited()],
@@ -26,7 +27,7 @@ const TABS=[
   ['screens','شاشة الفرع',()=>isMgr()],
 ];
 // الـ HR بتشوف تابين بس: أيام للمراجعة والبحث/التصدير
-const HR_TABS=['review','hr'];
+const HR_TABS=['review','dayq','hr'];
 const tabOn=t=>t[2]()&&(!isHR()||HR_TABS.includes(t[0]));
 function renderNav(){
   const pend=isOps()?S.cards.filter(c=>cardStatus(c)==='pending').length+(S.appeals||[]).filter(a=>a.status==='pending').length+(S.attAppeals||[]).filter(a=>a.status==='pending').length:0;
@@ -41,7 +42,7 @@ function render(){
   if(TVB){tvUpdate();return;}
   if(!TABS.find(t=>t[0]===VIEW&&tabOn(t)))VIEW=isHR()?'review':'dash';
   renderNav();
-  $('#main').innerHTML=frozenBanner()+{screens:()=>`<h2>📺 شاشة الفرع</h2><div class="card" style="max-width:520px"><div class="small muted" style="margin-bottom:8px">افتح رابط الفرع على التلفزيون وسيبه شغال — بيعرض رجل اليوم ودوري الأقسام والكابتن والكؤوس، وبيتحدث كل دقيقة.</div>${tvLinks()}</div>`,dash:vDash,me:vMe,league:vLeague,progress:vProgress,vote:vVote,players:vPlayers,rate:vRate,day:vDay,month:vMonth,target:vTarget,cards:vCards,review:vReview,hr:vHr,emps:vEmps,settings:vSettings}[VIEW]();
+  $('#main').innerHTML=frozenBanner()+{screens:()=>`<h2>📺 شاشة الفرع</h2><div class="card" style="max-width:520px"><div class="small muted" style="margin-bottom:8px">افتح رابط الفرع على التلفزيون وسيبه شغال — بيعرض رجل اليوم ودوري الأقسام والكابتن والكؤوس، وبيتحدث كل دقيقة.</div>${tvLinks()}</div>`,dash:vDash,me:vMe,league:vLeague,progress:vProgress,vote:vVote,players:vPlayers,rate:vRate,day:vDay,month:vMonth,target:vTarget,cards:vCards,review:vReview,dayq:vDayq,hr:vHr,emps:vEmps,settings:vSettings}[VIEW]();
 }
 const branches=()=>S.branches.map(b=>b.name);
 const deptsOf=b=>[...new Set(activeEmps().filter(e=>!b||e.branch===b).map(e=>e.dept).filter(Boolean))].sort();

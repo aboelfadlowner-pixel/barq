@@ -29,7 +29,10 @@ function vReview(){
   return `<div class="sec-title"><h2>🗓️ أيام محتاجة مراجعة</h2><span class="badge b-gold">⏳ فاضل ${fmt(all.reduce((a,g)=>a+g.days.length,0))} يوم</span></div>
     <div class="lock" style="margin-bottom:10px">الأيام دي الموظف كان فاضي فيها (من غير بصمة) ومش من أيام راحته المكتوبة في الجدول، فاتحسبت <b>غياب</b> لحد ما تراجعها. لو مش غياب اختار <b>راحة</b> (بدّل راحته) أو <b>إجازة</b>، والقرار بيتثبّت ومش بيتغيّر بتحديث الشيت. السبب اختياري. بتتقفل لما الشهر يبقى نهائي.${ops?' <b>انت بتشوف كل الفروع، وقرارات الـ HR بتظهر تحت.</b>':''}</div>
     <div class="chips" style="margin-bottom:12px">${[['all','الكل'],['Night','ليل'],['Morning','صبح'],['Between','Between']].map(([k,t])=>`<button class="chip ${REV.shift===k?'on':''}" onclick="REV.shift='${k}';render()">${t}</button>`).join('')}</div>
+<<<<<<< HEAD
+=======
     ${dayViewHTML(R)}
+>>>>>>> origin/main
     <h3 style="margin:14px 0 8px">كل الأيام المحتاجة مراجعة (الأكتر أيام فوق)</h3>
     ${list.length?pg.items.map(card).join('')+moreBtn(pg):'<div class="empty">مفيش أيام محتاجة مراجعة 👏</div>'}
     ${nDone?`<div class="card"><h3>📜 القرارات اللي اتاخدت ${ops?'(كل الفروع)':''}</h3><div class="tbl-wrap" style="max-height:50vh"><table><thead><tr><th>اليوم</th><th>الموظف</th><th>القرار</th><th>مين</th><th>إمتى</th><th>السبب</th><th></th></tr></thead><tbody>${R.done.slice(0,60).map(doneRow).join('')}</tbody></table></div></div>`:''}`;
@@ -63,6 +66,10 @@ async function reviewUndo(code,dayS){
 
 // ---------- بحث باليوم: مين مفروض يبصم في اليوم ده ومين بصم ومين لأ (والقرارات الأربعة جنب اللي مبصمش) ----------
 function setReviewDay(v){if(!v)return;DATE=v;RANK_CACHE=null;LIVE?refresh():render();}
+<<<<<<< HEAD
+function vDayq(){return `<div class="sec-title"><h2>📅 بحث باليوم</h2></div>${dayViewHTML(dayRev())}`;}
+=======
+>>>>>>> origin/main
 function dayViewHTML(R){
   const d=DATE,ym=d.slice(0,7);const today=ymd(new Date());
   const hasPlan=c=>(R.plan?.[c]||[]).some(x=>revDay(x).slice(0,7)===ym);
@@ -77,7 +84,11 @@ function dayViewHTML(R){
   const groups=pend.map(p=>({e:emp(p.code),days:[d]}));
   const decided=miss.filter(e=>dec.has(e.code)||isOffSt(att(e)));
   const finished=d<today;
+<<<<<<< HEAD
+  return `<div class="card" style="margin-bottom:12px;border-color:#cfc4ff;background:#faf8ff"><div class="sec-title" style="margin:0 0 8px"><h3>اختاري اليوم</h3><label class="small">اليوم <input class="inp" type="date" value="${esc(d)}" max="${esc(today)}" onchange="setReviewDay(this.value)" style="width:160px"></label></div>
+=======
   return `<div class="card" style="margin-bottom:12px;border-color:#cfc4ff;background:#faf8ff"><div class="sec-title" style="margin:0 0 8px"><h3>📅 بحث باليوم</h3><label class="small">اليوم <input class="inp" type="date" value="${esc(d)}" max="${esc(today)}" onchange="setReviewDay(this.value)" style="width:160px"></label></div>
+>>>>>>> origin/main
     <div class="row" style="gap:8px;margin-bottom:8px"><span class="badge b-blue">مفروض يبصم ${fmt(exp.length)}</span><span class="badge b-green">بصم ${fmt(punched.length)}</span><span class="badge b-red">مبصمش ${fmt(miss.length)}</span>${decided.length?`<span class="badge b-gray">منهم اتحسم ${fmt(decided.length)}</span>`:''}</div>
     ${!finished?'<div class="small muted">اليوم ده لسه ماخلصش — اللي مبصمش بيتحسب بعد ما اليوم يخلص ويتحدّث الشيت.</div>':''}
     ${groups.length?groups.map(g=>revCardHTML(g,R)).join(''):(finished?'<div class="small muted">'+(exp.length?'كل اللي مفروض يبصم في اليوم ده اتحسم أو بصم 👏':'مفيش موظفين ليهم جدول راحات في الشهر ده')+'</div>':'')}</div>`;
