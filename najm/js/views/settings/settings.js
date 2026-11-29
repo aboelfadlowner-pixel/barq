@@ -50,7 +50,7 @@ function rulesCardHTML(){
     ${diff?`<div class="small" style="margin-bottom:8px;color:var(--purple)">من ${monthName(nm)}: حد الـ KPI <b>${fmt(nxt.goal)}</b> · التارجت <b>${fmt(nxt.targetGoal)}%</b> · الإجازة الأسبوعية <b>${fmt(nxt.weeklyOff)}</b> · ${tiers(nxt)} (${nxt.ptsMode==='step'?'سلّم':'بالتناسب'})</div>`:''}
     <div class="row" style="gap:10px;align-items:flex-end">
       <label class="small">حد الـ KPI<br><input class="inp" type="number" style="width:90px" value="${RD.goal}" onchange="RD.goal=+this.value"></label>
-      <label class="small">القسم يحقق % من التارجت<br><input class="inp" type="number" style="width:90px" value="${RD.targetGoal}" onchange="RD.targetGoal=+this.value"></label>
+      <label class="small">التارجت المطلوب % (للعرض والمتابعة، مبيدخلش في التأهل)<br><input class="inp" type="number" style="width:90px" value="${RD.targetGoal}" onchange="RD.targetGoal=+this.value"></label>
       <label class="small">نقط الـ KPI في الشهر (= جنيه)<br><input class="inp" type="number" style="width:90px" value="${RD.kpiPts}" onchange="RD.kpiPts=+this.value"></label>
       <label class="small">أيام الشغل في الشهر<br><input class="inp" type="number" style="width:90px" value="${RD.kpiDays}" onchange="RD.kpiDays=+this.value"></label>
       <label class="small">الإجازة الأسبوعية (أيام)<br><input class="inp" type="number" style="width:90px" value="${RD.weeklyOff}" onchange="RD.weeklyOff=+this.value"></label>

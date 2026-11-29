@@ -5,8 +5,8 @@ function ranks(){
   if(RANK_CACHE&&RANK_CACHE.key===key)return RANK_CACHE;
   const m=monthOf(DATE);
   const rows=activeEmps().map(e=>{const ms=monthSummary(e,m,DATE);const tg=tgtOf(ms.target,m,DATE);return {e,ms,tg,q:qualify(ms,tg)};}).filter(x=>x.ms.n>0||x.ms.wins>0);
-  const both=x=>(x.ms.kpiPts!=null?x.ms.kpiPts/(x.ms.kpiMax||500)*100:0)+(x.tg?.dept!=null?Math.min(100,x.tg.dept):0);   // نقط الـ KPI (الزيادة فوق الـ 500 بتعلّي) + نسبة تحقيق القسم
-  rows.sort((a,b)=>(b.q.ok-a.q.ok)||b.ms.wins-a.ms.wins||both(b)-both(a)||(b.ms.target?.empPoints||0)-(a.ms.target?.empPoints||0));
+  const kpiOnly=x=>x.ms.kpiPts!=null?x.ms.kpiPts/(x.ms.kpiMax||500)*100:0;   // الترتيب بالـ KPI بس (الزيادة فوق الـ 500 بتعلّي) — التارجت منفصل
+  rows.sort((a,b)=>(b.q.ok-a.q.ok)||b.ms.wins-a.ms.wins||kpiOnly(b)-kpiOnly(a));
   const company={},branch={},bc={};
   rows.forEach((x,i)=>{company[x.e.code]=i+1;bc[x.e.branch]=(bc[x.e.branch]||0)+1;branch[x.e.code]=bc[x.e.branch];});
   const sum={},ok={},tg={};rows.forEach(x=>{sum[x.e.code]=x.ms;ok[x.e.code]=x.q.ok;tg[x.e.code]=x.tg;});
@@ -32,6 +32,8 @@ function duePrizes(){
   const R=ranks();R.qualified.slice(0,10).forEach((x,i)=>{const t=cupOf(i+1);out.push({id:`cup|${m}|${x.e.code}`,code:x.e.code,name:x.e.name,branch:x.e.branch,kind:'cup',ref:m,label:`${CUP_NAME[t]} (المركز ${i+1})`,amount:P[t]});});
   // فلوس الـ KPI لكل موظف (النقط لحد 500) — بتكمل آخر الشهر
   for(const x of R.rows)if(x.ms.kpiMoney>0)out.push({id:`kpi|${m}|${x.e.code}`,code:x.e.code,name:x.e.name,branch:x.e.branch,kind:'kpi',ref:m,label:`الـ KPI (${fmt(x.ms.kpiPts)} نقطة)`,amount:x.ms.kpiMoney});
+  // مكافأة التارجت (منفصلة عن الـ KPI): نقط التارجت ÷ 100 × «المكافأة عند 100 نقطة» (من الإعدادات)
+  for(const x of R.rows){const a=money(x.ms.target?.empPoints);if(a>0)out.push({id:`tgt|${m}|${x.e.code}`,code:x.e.code,name:x.e.name,branch:x.e.branch,kind:'tgt',ref:m,label:`مكافأة التارجت (${fmt(x.ms.target.empPoints)} نقطة)`,amount:a});}
   const mg=(S.ledger||[]).find(l=>l.id===`bonus|${m}|${l.username}`);if(mg&&P.manager)out.push({id:`manager|${m}|${mg.username}`,code:mg.username,name:mgrName(mg.username),branch:'مدير',kind:'manager',ref:m,label:'المدير المثالي',amount:P.manager});
   return out;
 }
