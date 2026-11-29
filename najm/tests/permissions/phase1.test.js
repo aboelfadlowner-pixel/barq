@@ -393,6 +393,12 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     const d = Object.fromEntries(r.days.filter(q => q.code === x).map(q => [q.day.slice(8, 10), [q.att, q.in, q.out, q.late]]));
     eq(d, { '01': ['late', '08:17', '17:03', 17], '02': ['on', '07:50', '16:40', 0], '03': ['vlate', '09:00', null, 45] });
     eq(r.emps.some(e => e.code === x), true);
+    // يوم ميعاد وردية الشيت فيه بعيد (x): من غير حالة بس الساعة بتتخزن وبترجع في «times» (تقرير الالتزام بالشيفت)
+    const px2 = `2026-02|${x}:17@497-1023,x@1100-1300,45@540`;
+    await db.query('select najm_att_sync_compact($1,$2,$3)', [px2, md(px2), 'f']);
+    const r2 = await hm('hr2', '3232', '2026-02');
+    eq(r2.times.filter(t => t.code === x).map(t => [t.day.slice(8, 10), t.in, t.out]), [['01', '08:17', '17:03'], ['02', '18:20', '21:40'], ['03', '09:00', null]]);
+    eq(r2.days.some(d => d.code === x && d.day.slice(8, 10) === '02' && d.att), false);   // اليوم ده من غير حالة (ميعاد وردية مختلف) بس ساعته موجودة
     eq((await hm('ops', '0000', '2026-02')).days.length > 0, true);
     eq((await hm('br', '1111', '2026-02')).error, 'najm: HR or operations only');
     eq((await hm('hr2', '3232', 'bad')).error, 'najm: bad month');

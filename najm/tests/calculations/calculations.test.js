@@ -87,6 +87,18 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       [S.targets, S.baseSales, S.sales, S.captains, S.settings.ruleVersions] = keep; S.employees = old; SALES_CACHE = {}; return r;
     }), [40, 100, 40, 'فريق خاص', null, true, ['b'], ['a', 'c']]);
   });
+  test('تقرير الالتزام: الشيفت من ساعة الدخول (صبح/ليل/Between) والراحة من الجدول، والتغييرات بتتعد', async () => {
+    eq(await p.evaluate(() => {
+      const keep = S.dayReview; S.dayReview = { pending: [], done: [], plan: { A: ['2026-05-03', '2026-05-10'], B: ['2026-05-04'] } };
+      const emps = [{ code: 'A', name: 'أ', branch: 'ب', shift: 'Morning' }, { code: 'B', name: 'ب', branch: 'ب', shift: 'Night' }, { code: 'C', name: 'ج', branch: 'ب', shift: 'Between' }, { code: 'D', name: 'د', branch: 'ب', shift: 'Morning' }];
+      const days = [{ code: 'A', day: '2026-05-03', att: 'on' }, { code: 'A', day: '2026-05-05', att: 'off' }, { code: 'A', day: '2026-05-06', att: 'leave' }, { code: 'A', day: '2026-05-07', att: 'on' },
+                    { code: 'B', day: '2026-05-04', att: 'off' }, { code: 'B', day: '2026-05-06', att: 'on' }, { code: 'D', day: '2026-05-06', att: 'late' }];
+      const times = [{ code: 'A', day: '2026-05-03', in: '09:05' }, { code: 'A', day: '2026-05-07', in: '09:00' }, { code: 'B', day: '2026-05-06', in: '07:30' }, { code: 'B', day: '2026-05-07', in: '17:10' }, { code: 'C', day: '2026-05-06', in: '14:00' }, { code: 'C', day: '2026-05-07', in: '09:00' }];
+      const r = complianceOf({ emps, days, times }, '2026-05'); S.dayReview = keep;
+      const g = c => r.find(x => x.e.code === c);
+      return [[g('A').workedOnRest, g('A').unplannedOff, g('A').restChanges, g('A').leave, g('A').shiftOK, g('A').restOK], [g('B').restOK, g('B').shiftChanged, g('B').shiftOK], [g('C').shiftChanged, g('C').restOK], [g('D').shiftOK, g('D').restOK, g('D').lateDays]];
+    }), [[1, 1, 2, 1, true, false], [true, 1, false], [1, null], [null, null, 1]]);
+  });
   test('قواعد الشهر: التغيير بيبدأ من الشهر الجاي والشهور اللي فاتت بتفضل بقواعدها', async () => {
     eq(await p.evaluate(() => { const keep = S.settings.ruleVersions;
       S.settings.ruleVersions = [{ from: '0000-00', rules: { ...RULE_DEF } }, { from: '2026-12', rules: { ...RULE_DEF, weeklyOff: 2, goal: 90 } }];
