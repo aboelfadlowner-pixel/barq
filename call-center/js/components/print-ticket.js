@@ -19,6 +19,7 @@ export function ticketHtml(order) {
         ${order.isDemo ? '<div class="tk-demo">طلب تجريبي</div>' : ''}
       </div>
       <div class="tk-no ltr-inline">${esc(order.number)}</div>
+      ${order.reopenedAt ? '<div class="tk-edited">اتفتح تاني بعد الإلغاء — بدلًا من الورقة السابقة</div>' : ''}
       ${order.editCount ? `<div class="tk-edited">معدّل${order.editCount > 1 ? ` (${order.editCount})` : ''} — بدلًا من الورقة السابقة</div>` : ''}
       <div class="tk-rows">
         <div><span>التاريخ</span><span class="num">${formatDateTime(order.createdAt)}</span></div>
@@ -74,6 +75,14 @@ export function printOrder(order) {
 const PRINTED_KEY = 'cc-printed';
 const readPrinted = () => { try { return JSON.parse(localStorage.getItem(PRINTED_KEY) || '{}') || {}; } catch { return {}; } };
 export const printedAt = (orderId) => readPrinted()[orderId] || null;
+/* A reopened order needs a new ticket: the old ✓ goes. */
+export function unmarkPrinted(orderId) {
+  const all = readPrinted();
+  if (!(orderId in all)) return;
+  delete all[orderId];
+  try { localStorage.setItem(PRINTED_KEY, JSON.stringify(all)); } catch { /* fine */ }
+  window.dispatchEvent(new CustomEvent('cc-printed', { detail: orderId }));
+}
 function markPrinted(orderId) {
   if (!orderId) return;
   const all = readPrinted();

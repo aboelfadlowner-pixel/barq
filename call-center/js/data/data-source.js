@@ -128,6 +128,7 @@ export const getBackup    = (name) => impl.getBackup(name);
 export const getOrder    = (id) => impl.getOrder(id);
 export const createOrder = (draft) => impl.createOrder(draft);
 export const cancelOrder = (orderId, reason, agent) => impl.cancelOrder(orderId, reason, agent);
+export const reopenOrder = (orderId, agent) => impl.reopenOrder(orderId, agent);   // 49: a cancelled order comes back as «جديد»
 
 /* Employee names (picked after signing in; managed in settings) */
 export const getAgents = () => impl.getAgents();                 // includes inactive names

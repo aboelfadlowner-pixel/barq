@@ -79,6 +79,7 @@ function orderCard(o) {
           <button type="button" class="btn btn-ghost btn-icon btn-sm o-print ${printedAt(o.id) ? 'is-printed' : ''}" data-print-order="${esc(o.id)}"
             title="${printedAt(o.id) ? `اتطبع ${esc(formatTime(printedAt(o.id)))} — اضغط للطباعة تاني` : 'طباعة الطلب'}" aria-label="طباعة الطلب ${esc(o.number)}">${icon('printer')}${printedAt(o.id) ? `<span class="o-printed" aria-label="اتطبع">${icon('check')}</span>` : ''}</button></span>
       </div>
+      ${o.reopenedAt && o.status !== 'cancelled' && o.stage !== 'out' ? `<div class="o-reopened">🔄 اتفتح تاني بعد الإلغاء</div>` : ''}
       ${o.prepName && o.status !== 'cancelled' && ['preparing', 'at_cashier'].includes(o.stage) ? `<div class="o-prep">${icon('clipboard')}${o.stage === 'preparing' ? 'بيجهزه' : 'جهّزه'}: <strong>${esc(o.prepName)}</strong></div>` : ''}
       ${refused.has(o.id) && o.status !== 'cancelled' ? `<div class="o-refused">${icon('x')}<span><strong>متسلّمش</strong> — ${esc(refused.get(o.id).reason)} · ${esc(formatTime(refused.get(o.id).at))}</span></div>` : ''}
       ${adjusted.has(o.id) ? (() => { const l = adjusted.get(o.id); const last = l[l.length - 1]; return `<div class="o-adj">${icon('edit')}<div><strong>التجهيز عدّل${l.length > 1 ? ` (${l.length})` : ''}:</strong> ${esc(adjustText(last.change))}

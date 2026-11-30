@@ -1056,6 +1056,16 @@ export async function createOrder(draft) {
   return getOrder(created.id);
 }
 
+/* «إعادة فتح الطلب» (49_reopen_order.sql): a cancelled order comes back as «جديد». */
+export async function reopenOrder(orderId, agent) {
+  if (!agent?.id) throw new Error('اختر اسمك من قائمة الموظفين أولًا');
+  const c = await sb();
+  const res = await c.rpc('cc_reopen_order', { p_order_id: orderId, p_agent_id: agent.id });
+  if (res.error?.code === NOT_INSTALLED) throw new Error('إعادة فتح الطلب غير مفعّلة على قاعدة البيانات بعد');
+  ok(res);
+  return getOrder(orderId);
+}
+
 export async function cancelOrder(orderId, reason, agent) {
   if (!agent?.id) throw new Error('اختر اسمك من قائمة الموظفين أولًا');
   const c = await sb();

@@ -130,6 +130,7 @@ function prepCard(o, busy, checks = {}) {
         <span class="po-time">${icon('clock')}<span class="num">${formatTime(o.createdAt)}</span> · ${formatRelative(o.createdAt)}</span>
       </header>
       ${whoLine(o)}
+      ${o.reopenedAt && !cancelled && o.stage !== 'out' ? `<div class="po-reopened"><span>🔄</span><div><strong>اتفتح تاني بعد الإلغاء</strong><div class="muted">${esc(o.reopenedBy || 'الكول سنتر')} · ${formatRelative(o.reopenedAt)} — ابدأ التجهيز من الأول</div></div></div>` : ''}
       ${cancelled ? `<div class="po-cancel">${icon('alert')}<div><strong>تم إلغاء هذا الطلب، يرجى إيقاف تجهيزه</strong>
         ${o.cancelReason ? `<div>السبب: ${esc(o.cancelReason)}</div>` : ''}</div></div>` : ''}
       ${editUnseen(o) ? `<div class="po-edited">
