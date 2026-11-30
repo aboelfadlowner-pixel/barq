@@ -40,9 +40,10 @@ const fails = async (p, re) => { try { await p; } catch (e) { if (re && !re.test
   });
   test('نقط الكابتن: مدير التشغيل بس اللي يحددها', async () => {
     await save('ops', '0000', 'captain', { month: D.slice(0, 7), code: '125', sku: 'sk-1' }, { name: 'رومي', target: 500, pts: 60, active: true });
-    await save('br', '1111', 'captain', { month: D.slice(0, 7), code: '125', sku: 'sk-1' }, { name: 'رومي', target: 600, pts: 999, active: true });
+    await fails(save('br', '1111', 'captain', { month: D.slice(0, 7), code: '125', sku: 'sk-1' }, { name: 'رومي', target: 600, pts: 999, active: true }), /operations manager only/);
+    await fails(save('br', '1111', 'captain', { month: D.slice(0, 7), code: '125', sku: 'sk-1', del: true }, null), /operations manager only/);
     const r = (await db.query('select target, pts from najm_captains where code=$1', ['125'])).rows[0];
-    eq([+r.target, +r.pts], [600, 60]);
+    eq([+r.target, +r.pts], [500, 60]);
   });
   test('الموظف (من غير دخول) ميقدرش يقرا التقييمات التفصيلية ولا الشكاوى ولا الحسابات', async () => {
     eq((await asAnon(db, 'select count(*)::int n from najm_ratings'))[0].n, 0);
