@@ -11,7 +11,7 @@ function defaultState(){
       shiftStart:{Morning:'09:00', Between:'13:00', Night:'17:00'}, betweenTo:'16:00',   // Between فترة: أي بداية بين shiftStart.Between و betweenTo
       graceMin:10, lateMax:30, vlateMax:60, medalPts:100, camMissPct:2, cashierDept:'قسم الكاشير', cashierBands:CASHIER_BANDS_DEF.map(b=>({id:b.id,pts:b.pts})), finalists:4, winnersPerShift:2,
       capPct:120, complaintPenalty:50, bonusAt100:0, defaultMultiplier:2,
-      freshDepts:['قسم البقاله'],
+      freshDepts:['قسم البقاله'], freshFrom:{},
       cards:{yellow:-5, red:-20, green:10, yellowsToRed:3},
       // رجل اليوم لكل فرع وشيفت (Between مع الليل) + أقل نجوم للترشيح
       winnersBy:{'البيطاش الرئيسي':{Morning:2,Night:2},'عين شمس':{Morning:1,Night:1},'المصنع':{Morning:0,Night:0}},

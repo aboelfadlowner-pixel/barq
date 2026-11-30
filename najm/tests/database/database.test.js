@@ -15,6 +15,14 @@ const PRIVATE_FN = ['najm_auth', 'najm_in_scope', 'najm_score', 'najm_emp_auth',
   const db = await freshDb('najm_test_db', { employees: true });
   const q = (s, p) => db.query(s, p).then(r => r.rows);
 
+  test('قسم فريش من تاريخ معيّن: najm_score بيحسبه فريش من التاريخ ده بس', async () => {
+    const code = (await db.query('select code from najm_employees limit 1')).rows[0].code;
+    for (const d of ['2026-11-30', '2026-12-01']) await db.query("insert into najm_ratings(day, code, att) values ($1,$2,'on') on conflict (day, code) do update set att='on'", [d, code]);
+    const cfg = { freshDepts: ['قسم البقاله', 'قسم الفاكهه'], freshFrom: { 'قسم الفاكهه': '2026-12-01' } };
+    const f = async d => (await db.query("select (najm_score(r, 'قسم الفاكهه', $2::jsonb)->>'fresh')::boolean f from najm_ratings r where r.code=$1 and r.day=$3", [code, JSON.stringify(cfg), d])).rows[0].f;
+    eq([await f('2026-11-30'), await f('2026-12-01')], [false, true]);
+    await db.query("delete from najm_ratings where code=$1 and day in ('2026-11-30','2026-12-01')", [code]);
+  });
   test('كل الجداول موجودة', async () => {
     const have = (await q("select tablename from pg_tables where schemaname='public'")).map(r => r.tablename);
     eq(TABLES.filter(t => !have.includes(t)), []);
