@@ -365,6 +365,13 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     const files = async (u, pin) => (await asAnon(db, 'select najm_files($1,$2) r', [u, pin]))[0].r.day_review;
     eq((await files('hr1', '3131')).pending.some(p => p.code === x && p.day.slice(0, 10) === d2), true);
     eq(await files('br', '1111'), null);   // مدير الفرع مبيشوفش التاب
+    {   // نفس اليوم: بعد تحديث 7 م الغياب بتاع النهارده بيظهر للـ HR يقرر فيه (مش بيستنى بكرة)
+      const td = new Date().toISOString().slice(0, 10), tm = td.slice(0, 7), y = (await db.query("select code from najm_employees where code <> $1 limit 1", [x])).rows[0].code;
+      await save('ops', '0000', 'leave_plan', { month: tm }, { rows: [{ code: y, days: [td.endsWith('-01') ? 2 : 1] }] });
+      await db.query("insert into najm_ratings(day, code, att, att_src, att_raw) values ($1,$2,'abs','sheet','-') on conflict (day, code) do update set att='abs', att_src='sheet', att_raw='-'", [td, y]);
+      eq((await files('hr1', '3131')).pending.some(p => p.code === y && p.day.slice(0, 10) === td), true);
+      await db.query("delete from najm_ratings where day=$1 and code=$2", [td, y]);
+    }
     // مدير الفرع ومدير الشيفت مبيقرروش، والـ HR مالهاش غير ده
     await fails(save('br', '1111', 'day_review', { day: d2, code: x }, { kind: 'off' }), /HR or operations only/);
     await fails(save('sh', '2222', 'day_review', { day: d2, code: x }, { kind: 'off' }), /HR or operations only|wrong username or PIN/);

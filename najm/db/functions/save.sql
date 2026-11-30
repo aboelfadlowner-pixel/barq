@@ -522,7 +522,7 @@ begin
     'day_review', case when u.role in ('ops', 'hr') then jsonb_build_object(
       -- الأيام الفاضية (من غير بصمة) خارج جدول راحة الموظف، في الشهور المفتوحة، لموظفين ليهم جدول
       'pending', coalesce((select jsonb_agg(jsonb_build_object('code', r.code, 'day', r.day) order by r.code, r.day) from najm_ratings r
-          where r.att = 'abs' and r.att_src = 'sheet' and r.att_raw = '-' and r.day < (now() at time zone 'Africa/Cairo')::date
+          where r.att = 'abs' and r.att_src = 'sheet' and r.att_raw = '-' and r.day <= (now() at time zone 'Africa/Cairo')::date   -- لحد النهارده: بعد تحديث 7 م الفاضي بيتحسب غياب ويظهر للـ HR في نفس اليوم
             and not public.najm_month_final(to_char(r.day, 'YYYY-MM'))
             and exists (select 1 from najm_leave_plan l where l.code = r.code and to_char(l.day, 'YYYY-MM') = to_char(r.day, 'YYYY-MM'))
             and not exists (select 1 from najm_leave_plan l where l.code = r.code and l.day = r.day)), '[]'),
