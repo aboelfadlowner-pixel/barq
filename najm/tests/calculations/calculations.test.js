@@ -208,6 +208,12 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       return { n: tg.length, bad: bad.length, none, sameQ: same === same0 }; });
     ok(r.bad === 0 && r.none === 0 && r.sameQ, JSON.stringify(r));
   });
+  test('قسم يتضاف للفريش من تاريخ معيّن: قبله بيتحسب زي الأول وبعده مدير الفريش', async () => {
+    eq(await ev(() => { const keep = [S.settings.freshDepts, S.settings.freshFrom]; const e = { dept: 'قسم الفاكهه' };
+      S.settings.freshDepts = ['قسم البقاله', 'قسم الفاكهه']; S.settings.freshFrom = { 'قسم الفاكهه': '2026-12-01' };
+      const r = [freshOn(e, '2026-11-30'), freshOn(e, '2026-12-01'), freshOn({ dept: 'قسم البقاله' }, '2026-11-30'), freshOn({ dept: 'قسم تاني' }, '2026-12-05')];
+      [S.settings.freshDepts, S.settings.freshFrom] = keep; return r; }), [false, true, true, false]);
+  });
   test('الترتيب: المؤهلين الأول، والجوايز للمؤهلين بس', async () => {
     const r = await ev(() => { const R = ranks(); const firstNot = R.rows.findIndex(x => !x.q.ok); return { okBefore: R.rows.slice(0, firstNot < 0 ? R.rows.length : firstNot).every(x => x.q.ok), prizeOnlyQualified: R.rows.every(x => !cupOf(prizeRank(x.e.code)) || x.q.ok) }; });
     ok(r.okBefore, 'non-qualified ranked before qualified'); ok(r.prizeOnlyQualified, 'prize for non-qualified');

@@ -67,7 +67,8 @@ revoke all on function public.najm_carry_forward(text, date, text) from public, 
 create or replace function public.najm_score(r public.najm_ratings, p_dept text, p_settings jsonb)
 returns jsonb language plpgsql stable set search_path = public as $$
 declare
-  fresh boolean := p_dept = any (array(select jsonb_array_elements_text(coalesce(p_settings->'freshDepts','["قسم البقاله"]'::jsonb))));
+  fresh boolean := p_dept = any (array(select jsonb_array_elements_text(coalesce(p_settings->'freshDepts','["قسم البقاله"]'::jsonb))))
+    and (nullif(p_settings->'freshFrom'->>p_dept, '') is null or r.day >= (p_settings->'freshFrom'->>p_dept)::date);   -- قسم اتضاف للفريش من تاريخ معيّن: قبله بيتحسب زي الأول
   a numeric; b numeric := public.najm_crit(r.br); s numeric := public.najm_crit(r.sh);
   f numeric := public.najm_crit(r.fr); h numeric := public.najm_hy(r.hy);
   m numeric; mc boolean; tot numeric; anyv boolean; lv smallint; pl numeric; cm numeric; off boolean := r.att in ('abs', 'off', 'leave');

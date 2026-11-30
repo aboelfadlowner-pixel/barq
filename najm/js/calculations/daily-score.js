@@ -9,7 +9,7 @@ function score(d,code){
   const D=peekDay(d);const st=D.att[code];const e=emp(code);
   const P=D.pub?.[code];
   // employees (no login) only get the day's total from the database, not the details
-  if(P&&!D.full?.[code])return {st:P.att,att:attStar(P.att),mgr:null,ops:null,parts:{},fresh:isFresh(e),bonus:P.bonus?.5:0,base:P.total==null?null:P.total-(P.bonus?.5:0),total:P.total,complete:P.complete,pub:true};
+  if(P&&!D.full?.[code])return {st:P.att,att:attStar(P.att),mgr:null,ops:null,parts:{},fresh:freshOn(e,d),bonus:P.bonus?.5:0,base:P.total==null?null:P.total-(P.bonus?.5:0),total:P.total,complete:P.complete,pub:true};
   const att=attStar(st);                                   // البصمة
   const {mgr,mc,parts}=mgrStar(d,code,e);                  // المدير المباشر (مكمّل من آخر تقييم)
   const off=st==='abs'||isOffSt(st);const o=null;   // مدير التشغيل مبقاش بيقيّم الموظفين (بيدي وسام برق)
@@ -20,7 +20,7 @@ function score(d,code){
   const any=att!=null||mgr!=null||h!=null||pr!=null||cm!=null||bonus>0;
   const base=any?Math.min(5,(att||0)+(mgr||0)+(h||0)+(pr||0)+(cm||0)):null;   // الأساسي من 5
   const total=any?base+bonus:null;                                     // + ½ مثالي (Bonus)
-  return {st,att,mgr,ops:o,hy:h,pray:pr,prayLvl:lv,cam:cm,pv,bv,parts,fresh:isFresh(e),bonus,base,total,complete:att!=null&&mc&&pr!=null&&pv!=null&&bv!=null};
+  return {st,att,mgr,ops:o,hy:h,pray:pr,prayLvl:lv,cam:cm,pv,bv,parts,fresh:freshOn(e,d),bonus,base,total,complete:att!=null&&mc&&pr!=null&&pv!=null&&bv!=null};
 }
 
 // صلاة المدير في اليوم ده: قرار مدير التشغيل لو في تعارض اتراجع (رأي الكاميرات)، وإلا البند الخامس عند مدير الشيفت ثم الفرع
