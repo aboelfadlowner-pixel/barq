@@ -14,12 +14,14 @@ const isRateDay=d=>cycleStart(d)===d;
 // التقييم الساري في يوم: {arr, carried, from} — from = اليوم اللي اتقيّم فيه فعلاً (null لو قبل الفترة المحمّلة)
 // show=false (للحساب): التقييم بيكمّل بس على يوم ليه سجل للموظف (بصمة أو أي تقييم) — زي الداتابيز بالظبط
 const hasRow=(D,code)=>!!(D.att?.[code]||D.full?.[code]||D.pub?.[code]||D.bonus?.[code]||['br','sh','fr','ops','hy'].some(f=>D[f]?.[code]));
+const _PD=new Map();   // الأيام اللي قبل يوم معيّن (40 يوم) — بتتحسب مرة بدل ما نعمل Date جديد كل نداء
+const prevDays=d=>{let a=_PD.get(d);if(!a){a=[];for(let i=1;i<=40;i++)a.push(shiftDay(d,-i));_PD.set(d,a);}return a;};
 function rateOf(d,f,code,show){
   const D=peekDay(d);const own=D[f]?.[code];
   if(!CARRY_FIELDS.includes(f))return {arr:own||null,carried:false,from:own?d:null};
   if(!own&&!show&&!hasRow(D,code))return {arr:null,carried:false,from:null};
   if(own&&!D.carry?.[code]?.includes(f))return {arr:own,carried:false,from:d};
-  for(let i=1;i<=40;i++){const p=shiftDay(d,-i);const P=S.days[p];if(!P)continue;const a=P[f]?.[code];if(!a)continue;
+  for(const p of prevDays(d)){const P=S.days[p];if(!P)continue;const a=P[f]?.[code];if(!a)continue;
     if(!P.carry?.[code]?.includes(f))return {arr:own||a,carried:true,from:p};}
   return own?{arr:own,carried:true,from:null}:{arr:null,carried:false,from:null};
 }

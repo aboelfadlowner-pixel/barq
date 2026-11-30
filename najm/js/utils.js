@@ -11,9 +11,11 @@ const prevMonth=m=>{let y=+m.slice(0,4),mo=+m.slice(5,7)-1;if(mo<1){mo=12;y--;}r
 const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const monthName=m=>`${MONTHS[+m.slice(5,7)-1]} ${m.slice(0,4)}`;
 const norm=s=>String(s??'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
-const fmt=(n,d=0)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('ar-EG',{maximumFractionDigits:d});
+const _NF={};   // منسّق الأرقام بيتعمل مرة لكل عدد خانات (toLocaleString في كل نداء بطيء)
+const fmt=(n,d=0)=>n==null||isNaN(n)?'—':(_NF[d]||(_NF[d]=new Intl.NumberFormat('ar-EG',{maximumFractionDigits:d}))).format(Number(n));
 const uid=()=>Math.random().toString(36).slice(2,10);
-const emp=code=>S.employees.find(e=>e.code===String(code));
+let _EM=null,_EA=null,_EN=-1;   // فهرس الموظفين بالكود (بدل البحث في القايمة كل مرة) — بيتبني تاني لو القايمة اتغيرت
+const emp=code=>{if(_EA!==S.employees||_EN!==S.employees.length){_EA=S.employees;_EN=_EA.length;_EM=new Map();for(const e of _EA)if(!_EM.has(e.code))_EM.set(e.code,e);}return _EM.get(String(code));};
 const activeEmps=()=>S.employees.filter(e=>e.active);
 const deptKey=(b,d)=>`${b}|${d}`;
 
