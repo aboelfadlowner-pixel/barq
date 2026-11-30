@@ -19,14 +19,14 @@ $$;
 
 -- ---------------------------------------------------------------- تقييم المديرين كل 4 أيام (1، 5، 9، 13، 17، 21، 25، 29)
 -- التقييم بيكمّل لوحده على الأيام اللي بعده لحد ما المدير يعدّله (البصمة والهايجين والبونص بيتغيروا كل يوم)
--- آخر تقييم للبند ده قبل اليوم (في آخر 40 يوم)
+-- آخر تقييم للبند ده قبل اليوم في نفس الشهر (كل شهر بيبدأ من غير تقييمات قديمة)
 create or replace function public.najm_prev_rate(p_code text, p_day date, p_f text)
 returns smallint[] language sql stable set search_path = public as $$
   select case p_f
-    when 'br'  then (select br  from najm_ratings where code = p_code and day < p_day and day >= p_day - 40 and br  is not null order by day desc limit 1)
-    when 'sh'  then (select sh  from najm_ratings where code = p_code and day < p_day and day >= p_day - 40 and sh  is not null order by day desc limit 1)
-    when 'fr'  then (select fr  from najm_ratings where code = p_code and day < p_day and day >= p_day - 40 and fr  is not null order by day desc limit 1)
-    when 'ops' then (select ops from najm_ratings where code = p_code and day < p_day and day >= p_day - 40 and ops is not null order by day desc limit 1)
+    when 'br'  then (select br  from najm_ratings where code = p_code and day < p_day and day >= date_trunc('month', p_day)::date and br  is not null order by day desc limit 1)
+    when 'sh'  then (select sh  from najm_ratings where code = p_code and day < p_day and day >= date_trunc('month', p_day)::date and sh  is not null order by day desc limit 1)
+    when 'fr'  then (select fr  from najm_ratings where code = p_code and day < p_day and day >= date_trunc('month', p_day)::date and fr  is not null order by day desc limit 1)
+    when 'ops' then (select ops from najm_ratings where code = p_code and day < p_day and day >= date_trunc('month', p_day)::date and ops is not null order by day desc limit 1)
   end;
 $$;
 revoke all on function public.najm_prev_rate(text, date, text) from public, anon, authenticated;
@@ -57,6 +57,7 @@ begin
   execute format('update najm_ratings set %1$I = $3,
                     carry = array_remove(coalesce(carry, ''{}''), %1$L) || case when $3 is null then ''{}''::text[] else array[%1$L] end, updated_at = now()
                   where code = $1 and day > $2 and ($4::date is null or day < $4) and day <= $2 + 40
+                    and day < (date_trunc(''month'', $2::timestamp) + interval ''1 month'')::date   -- جوه نفس الشهر بس
                     and (%1$I is null or %1$L = any(coalesce(carry, ''{}'')))', p_f)
     using p_code, p_day, v, nxt;
 end $$;

@@ -214,6 +214,13 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const r = [freshOn(e, '2026-11-30'), freshOn(e, '2026-12-01'), freshOn({ dept: 'قسم البقاله' }, '2026-11-30'), freshOn({ dept: 'قسم تاني' }, '2026-12-05')];
       [S.settings.freshDepts, S.settings.freshFrom] = keep; return r; }), [false, true, true, false]);
   });
+  test('تقييم المدير بيكمّل جوه الشهر بس (يوم 1 من غير تقييم قديم)', async () => {
+    eq(await ev(() => { const e = activeEmps()[0], c = e.code; const keep = [S.days['2026-11-28'], S.days['2026-11-30'], S.days['2026-12-01']];
+      S.days['2026-11-28'] = { ...EMPTY_DAY, br: { [c]: [2, 2, 2, 2, 2] }, att: { [c]: 'on' }, carry: {} };
+      S.days['2026-11-30'] = { ...EMPTY_DAY, att: { [c]: 'on' }, carry: {} }; S.days['2026-12-01'] = { ...EMPTY_DAY, att: { [c]: 'on' }, carry: {} };
+      const r = [rateOf('2026-11-30', 'br', c, true).arr != null, rateOf('2026-12-01', 'br', c, true).arr];
+      [S.days['2026-11-28'], S.days['2026-11-30'], S.days['2026-12-01']] = keep; for (const d of ['2026-11-28', '2026-11-30', '2026-12-01']) if (!S.days[d]) delete S.days[d]; return r; }), [true, null]);
+  });
   test('الترتيب: المؤهلين الأول، والجوايز للمؤهلين بس', async () => {
     const r = await ev(() => { const R = ranks(); const firstNot = R.rows.findIndex(x => !x.q.ok); return { okBefore: R.rows.slice(0, firstNot < 0 ? R.rows.length : firstNot).every(x => x.q.ok), prizeOnlyQualified: R.rows.every(x => !cupOf(prizeRank(x.e.code)) || x.q.ok) }; });
     ok(r.okBefore, 'non-qualified ranked before qualified'); ok(r.prizeOnlyQualified, 'prize for non-qualified');
