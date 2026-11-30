@@ -12,7 +12,7 @@ function vTarget(){
   const m=monthOf(DATE);
   // الموظف بيشوف تارجت قسمه بس · مدير الفرع فرعه بس · التشغيل كل الفروع
   if(isEmp()){const e=emp(ME);const g=groupOfEmp(e,m);TG.branch=g?g.branch:e.branch;TG.dept=g?g.name:e.dept;TG.mode='view';
-    return `<div class="sec-title"><h2>🎯 تارجت ${g?'مجموعتك':'قسمك'} — ${esc(TG.dept)} · ${monthName(m)}</h2></div>${targetDetail(m)}`;}
+    return `<div class="sec-title"><h2>🎯 تارجت ${g?'مجموعتك':'قسمك'} — ${esc(TG.dept)} · ${monthName(m)}</h2></div>${rankHTML(m,TG.branch,TG.dept)}${targetDetail(m)}`;}
   if(userBranches(USER).length&&!isOps()&&!userBranches(USER).includes(TG.branch))TG.branch=userBranches(USER)[0];
   if(!TG.branch)TG.branch=userBranches(USER)[0]||branches()[0];
   const cards=tgtUnits(TG.branch,m).map(d=>{
@@ -30,8 +30,32 @@ function vTarget(){
     ${isOps()?`<div class="row" style="margin-bottom:10px;gap:8px"><button class="btn gold" onclick="newGroup()">➕ مجموعة تارجت مخصصة</button>${groupsLastMonthHint(m)}</div>`:''}
     <div class="chips" style="margin-bottom:12px">${(userBranches(USER).length&&!isOps()?userBranches(USER):branches()).map(b=>`<button class="chip ${TG.branch===b?'on':''}" onclick="TG.branch='${esc(b)}';TG.dept='';render()">${esc(b)}</button>`).join('')}</div>
     ${ribbonHTML([TG.branch])}
+    ${rankHTML(m,TG.branch)}
     ${TG.dept?(TG.mode==='edit'&&isOps()?targetEditor(m):targetDetail(m)):''}
     <div class="grid g-2" style="margin-top:12px">${cards||'<div class="empty">مفيش أقسام</div>'}</div>`;
+}
+
+// ---------- ترتيب الأقسام والكباتن: مين حقق التارجت وبقد إيه (الأقسام اللي مالهاش تارجت متحدد بتتخفى) ----------
+function rankData(m,branch){
+  const units=tgtUnits(branch,m).map(d=>{const p=deptProgress(m,branch,d,DATE);if(!p||p.pct==null)return null;
+    const mem=new Set(unitMembers(m,branch,d).map(x=>x.code));
+    const caps=captainsIn(m,DATE,e=>mem.has(e.code)).filter(c=>c.pct!=null).map(c=>({...c,who:emp(c.code)?.name||c.code,unit:d})).sort((a,b)=>b.pct-a.pct);
+    const T=p.total||(p.items||[]).reduce((a,i)=>a+(+i.target||0),0),sold=p.sold!=null?p.sold:(p.items||[]).reduce((a,i)=>a+(i.sold||0),0);
+    return {d,p,caps,grp:isGroupUnit(m,branch,d),kg:p.type==='sales'&&T>0?{T,sold}:null};}).filter(Boolean).sort((a,b)=>b.p.pct-a.p.pct);
+  return units;
+}
+function rankHTML(m,branch,onlyUnit){
+  let U=rankData(m,branch);if(!U.length)return '';
+  const all=U.map((x,i)=>({...x,rank:i+1}));
+  const shown=onlyUnit?all.filter(x=>x.d===onlyUnit):all;if(!shown.length)return '';
+  const capsAll=all.flatMap(x=>x.caps).sort((a,b)=>b.pct-a.pct);
+  const pace=all[0].p.pace;
+  const capRow=c=>`<div class="kv" style="margin-top:6px"><span><span class="cap-c" style="width:16px;height:16px;font-size:10px">C</span> <b>${esc(c.who)}</b> <span class="small muted">· ${esc(c.name)}</span>${barHTML(c.pct,pace)}</span><b style="${c.pct>=100?'color:var(--green)':''}">${fmt(c.pct)}% ${c.pct>=100?'✔':''}<div class="small muted" style="font-weight:400">${fmt(c.extra,1)} من ${fmt(c.need,1)} زيادة</div></b></div>`;
+  const row=x=>`<details class="card" style="margin-bottom:8px;padding:0" ${x.rank===1||onlyUnit?'open':''}><summary style="cursor:pointer;padding:10px 12px;list-style:none"><div class="sec-title" style="margin:0 0 4px"><span><b>#${fmt(x.rank)} ${esc(x.d)}</b> ${x.grp?'<span class="badge b-purple">👥 مجموعة</span>':''}${x.caps.length?`<span class="badge b-blue">${fmt(x.caps.length)} كابتن</span>`:''}</span><b style="${x.p.pct>=100?'color:var(--green)':''}">${fmt(x.p.pct)}% ${x.p.pct>=100?'✔ حقق التارجت':''}</b></div>${barHTML(x.p.pct,x.p.pace)}<div class="small muted">${x.kg?`${fmt(x.kg.sold,1)} من ${fmt(x.kg.T,1)} كجم`:'تارجت تشغيلي'}${x.p.pct<100&&x.kg?` · ناقص ${fmt(Math.max(0,x.kg.T-x.kg.sold),1)} كجم`:''}</div></summary>${x.caps.length?`<div style="border-top:1px dashed var(--line);padding:8px 12px 10px"><div class="small muted">الكباتن في القسم</div>${x.caps.map(capRow).join('')}</div>`:''}</details>`;
+  const hit=all.filter(x=>x.p.pct>=100).length,capHit=capsAll.filter(c=>c.pct>=100).length;
+  const sum=onlyUnit?`<span class="badge b-gold">قسمك رقم ${fmt(shown[0].rank)} من ${fmt(all.length)}</span>`:`<span class="badge b-green">${fmt(hit)} من ${fmt(all.length)} أقسام حققت التارجت</span>${capsAll.length?`<span class="badge b-purple">${fmt(capHit)} من ${fmt(capsAll.length)} كباتن حققوا تارجتهم</span>`:''}`;
+  const top=!onlyUnit&&capsAll.length?`<div class="card" style="margin-top:10px"><h3 style="margin:0 0 6px">⭐ أعلى الكباتن في الفرع</h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>الكابتن</th><th>القسم</th><th>المنتج</th><th>الزيادة / المطلوب</th><th>الإنجاز</th></tr></thead><tbody>${capsAll.slice(0,10).map((c,i)=>`<tr><td>${fmt(i+1)}</td><td><b>${esc(c.who)}</b></td><td class="small">${esc(c.unit)}</td><td class="small">${esc(c.name)}</td><td>${fmt(c.extra,1)} / ${fmt(c.need,1)}</td><td><b style="${c.pct>=100?'color:var(--green)':''}">${fmt(c.pct)}% ${c.pct>=100?'✔':''}</b></td></tr>`).join('')}</tbody></table></div></div>`:'';
+  return `<div style="margin:12px 0"><div class="sec-title"><h3>🏆 ${onlyUnit?'ترتيب قسمك':'ترتيب الأقسام والكباتن'} — ${esc(branch)}</h3><div class="row" style="gap:6px">${sum}</div></div><div class="small muted" style="margin-bottom:8px">العلامة على الشريط = المفروض لحد النهارده · اضغط على القسم يظهر كباتنه</div>${shown.map(row).join('')}${top}</div>`;
 }
 function captainPanel(m){
   const L=unitMembers(m,TG.branch,TG.dept);

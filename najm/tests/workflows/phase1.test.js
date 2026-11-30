@@ -308,6 +308,16 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     if (!r.g && !r.wins) ok(r.ideal == null || r.ideal !== 55, 'ideal baseline shown');
     ok(r.have >= 3 || r.ovr == null, 'ovr shown with <3 stats: ' + JSON.stringify(r));
   });
+  test('ترتيب الأقسام والكباتن: مرتّب بالإنجاز، من غير الأقسام اللي مالهاش تارجت، والموظف يشوف قسمه بس', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const m = monthOf(DATE); const b = TG.branch || branches()[0]; TG.branch = b; const U = rankData(m, b);
+      const sorted = U.every((x, i) => i === 0 || U[i - 1].p.pct >= x.p.pct); const noPct = U.some(x => x.p.pct == null);
+      go('target'); const t = document.querySelector('#main').innerText; return { n: U.length, sorted, noPct, t, b }; });
+    ok(r.sorted && !r.noPct, 'rank order/null: ' + JSON.stringify({ s: r.sorted, n: r.noPct }));
+    if (r.n) ok(r.t.includes('ترتيب الأقسام والكباتن'), 'ranking card missing');
+    const e = await p.evaluate(() => { const m = monthOf(DATE); for (const b of branches()) for (const x of rankData(m, b)) { const em = unitMembers(m, b, x.d)[0]; if (em) return { code: em.code, unit: x.d, n: rankData(m, b).length }; } return null; });
+    if (e) { await p.evaluate(c => { ME = c; USER = null; go('target'); }, e.code); const t = await p.evaluate(() => document.querySelector('#main').innerText); ok(t.includes('ترتيب قسمك'), 'employee rank missing'); }
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();
