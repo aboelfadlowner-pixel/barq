@@ -318,6 +318,12 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     const e = await p.evaluate(() => { const m = monthOf(DATE); for (const b of branches()) for (const x of rankData(m, b)) { const em = unitMembers(m, b, x.d)[0]; if (em) return { code: em.code, unit: x.d, n: rankData(m, b).length }; } return null; });
     if (e) { await p.evaluate(c => { ME = c; USER = null; go('target'); }, e.code); const t = await p.evaluate(() => document.querySelector('#main').innerText); ok(t.includes('ترتيب قسمك'), 'employee rank missing'); }
   });
+  test('بحث باليوم: لو الشيت لسه ماتحدّثش باليوم، بيقول «لسه مستني الشيت» بدل «اتحسم»', async () => {
+    await as({ username: 'hr1', name: 'الـ HR', role: 'hr', branch: '', shift: '', depts: [] });
+    const t = await p.evaluate(() => { const keep = [DATE, S.dayReview]; const a = activeEmps()[0]; const d = '2026-11-13';
+      S.dayReview = { pending: [], done: [], plan: { [a.code]: ['2026-11-03'] } }; delete day(d).att[a.code]; DATE = d; RANK_CACHE = null; go('dayq'); const out = document.querySelector('#main').innerText; [DATE, S.dayReview] = keep; RANK_CACHE = null; return out; });
+    ok(t.includes('لسه مستني الشيت') && !t.includes('اتحسم أو بصم'), 'no-data day: ' + t.slice(0, 300));
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();

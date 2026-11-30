@@ -77,8 +77,10 @@ function dayViewHTML(R){
   const groups=pend.map(p=>({e:emp(p.code),days:[d]}));
   const decided=miss.filter(e=>dec.has(e.code)||isOffSt(att(e)));
   const finished=d<today;
+  const noData=miss.filter(e=>att(e)==null);   // لسه مفيش حالة ليهم: الشيت مابقاش فيه اليوم ده كامل
   return `<div class="card" style="margin-bottom:12px;border-color:#cfc4ff;background:#faf8ff"><div class="sec-title" style="margin:0 0 8px"><h3>اختاري اليوم</h3><label class="small">اليوم <input class="inp" type="date" value="${esc(d)}" max="${esc(today)}" onchange="setReviewDay(this.value)" style="width:160px"></label></div>
-    <div class="row" style="gap:8px;margin-bottom:8px"><span class="badge b-blue">مفروض يبصم ${fmt(exp.length)}</span><span class="badge b-green">بصم ${fmt(punched.length)}</span><span class="badge b-red">مبصمش ${fmt(miss.length)}</span>${decided.length?`<span class="badge b-gray">منهم اتحسم ${fmt(decided.length)}</span>`:''}</div>
+    <div class="row" style="gap:8px;margin-bottom:8px"><span class="badge b-blue">مفروض يبصم ${fmt(exp.length)}</span><span class="badge b-green">بصم ${fmt(punched.length)}</span><span class="badge b-red">مبصمش ${fmt(miss.length)}</span>${decided.length?`<span class="badge b-gray">منهم اتحسم ${fmt(decided.length)}</span>`:''}${noData.length?`<span class="badge b-gold">⏳ لسه مستني الشيت ${fmt(noData.length)}</span>`:''}</div>
+    ${noData.length?`<div class="lock" style="margin-bottom:8px">⏳ <b>${fmt(noData.length)} موظف</b> لسه مفيش لهم حالة في اليوم ده — شيت البصمة لسه ماتحدّثش باليوم ده كامل (بيتحدّث 4 مرات في اليوم). هيظهروا هنا بقرارهم لما يتحدّث، ومتحسبوش غياب لحد دلوقتي.</div>`:''}
     ${!finished?'<div class="small muted">اليوم ده لسه ماخلصش — اللي مبصمش بيتحسب بعد ما اليوم يخلص ويتحدّث الشيت.</div>':''}
-    ${groups.length?groups.map(g=>revCardHTML(g,R)).join(''):(finished?'<div class="small muted">'+(exp.length?'كل اللي مفروض يبصم في اليوم ده اتحسم أو بصم 👏':'مفيش موظفين ليهم جدول راحات في الشهر ده')+'</div>':'')}</div>`;
+    ${groups.length?groups.map(g=>revCardHTML(g,R)).join(''):(finished?'<div class="small muted">'+(exp.length?(noData.length?'':'كل اللي مفروض يبصم في اليوم ده اتحسم أو بصم 👏'):'مفيش موظفين ليهم جدول راحات في الشهر ده')+'</div>':'')}</div>`;
 }
