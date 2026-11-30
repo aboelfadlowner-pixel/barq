@@ -31,13 +31,13 @@ function vRate(){
         +(withPray?`<div class="crit"><span class="small">🕌 الصلاة <span class="muted">(كل ${RATE_EVERY} أيام · ½ نجمة)</span></span><span class="seg">${[[2,'ملتزم'],[1,'بيقطع'],[0,'مبيصليش']].map(([v,t])=>`<button style="font-size:12px" class="${arr[4]===v?'on':''}" onclick="setCrit('${e.code}',4,${v})">${t}</button>`).join('')}</span></div>`:''):''}
       ${isOps()?camSummaryHTML(e,D)+cashSummaryHTML(e):''}
       <div class="row" style="justify-content:space-between;margin-top:6px"><span>${starsHTML(s.total)} <b>${fmt(s.total,2)}</b></span>
-        ${isHy()?`<span class="small">🧼 الهايجين ${fmt(s.hy,2)}</span>`:`<span class="row" style="gap:4px">${isOps()?`<button class="btn sm ${medal?'gold':''}" onclick="giveMedal('${e.code}')">${medal?'🏅 وسام برق ×'+fmt(medal):'🏅 وسام برق'}</button>`:''}<button class="btn sm ${s.bonus?'gold':''}" onclick="toggleBonus('${e.code}')">${s.bonus?'⭐ ½ مثالي':'+ ½ مثالي'}</button></span>`}</div>
+        ${isHy()?`<span class="small">🧼 الهايجين ${fmt(s.hy,2)}</span>`:`<span class="row" style="gap:4px">${isOps()?`<button class="btn sm ${medal?'gold':''}" onclick="giveMedal('${e.code}')">${medal?'🏅 وسام برق ×'+fmt(medal):'🏅 وسام برق'}</button>`:''}</span>`}</div>
       <div class="small muted">بصمة ${fmt(s.att,2)} · فرع ${fmt(s.parts.br,2)} · شيفت ${fmt(s.parts.sh,2)}${s.fresh?` · فريش ${fmt(s.parts.fr,2)}`:''} · هايجين ${fmt(s.hy,2)} · صلاة ${fmt(s.pray,2)} · كاميرات ${fmt(s.cam,2)}</div>
       ${isHy()?'':`<div class="row" style="margin-top:6px;gap:6px">${['yellow','red','green'].map(c=>`<button class="cardbtn" onclick="giveCard('${e.code}','${c}')"><i class="fcard ${c}"></i>${CARD[c].t.split(' ')[1]}</button>`).join('')}
         ${myC.map(c=>`<span class="badge ${c.color==='red'?'b-red':c.color==='green'?'b-green':'b-gold'}" title="${esc(c.reason)}">${cardStatus(c)==='approved'?'':'⏳ '}<i class="fcard ${c.color}"></i></span>`).join('')}</div>`}
     </div>`;}).join('')+moreBtn(PG))(pageList('rate',list))||'<div class="empty">مفيش موظفين في نطاقك</div>'}</div>`;
 }
-const STARS_TXT=()=>`البصمة ${S.settings.att.on} نجمة · المدير المباشر نجمة (50% مدير الفرع + 50% مدير الشيفت${S.settings.freshDepts.length?` — وفي ${esc(S.settings.freshDepts.join('، '))}: ثلث لكل واحد مع مدير الفريش فود`:''}) · الهايجين نجمة · الصلاة عند المدير ½ (كل ${RATE_EVERY} أيام) · الكاميرات ½ (الصلاة ¼ + البريك ¼ كل يوم) · سلوك مثالي ½ فوق الـ 5 · 🏅 وسام برق +${fmt(medalPts())} نقطة.`;
+const STARS_TXT=()=>`البصمة ${S.settings.att.on} نجمة · المدير المباشر نجمة (50% مدير الفرع + 50% مدير الشيفت${S.settings.freshDepts.length?` — وفي ${esc(S.settings.freshDepts.join('، '))}: ثلث لكل واحد مع مدير الفريش فود`:''}) · الهايجين نجمة · الصلاة عند المدير ½ (كل ${RATE_EVERY} أيام) · الكاميرات ½ (الصلاة ¼ + البريك ¼ كل يوم) · 🏅 وسام برق +${fmt(medalPts())} نقطة.`;
 // مدير الفرع / الشيفت: البند الخامس = الصلاة (2 ملتزم · 1 بيقطع · 0 مبيصليش) — بيكمّل كل 4 أيام زي باقي التقييم
 const hasPrayItem=()=>['branch','shift'].includes(USER?.role);
 const critLen=()=>isHy()?5:CRITERIA.length+(hasPrayItem()?1:0);

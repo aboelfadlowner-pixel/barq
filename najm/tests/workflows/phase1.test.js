@@ -324,6 +324,11 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       S.dayReview = { pending: [], done: [], plan: { [a.code]: ['2026-11-03'] } }; delete day(d).att[a.code]; DATE = d; RANK_CACHE = null; go('dayq'); const out = document.querySelector('#main').innerText; [DATE, S.dayReview] = keep; RANK_CACHE = null; return out; });
     ok(t.includes('لسه مستني الشيت') && !t.includes('اتحسم أو بصم') && t.includes('7:43') && t.includes('كل دقيقة'), 'no-data day: ' + t.slice(0, 300));
   });
+  test('تقييم اليوم: مفيش زرار «+ ½ مثالي» (الكارت الأخضر هو التقدير)', async () => {
+    await as({ username: 'haitham', name: 'هيثم', role: 'branch', branch: 'البيطاش الرئيسي', shift: '', depts: [] });
+    const t = await p.evaluate(() => { go('rate'); return document.querySelector('#main').innerText; });
+    ok(!t.includes('½ مثالي') && !t.includes('سلوك مثالي ½') && t.includes('أخضر'), 'bonus button still shown: ' + t.slice(0, 200));
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();
