@@ -23,7 +23,8 @@ function rateOf(d,f,code,show){
   if(!CARRY_FIELDS.includes(f))return {arr:own||null,carried:false,from:own?d:null};
   if(!own&&!show&&!hasRow(D,code))return {arr:null,carried:false,from:null};
   if(own&&!D.carry?.[code]?.includes(f))return {arr:own,carried:false,from:d};
-  for(const p of prevDays(d)){const P=S.days[p];if(!P)continue;const a=P[f]?.[code];if(!a)continue;
+  for(const p of prevDays(d)){if(p.slice(0,7)!==d.slice(0,7))break;const P=S.days[p];if(!P)continue;   // التقييم بيكمّل جوه الشهر بس
+    const a=P[f]?.[code];if(!a)continue;
     if(!P.carry?.[code]?.includes(f))return {arr:own||a,carried:true,from:p};}
   return own?{arr:own,carried:true,from:null}:{arr:null,carried:false,from:null};
 }
