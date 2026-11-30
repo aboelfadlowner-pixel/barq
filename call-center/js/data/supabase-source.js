@@ -152,7 +152,9 @@ export function toOrder(r) {
   });
   const statusHistory = (r.cc_order_events || []).slice()
     .sort((a, b) => String(a.at).localeCompare(String(b.at)))
-    .map((e) => ({ status: e.status, at: e.at, by: e.by_name || '', reason: e.reason || '' }));
+    .map((e) => (e.status === 'new' && e.reason === 'reopened'   // 49: «اتفتح تاني»
+      ? { status: e.status, at: e.at, by: e.by_name || '', reason: '', reopened: true }
+      : { status: e.status, at: e.at, by: e.by_name || '', reason: e.reason || '' }));
   return {
     id: r.id,
     number: r.order_no,
@@ -168,6 +170,7 @@ export function toOrder(r) {
     feeRemoved: Number(r.fee_removed) || 0,                 // «بدون رسوم توصيل» (48_order_adjust.sql)
     discount: r.discount_kind ? { kind: r.discount_kind, value: Number(r.discount_value) || 0 } : null,   // «خصم»
     adjustBy: r.adjust_by || '', adjustAt: r.adjust_at || null,
+    reopenedAt: r.reopened_at || null, reopenedBy: r.reopened_by_name || '',   // 49: «اتفتح تاني بعد الإلغاء»
     subtotal: Number(r.subtotal) || 0,     // computed by the database
     total: Number(r.total) || 0,
     items,
@@ -263,6 +266,7 @@ const toPrepOrder = (r) => ({
   feeRemoved: Number(r.fee_removed) || 0,                      // 48: what was taken off, for the branch
   discount: r.discount_kind ? { kind: r.discount_kind, value: Number(r.discount_value) || 0 } : null,
   discountAmount: Number(r.discount_amount) || 0,
+  reopenedAt: r.reopened_at || null, reopenedBy: r.reopened_by || '',   // 49
   items: (r.items || []).map((it) => (it.weight_grams != null
     ? { name: it.name, unitType: 'weight', grams: it.weight_grams, note: it.note || '', modifiers: toModifiers(it.modifiers) }
     : { name: it.name, unitType: 'piece', qty: it.qty, note: it.note || '', modifiers: toModifiers(it.modifiers) })),
