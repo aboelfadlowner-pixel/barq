@@ -8,6 +8,7 @@
 import * as mock from './mock-data.js';
 import { normalizePhone, isSameWorkDay, workDayIso } from '../utils/format.js';
 import { totalsOf, lineTotal } from '../utils/pricing.js';
+import { reopenBlock } from '../utils/reopen.js';
 
 const clone = (v) => structuredClone(v);
 const resolve = (v) => Promise.resolve(clone(v));
@@ -987,6 +988,25 @@ export function cancelOrder(orderId, reason, agent) {
   if (o.driverUserId && ['at_cashier', 'out'].includes(o.stage)) {
     chatAuto(o.driverUserId, `${o.number} اتلغى${o.stage === 'out' ? ' — رجّعه للفرع' : ''}`, 'cancelled', o, true);
   }
+  return resolve(o);
+}
+
+/* 49: «إعادة فتح الطلب» — back to «جديد», same number and items; the branch starts it again. */
+export function reopenOrder(orderId, agent) {
+  if (!['admin', 'call_center'].includes(demoAccount.role)) return Promise.reject(new Error('إعادة فتح الطلب للكول سنتر والأدمن بس'));
+  if (!agent) return Promise.reject(new Error('اختر اسمك من قائمة الموظفين أولًا'));
+  const o = orders.find((x) => x.id === orderId);
+  if (!o) return Promise.reject(new Error('الطلب غير موجود'));
+  const block = reopenBlock(o);
+  if (block) return Promise.reject(new Error(block));
+  const now = new Date().toISOString();
+  o.status = mock.orderStatuses[0].id;
+  o.cancelReason = '';
+  o.statusHistory.push({ status: o.status, at: now, by: agent.name, reopened: true });
+  // the branch starts again: nobody has it, no driver, nothing done yet
+  Object.assign(o, { stage: 'new', preparingAt: null, atCashierAt: null, prepUserId: null, prepName: '', prepClaimedAt: null,
+    driver: '', driverUserId: null, assignedAt: null, tripId: null, tripSeq: null, tripSize: null, outByAdmin: false,
+    editSeenAt: o.editSeenAt, reopenedAt: now, reopenedBy: agent.name, reopenCount: (o.reopenCount || 0) + 1 });
   return resolve(o);
 }
 

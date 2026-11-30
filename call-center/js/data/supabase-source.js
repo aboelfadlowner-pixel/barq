@@ -152,7 +152,9 @@ export function toOrder(r) {
   });
   const statusHistory = (r.cc_order_events || []).slice()
     .sort((a, b) => String(a.at).localeCompare(String(b.at)))
-    .map((e) => ({ status: e.status, at: e.at, by: e.by_name || '', reason: e.reason || '' }));
+    .map((e) => (e.status === 'new' && e.reason === 'reopened'   // 49: «اتفتح تاني»
+      ? { status: e.status, at: e.at, by: e.by_name || '', reason: '', reopened: true }
+      : { status: e.status, at: e.at, by: e.by_name || '', reason: e.reason || '' }));
   return {
     id: r.id,
     number: r.order_no,
@@ -168,6 +170,7 @@ export function toOrder(r) {
     feeRemoved: Number(r.fee_removed) || 0,                 // «بدون رسوم توصيل» (48_order_adjust.sql)
     discount: r.discount_kind ? { kind: r.discount_kind, value: Number(r.discount_value) || 0 } : null,   // «خصم»
     adjustBy: r.adjust_by || '', adjustAt: r.adjust_at || null,
+    reopenedAt: r.reopened_at || null, reopenedBy: r.reopened_by_name || '',   // 49: «اتفتح تاني بعد الإلغاء»
     subtotal: Number(r.subtotal) || 0,     // computed by the database
     total: Number(r.total) || 0,
     items,
@@ -263,6 +266,7 @@ const toPrepOrder = (r) => ({
   feeRemoved: Number(r.fee_removed) || 0,                      // 48: what was taken off, for the branch
   discount: r.discount_kind ? { kind: r.discount_kind, value: Number(r.discount_value) || 0 } : null,
   discountAmount: Number(r.discount_amount) || 0,
+  reopenedAt: r.reopened_at || null, reopenedBy: r.reopened_by || '',   // 49
   items: (r.items || []).map((it) => (it.weight_grams != null
     ? { name: it.name, unitType: 'weight', grams: it.weight_grams, note: it.note || '', modifiers: toModifiers(it.modifiers) }
     : { name: it.name, unitType: 'piece', qty: it.qty, note: it.note || '', modifiers: toModifiers(it.modifiers) })),
@@ -1054,6 +1058,16 @@ export async function createOrder(draft) {
   const created = ok(await c.rpc('cc_place_order', { p_agent_id: draft.agent.id, ...toCreateOrderArgs(draft) }));
   await applyAdjust(created.id, draft.adjust);   // 48: «خصم» / «بدون رسوم توصيل»
   return getOrder(created.id);
+}
+
+/* «إعادة فتح الطلب» (49_reopen_order.sql): a cancelled order comes back as «جديد». */
+export async function reopenOrder(orderId, agent) {
+  if (!agent?.id) throw new Error('اختر اسمك من قائمة الموظفين أولًا');
+  const c = await sb();
+  const res = await c.rpc('cc_reopen_order', { p_order_id: orderId, p_agent_id: agent.id });
+  if (res.error?.code === NOT_INSTALLED) throw new Error('إعادة فتح الطلب غير مفعّلة على قاعدة البيانات بعد');
+  ok(res);
+  return getOrder(orderId);
 }
 
 export async function cancelOrder(orderId, reason, agent) {

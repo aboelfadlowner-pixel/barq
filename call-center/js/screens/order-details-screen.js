@@ -12,7 +12,8 @@ import { money, statusChip, orderStateChip, totalsRows, estimateNote } from '../
 import { STAGES } from '../constants.js';
 import { confirmDialog, openModal, showToast } from '../components/modal.js';
 import { can } from '../permissions.js';
-import { openPrintPreview } from '../components/print-ticket.js';
+import { openPrintPreview, unmarkPrinted } from '../components/print-ticket.js';
+import { reopenBlock } from '../utils/reopen.js';
 import { openWhatsAppDialog } from '../components/whatsapp-dialog.js';
 import { PAYMENT_METHOD } from '../constants.js';
 import { adjustText } from '../components/prep-adjust.js';
@@ -68,6 +69,7 @@ export function mountOrderDetails(view, orderId) {
                 ? `<button type="button" class="btn btn-soft" data-edit-order>${icon('edit')}تعديل الطلب</button>`
                 : `<span class="muted edit-locked" title="تم إصدار الفاتورة على فوديكس">${icon('info')}وصل إلى الكاشير — التعديل بالتليفون مع الفرع</span>`)
               : ''}
+            ${order.status === 'cancelled' && can(getState().user, 'createOrder') ? (reopenBlock(order) ? `<span class="muted edit-locked">${icon('info')}${esc(reopenBlock(order))}</span>` : `<button type="button" class="btn btn-primary" data-reopen>🔄 إعادة فتح الطلب</button>`) : ''}
             <button type="button" class="btn btn-soft" data-repeat>${icon('repeat')}تكرار الطلب</button>
             <button type="button" class="btn btn-secondary" data-copy>${icon('copy')}نسخ الملخص</button>
             ${order.status !== 'cancelled' && can(getState().user, 'cancelOrder')
@@ -125,7 +127,7 @@ export function mountOrderDetails(view, orderId) {
               <ul class="timeline">
                 ${timeline(order).map((h) => `
                   <li>
-                    <div>${h.stage ? `<span class="status tone-${h.stage.tone}">${h.stage.label}</span>` : statusChip(h.status)}
+                    <div>${h.stage ? `<span class="status tone-${h.stage.tone}">${h.stage.label}</span>` : h.reopened ? '<span class="status tone-blue">🔄 اتفتح تاني</span>' : statusChip(h.status)}
                       ${h.reason ? `<div class="addr-extra">السبب: ${esc(h.reason)}</div>` : ''}</div>
                     <span class="muted num">${h.by ? `${esc(h.by)} · ` : ''}${dayLabel(h.at)} · ${formatTime(h.at)}</span>
                   </li>`).join('')}
@@ -247,6 +249,18 @@ export function mountOrderDetails(view, orderId) {
       on(view, 'click', '[data-print]', () => openPrintPreview(order)),
       on(view, 'click', '[data-wa]', () => openWhatsAppDialog(order)),
       on(view, 'click', '[data-cancel]', () => openCancelDialog(order)),
+      on(view, 'click', '[data-reopen]', async (e, b) => {
+        if (!requireAgent()) return;
+        if (!(await confirmDialog({ title: 'إعادة فتح الطلب', confirmLabel: 'إعادة الفتح',
+          message: `الطلب ${order.number} هيرجع «جديد» بنفس أصنافه وعنوانه، ويظهر للتجهيز يبدأ منه من الأول. ورقة التجهيز لازم تتطبع تاني.` }))) return;
+        b.disabled = true;
+        try {
+          await ds.reopenOrder(order.id, getState().agent);
+          unmarkPrinted(order.id);
+          showToast('الطلب رجع «جديد» وبقى قدام التجهيز ✓');
+          window.dispatchEvent(new HashChangeEvent('hashchange'));
+        } catch (err) { b.disabled = false; showToast(err.message); }
+      }),
       on(view, 'click', '[data-copy]', async () => {
         showToast((await copyText(buildOrderSummary(order))) ? 'تم نسخ ملخص الطلب' : 'تعذر النسخ');
       }),

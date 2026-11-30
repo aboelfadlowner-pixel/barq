@@ -3136,3 +3136,98 @@ do $$ begin
 end $$;
 reset role;
 rollback;
+
+-- T66 — «إعادة فتح الطلب» (49_reopen_order.sql): call center / admin only; a cancelled order comes back «جديد» with its number, items and
+--        price; the branch starts again (no taker, no driver, no times); only before the driver left, only the same working day;
+--        a not-cancelled order refused; the branch's list says «اتفتح تاني»; the history keeps it
+begin;
+do $$ begin
+  if coalesce(obj_description(to_regclass('public.products_master'), 'pg_class'), '') not like 'CC_TEST_STUB%' then raise exception 'STOP: ده مش المشروع التجريبي (مفيش علامة CC_TEST_STUB). مفيش أي تغيير اتعمل.'; end if;
+end $$;
+insert into auth.users (id, email) values (gen_random_uuid(), 'pa66@cc.test'), (gen_random_uuid(), 'c66@cc.test'), (gen_random_uuid(), 'dr66@cc.test');
+insert into public.cc_staff (user_id, display_name, role)
+select id, case when email like 'pa66%' then 'نادية' else 'x' end, case when email like 'c66%' then 'call_center' else 'prep' end
+  from auth.users where email in ('pa66@cc.test', 'c66@cc.test');
+select public.cc_driver_setup((select id from auth.users where email = 'dr66@cc.test'), 'طيار 66', '01066666666');
+select set_config('cc.dr66', (select id::text from auth.users where email = 'dr66@cc.test'), true);
+insert into public.cc_agents (name) values ('موظف 66') on conflict do nothing;
+select set_config('cc.agent66', (select id::text from public.cc_agents where name = 'موظف 66'), true);
+select set_config('request.jwt.claims', json_build_object('sub', (select id from auth.users where email = 'staff@cc.test'), 'role', 'authenticated')::text, true);
+set local role authenticated;
+do $$ declare o public.cc_orders; i int; begin
+  for i in 1..3 loop
+    o := public.cc_place_order(current_setting('cc.agent66')::uuid, gen_random_uuid(),
+           jsonb_build_object('name', 'عميل 66-' || i, 'phone', '0106666660' || i),
+           jsonb_build_object('label', 'البيت', 'area_id', (select id from public.cc_delivery_areas where active order by name limit 1), 'street', 'ش 66'),
+           '[{"sku": "T-201", "qty": 2}]', null);
+    perform set_config('cc.o' || i, o.id::text, true);
+    perform set_config('cc.t' || i, o.total::text, true);
+  end loop;
+end $$;
+reset role;
+-- o1: the branch took it and put it at the cashier with a driver, then the call center cancelled it
+select set_config('request.jwt.claims', json_build_object('sub', (select id from auth.users where email = 'pa66@cc.test'), 'role', 'authenticated')::text, true);
+set local role authenticated;
+do $$ begin
+  perform public.cc_set_stage(current_setting('cc.o1')::uuid, 'preparing');
+  perform public.cc_set_stage(current_setting('cc.o1')::uuid, 'at_cashier');
+  perform public.cc_assign_driver(current_setting('cc.o1')::uuid, current_setting('cc.dr66')::uuid);
+end $$;
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub', (select id from auth.users where email = 'c66@cc.test'), 'role', 'authenticated')::text, true);
+set local role authenticated;
+do $$ begin
+  perform public.cc_cancel_order_as(current_setting('cc.agent66')::uuid, current_setting('cc.o1')::uuid, 'العميل لغى');
+  perform public.cc_cancel_order_as(current_setting('cc.agent66')::uuid, current_setting('cc.o2')::uuid, 'العميل لغى');
+  perform public.cc_cancel_order_as(current_setting('cc.agent66')::uuid, current_setting('cc.o3')::uuid, 'العميل لغى');
+  -- not cancelled order: refused (o3 is cancelled; use a fresh check on a live one below)
+end $$;
+reset role;
+-- o2: cancelled yesterday (the working day is over); o3: the driver had left before the cancellation
+update public.cc_orders set cancelled_at = cancelled_at - interval '30 hours' where id::text = current_setting('cc.o2');
+update public.cc_orders set stage = 'out', out_at = now() where id::text = current_setting('cc.o3');
+-- the branch cannot
+select set_config('request.jwt.claims', json_build_object('sub', (select id from auth.users where email = 'pa66@cc.test'), 'role', 'authenticated')::text, true);
+set local role authenticated;
+do $$ begin
+  begin perform public.cc_reopen_order(current_setting('cc.o1')::uuid, current_setting('cc.agent66')::uuid); raise exception 'FAIL T66 prep reopens';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub', (select id from auth.users where email = 'c66@cc.test'), 'role', 'authenticated')::text, true);
+set local role authenticated;
+do $$ declare r jsonb; l jsonb; o public.cc_orders; begin
+  begin perform public.cc_reopen_order(current_setting('cc.o2')::uuid, current_setting('cc.agent66')::uuid); raise exception 'FAIL T66 another day';
+  exception when invalid_parameter_value then null; end;
+  begin perform public.cc_reopen_order(current_setting('cc.o3')::uuid, current_setting('cc.agent66')::uuid); raise exception 'FAIL T66 the driver left';
+  exception when invalid_parameter_value then null; end;
+  begin perform public.cc_reopen_order(current_setting('cc.o1')::uuid, gen_random_uuid()); raise exception 'FAIL T66 no name';
+  exception when invalid_parameter_value then null; end;
+  r := public.cc_reopen_order(current_setting('cc.o1')::uuid, current_setting('cc.agent66')::uuid);
+  if r->>'status' <> 'new' or r->>'stage' <> 'new' then raise exception 'FAIL T66 reopen %', r; end if;
+  begin perform public.cc_reopen_order(current_setting('cc.o1')::uuid, current_setting('cc.agent66')::uuid); raise exception 'FAIL T66 not cancelled';
+  exception when invalid_parameter_value then null; end;
+end $$;
+reset role;
+do $$ declare o public.cc_orders; begin
+  select * into o from public.cc_orders where id = current_setting('cc.o1')::uuid;
+  if o.status <> 'new' or o.stage <> 'new' or o.cancelled_at is not null or o.cancel_reason is not null
+     or o.prep_user_id is not null or o.driver_user_id is not null or o.driver is not null or o.at_cashier_at is not null or o.preparing_at is not null
+     or o.reopened_at is null or o.reopened_by_name <> 'موظف 66' or o.reopen_count <> 1
+     or o.total <> current_setting('cc.t1')::numeric then raise exception 'FAIL T66 the order %', o; end if;
+  if (select count(*) from public.cc_order_events where order_id = o.id and status = 'new' and reason = 'reopened') <> 1
+     or (select count(*) from public.cc_order_events where order_id = o.id and status = 'cancelled') <> 1 then raise exception 'FAIL T66 history'; end if;
+end $$;
+-- the branch sees it again, as reopened
+select set_config('request.jwt.claims', json_build_object('sub', (select id from auth.users where email = 'pa66@cc.test'), 'role', 'authenticated')::text, true);
+set local role authenticated;
+do $$ declare l jsonb; begin
+  select x into l from public.cc_prep_orders() x where x->>'id' = current_setting('cc.o1');
+  if l is null or l->>'status' <> 'new' or l->>'stage' <> 'new' or l->>'reopened_by' <> 'موظف 66' or l->>'reopened_at' is null then
+    raise exception 'FAIL T66 the branch list %', l;
+  end if;
+  perform public.cc_set_stage(current_setting('cc.o1')::uuid, 'preparing');   -- starts again
+  raise notice 'PASS T66 إعادة فتح الطلب: الكول سنتر والأدمن بس، يرجع جديد بنفس السعر، التجهيز يبدأ من الأول، قبل خروج الطيار ونفس اليوم بس، وبيظهر للتجهيز كمفتوح تاني';
+end $$;
+reset role;
+rollback;
