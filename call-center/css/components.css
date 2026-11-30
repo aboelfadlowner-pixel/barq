@@ -1140,3 +1140,9 @@ tr[hidden] { display: none; }
 /* «إعادة فتح الطلب» (49_reopen_order.sql) */
 .po-reopened { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; padding: 8px 10px; border-radius: 9px; background: var(--info-50); }
 .o-reopened { font-size: 12.5px; font-weight: 700; color: var(--info); margin-top: 4px; }
+
+/* «يوم معين» in التقارير: the arrows and the date on one row */
+.rp-day { flex-wrap: nowrap; gap: 8px; }
+.rp-day .input { width: auto; flex: 0 0 170px; }
+.rp-day .muted { white-space: normal; }
+@media (max-width: 560px) { .rp-day { flex-wrap: wrap; } }

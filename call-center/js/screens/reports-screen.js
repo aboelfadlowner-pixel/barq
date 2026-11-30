@@ -16,6 +16,7 @@ const PERIODS = [
   { id: 'yesterday', label: 'إمبارح' },
   { id: 'week', label: 'آخر 7 أيام' },
   { id: 'month', label: 'آخر 30 يوم' },
+  { id: 'day', label: 'يوم معين' },
   { id: 'custom', label: 'من تاريخ لتاريخ' },
 ];
 const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
@@ -23,7 +24,7 @@ const TABS = [
   { id: 'sales', label: 'المبيعات والموظفين' },
   { id: 'ops', label: 'التشغيل والأصناف' },
 ];
-const state = { period: 'today', from: null, to: null, tab: 'sales' };
+const state = { period: 'today', from: null, to: null, day: null, tab: 'sales' };
 
 function range() {
   const today = workDayIso();                  // the working day (from 2 AM)
@@ -31,13 +32,14 @@ function range() {
   if (state.period === 'yesterday') return [back(1), back(1)];
   if (state.period === 'week') return [back(6), today];
   if (state.period === 'month') return [back(29), today];
+  if (state.period === 'day' && state.day) return [state.day, state.day];
   if (state.period === 'custom' && state.from && state.to) return [state.from, state.to];
   return [today, today];
 }
-const prevLabel = () => ({ today: 'عن إمبارح', yesterday: 'عن اليوم اللي قبله', week: 'عن الـ 7 أيام اللي قبلها', month: 'عن الـ 30 يوم اللي قبلها' }[state.period] || 'عن الفترة اللي قبلها');
+const prevLabel = () => ({ day: 'عن اليوم اللي قبله', today: 'عن إمبارح', yesterday: 'عن اليوم اللي قبله', week: 'عن الـ 7 أيام اللي قبلها', month: 'عن الـ 30 يوم اللي قبلها' }[state.period] || 'عن الفترة اللي قبلها');
 const hourLabel = (h) => { const t = h % 12 || 12; return `${t} ${h < 12 ? 'ص' : 'م'}`; };
 
-const prevShort = () => ({ today: 'إمبارح', yesterday: 'اليوم اللي قبله', week: 'الأسبوع اللي قبله', month: 'الـ 30 يوم اللي قبلها' }[state.period] || 'الفترة اللي قبلها');
+const prevShort = () => ({ day: 'اليوم اللي قبله', today: 'إمبارح', yesterday: 'اليوم اللي قبله', week: 'الأسبوع اللي قبله', month: 'الـ 30 يوم اللي قبلها' }[state.period] || 'الفترة اللي قبلها');
 
 /* «▲ 12%» against the period before. A jump of 3 times or more reads «▲ 305 ضعف»
    (a % in the thousands is hard to read), and the number of the period before is
@@ -270,6 +272,12 @@ export function mountReports(view) {
         <button type="button" class="${t.id === state.tab ? 'active' : ''}" data-tab="${t.id}" role="tab" aria-selected="${t.id === state.tab}">${t.label}</button>`).join('')}</div>
       <div class="chips period-chips" role="tablist">${PERIODS.map((p) => `
         <button type="button" class="chip ${p.id === state.period ? 'is-on' : ''}" data-period="${p.id}" role="tab" aria-selected="${p.id === state.period}">${p.label}</button>`).join('')}</div>
+      <div class="rp-custom rp-day" data-day ${state.period === 'day' ? '' : 'hidden'}>
+        <button type="button" class="btn btn-secondary btn-sm" data-day-step="-1" aria-label="اليوم اللي قبله">‹</button>
+        <input class="input" type="date" id="rp-day" value="${esc(state.day || workDayIso())}" max="${esc(workDayIso())}" aria-label="اختار اليوم">
+        <button type="button" class="btn btn-secondary btn-sm" data-day-step="1" aria-label="اليوم اللي بعده">›</button>
+        <span class="muted">يوم الشغل من 2 بالليل لـ 2 بالليل</span>
+      </div>
       <form class="rp-custom" data-custom ${state.period === 'custom' ? '' : 'hidden'}>
         <label>من <input class="input" type="date" name="from" value="${esc(state.from || '')}" required></label>
         <label>لـ <input class="input" type="date" name="to" value="${esc(state.to || '')}" required></label>
@@ -319,7 +327,23 @@ export function mountReports(view) {
       state.period = btn.dataset.period;
       view.querySelectorAll('[data-period]').forEach((b) => { const onNow = b === btn; b.classList.toggle('is-on', onNow); b.setAttribute('aria-selected', onNow); });
       view.querySelector('[data-custom]').hidden = state.period !== 'custom';
-      if (state.period !== 'custom' || (state.from && state.to)) load();
+      view.querySelector('[data-day]').hidden = state.period !== 'day';
+      if (state.period === 'day') { state.day ||= workDayIso(); view.querySelector('#rp-day').value = state.day; }
+      if (state.period === 'custom' ? (state.from && state.to) : true) load();
+    }),
+    // «يوم معين»: pick the day (or step one day back / forward) and the whole page follows
+    on(view, 'change', '#rp-day', (e, input) => {
+      if (!input.value) return;
+      state.day = input.value > workDayIso() ? workDayIso() : input.value;
+      input.value = state.day;
+      load();
+    }),
+    on(view, 'click', '[data-day-step]', (e, btn) => {
+      const next = shiftIso(state.day || workDayIso(), -Number(btn.dataset.dayStep));
+      if (next > workDayIso()) return;
+      state.day = next;
+      view.querySelector('#rp-day').value = next;
+      load();
     }),
     on(view, 'submit', '[data-custom]', (e, form) => {
       e.preventDefault();
