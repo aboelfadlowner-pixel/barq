@@ -99,6 +99,7 @@ const MONEY = /جنيه|[\d٠-٩][\d٠-٩٬,]*\s*ج(?![؀-ۿ])/;
     ok(await p.$('#capPts'), 'ops should see captain points');
     await p.evaluate(() => { USER = { username: 'haitham', role: 'branch', branch: 'البيطاش الرئيسي', name: 'x', shift: '', depts: [] }; render(); });
     ok(!(await p.$('#capPts')), 'branch manager sees captain points');
+    ok(!(await p.$('#capEmp')), 'branch manager sees the add-captain form');
   });
   test('الموظف يدخل بكوده ويشوف تقريره بالمربعين (KPI ونقط التارجت)', async () => {
     const txt = await p.evaluate(() => { USER = null; ME = ranks().rows[0].e.code; MEPIN = '1234'; go('me'); return document.querySelector('#main').innerText; });
