@@ -15,6 +15,7 @@ const PRIVATE_FN = ['najm_auth', 'najm_in_scope', 'najm_score', 'najm_emp_auth',
   const db = await freshDb('najm_test_db', { employees: true });
   const q = (s, p) => db.query(s, p).then(r => r.rows);
 
+<<<<<<< HEAD
   test('تقييم المديرين بيكمّل جوه الشهر بس: أول يوم في الشهر الجديد من غير تقييم قديم', async () => {
     const code = (await db.query('select code from najm_employees limit 1')).rows[0].code;
     await db.query("delete from najm_ratings where code=$1 and day between '2026-11-25' and '2026-12-03'", [code]);
@@ -24,6 +25,8 @@ const PRIVATE_FN = ['najm_auth', 'najm_in_scope', 'najm_score', 'najm_emp_auth',
     eq([(await br('2026-11-30')) != null, await br('2026-12-01'), await br('2026-12-02')], [true, null, null]);
     await db.query("delete from najm_ratings where code=$1 and day between '2026-11-25' and '2026-12-03'", [code]);
   });
+=======
+>>>>>>> 9105ae4c0af5770e17bcf4d975f82dfdd7ca3cb8
   test('قسم فريش من تاريخ معيّن: najm_score بيحسبه فريش من التاريخ ده بس', async () => {
     const code = (await db.query('select code from najm_employees limit 1')).rows[0].code;
     for (const d of ['2026-11-30', '2026-12-01']) await db.query("insert into najm_ratings(day, code, att) values ($1,$2,'on') on conflict (day, code) do update set att='on'", [d, code]);
