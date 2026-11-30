@@ -42,7 +42,7 @@ begin
     raise exception 'najm: managers are not rated' using errcode = '42501';
   end if;
   if p_kind in ('att','rate','bonus','pray','brk') and u.role <> 'ops' and (
-       k_day < (now() at time zone 'Africa/Cairo')::date - 1
+       public.najm_month_final(to_char(k_day, 'YYYY-MM'))
     or k_day > (now() at time zone 'Africa/Cairo')::date
     or exists (select 1 from najm_winners w join najm_employees e on e.code = k_code
                where w.day = k_day and w.gkey in (e.branch || '|' || e.shift, e.branch || '|' || public.najm_shift_group(e.shift)))

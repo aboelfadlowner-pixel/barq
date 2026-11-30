@@ -26,7 +26,7 @@ function deptInScope(branch,dept){
 }
 // ---------- Rating (managers) ----------
 const todayC=()=>ymd(new Date());
-// اليوم بيتقفل للمديرين: لو عدّى أكتر من يوم، أو اتعلن رجل اليوم، أو المدير قفل اليوم (Between مع الليل)
+// اليوم بيتقفل للمديرين: لو اتعلن رجل اليوم، أو اتقفل اليوم، أو الشهر بقى نهائي، أو اليوم لسه ماجاش. الأيام القديمة في الشهر مفتوحة (تجربة أول شهر)
 const closeOf=(d,gk)=>S.closes?.[d]?.[gk]||null;
-function dayLocked(e){if(isOps())return false;const t=todayC();const y=new Date();y.setDate(y.getDate()-1);const W=peekDay(DATE).winners||{};const gk=groupKey(e);
-  return DATE>t||DATE<ymd(y)||!!W[e.branch+'|'+e.shift]||!!W[gk]||!!closeOf(DATE,gk)?.closed_by;}
+function dayLocked(e){if(isOps())return false;const t=todayC();const W=peekDay(DATE).winners||{};const gk=groupKey(e);
+  return DATE>t||monthFinal(monthOf(DATE))||!!W[e.branch+'|'+e.shift]||!!W[gk]||!!closeOf(DATE,gk)?.closed_by;}

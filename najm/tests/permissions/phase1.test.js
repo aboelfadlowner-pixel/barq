@@ -174,6 +174,12 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     const h = (await db.query("select data from najm_history where kind='pray' and code=$1 order by id desc limit 1", [c])).rows[0].data;
     eq([h.old, h.data, h.key.reason], [0, { v: 1 }, 'اتقيّم غلط']);
   });
+  test('مدير الفرع يعدّل يوم قديم في نفس الشهر (مفتوح للتجربة) — ومبيعدّلش يوم لسه ماجاش', async () => {
+    const dom = new Date().getDate(); if (dom < 4) return;   // أول 3 أيام في الشهر: مفيش يوم قديم في نفس الشهر
+    const c = (await db.query("select code from najm_employees where branch=$1 and shift='Night' and dept <> 'قسم البقاله' limit 1", [B])).rows[0].code;
+    await save('br', '1111', 'rate', { day: ago(3), code: c }, [2, 2, 2, 2]);
+    await fails(save('br', '1111', 'rate', { day: ago(-1), code: c }, [2, 2, 2, 2]), /day locked/);
+  });
   test('مدير الفرع ميقدرش يعدّل بعد اعتماد رجل اليوم', async () => {
     const c = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' limit 1 offset 5", [B])).rows[0].code;
     await fails(save('br', '1111', 'rate', { day: ago(1), code: c }, [1, 1, 1, 1]), /day locked/);
