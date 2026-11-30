@@ -180,6 +180,15 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     await save('br', '1111', 'rate', { day: ago(3), code: c }, [2, 2, 2, 2]);
     await fails(save('br', '1111', 'rate', { day: ago(-1), code: c }, [2, 2, 2, 2]), /day locked/);
   });
+  test('تارجت القسم: مدير التشغيل بس يحطه أو يعدّله أو يمسحه (مدير الفرع والشيفت والفريش لأ)', async () => {
+    const cfg = { type: 'sales', total: 100, items: [] };
+    for (const [u, pin] of [['br', '1111'], ['shm', '2222']]) {
+      await fails(save(u, pin, 'target', { month: '2026-12', dkey: B + '|قسم البقاله' }, cfg), /operations manager only/);
+      await fails(save(u, pin, 'target', { month: '2026-12', dkey: B + '|قسم البقاله', del: true }, null), /operations manager only/);
+    }
+    await save('ops', '0000', 'target', { month: '2026-12', dkey: B + '|قسم اختبار' }, cfg);
+    await save('ops', '0000', 'target', { month: '2026-12', dkey: B + '|قسم اختبار', del: true }, null);
+  });
   test('مدير الفرع ميقدرش يعدّل بعد اعتماد رجل اليوم', async () => {
     const c = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' limit 1 offset 5", [B])).rows[0].code;
     await fails(save('br', '1111', 'rate', { day: ago(1), code: c }, [1, 1, 1, 1]), /day locked/);
