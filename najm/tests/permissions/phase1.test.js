@@ -871,6 +871,21 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     await save('ops', '0000', 'settings', {}, st);
   });
 
+  test('موظف من غير جدول راحات وماسجّلش بصمة آخر 7 أيام بيتشال من التقييمات، واللي له جدول أو حساب مدير بيفضل', async () => {
+    const E = (await db.query("select code from najm_employees where branch=$1 and active and code not in (select emp_code from najm_users where coalesce(emp_code,'')<>'') order by code limit 3", [B])).rows.map(r => r.code);
+    const [a, b, c] = E, d0 = ago(0), old = ago(20), m = d0.slice(0, 7) + '-01';
+    await db.query("delete from najm_ratings where code = any($1) and day >= $2", [E, ago(40)]);
+    await db.query("insert into najm_ratings(day, code, att) values ($1,$2,'on'),($3,$4,'on'),($3,$5,'on') on conflict (day, code) do update set att='on'", [d0, a, old, b, c]);
+    await db.query("insert into najm_leave_plan(code, day, n) values ($1, $2, 1) on conflict do nothing", [c, m]);
+    const before = (await db.query("select count(*)::int n from najm_employees where active")).rows[0].n;
+    const gone = (await db.query('select najm_prune_inactive(1) g')).rows[0].g.map(x => x.code);
+    ok(gone.includes(b) && !gone.includes(a) && !gone.includes(c), 'only the idle no-plan employee: ' + JSON.stringify(gone));
+    eq((await db.query("select active from najm_employees where code=$1", [b])).rows[0].active, false);
+    await db.query("update najm_employees set active=true where code = any($1)", [gone]);   // نرجّع الكل عشان باقي الاختبارات
+    await db.query("delete from najm_leave_plan where code=$1 and day=$2", [c, m]); await db.query("delete from najm_ratings where code = any($1) and day >= $2", [E, ago(40)]);
+    eq((await db.query("select count(*)::int n from najm_employees where active")).rows[0].n, before);
+  });
+
   test('هيد الكاشير: بيسجّل باندات على كاشيرات فرعه بس، النقط من الإعدادات، والتجميع للكل من غير تفاصيل', async () => {
     await save('ops', '0000', 'user', { username: 'hc1' }, { name: 'هيد كاشير', role: 'headcashier', branch: B, pin: '4545' });
     const c = (await db.query("select code from najm_employees where branch=$1 and active and dept='قسم الكاشير' and code not in (select emp_code from najm_users where coalesce(emp_code,'')<>'') order by code limit 1", [B])).rows[0].code;
