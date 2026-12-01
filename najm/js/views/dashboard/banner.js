@@ -4,9 +4,12 @@ const BAN={i:0,paused:false,t:null,DUR:8000};
 function banScenes(bs){
   const m=monthOf(DATE),D=peekDay(DATE),R=ranks(),out=[];
   const person=(e,sub)=>`<div class="glass grow person" onclick="openEmp('${e.code}')">${ava(e,'sm')}<div style="min-width:0"><b>${esc(e.name)}</b><div class="ban-sub">${sub}</div></div></div>`;
-  // 1) رجال النهارده
+  // 1) رجل النهارده: لو اتعلن بنعرضه، ولو لسه ماتعلنش بنعرض المرشحين (بالنجوم لحد دلوقتي) — المشهد ده دايمًا موجود وأول واحد
   const win=[];for(const[k,codes]of Object.entries(D.winners||{})){if(!bs.some(b=>k.startsWith(b+'|')))continue;codes.forEach(c=>{const e=emp(c);if(e)win.push({e,sh:k.split('|')[1]});});}
-  if(win.length)out.push({a:'#127a5e',b:'#0d4a3a',h:`🏆 رجال النهارده <small>${esc(DATE)}</small>`,body:`<div class="row">${win.slice(0,6).map(x=>person(x.e,`${esc(x.e.dept||'')} · ${esc(x.e.branch)}`)).join('')}</div>`});
+  if(win.length)out.push({a:'#127a5e',b:'#0d4a3a',h:`🏆 رجل النهارده <small>${esc(DATE)}</small>`,body:`<div class="row">${win.slice(0,6).map(x=>person(x.e,`${esc(x.e.dept||'')} · ${esc(x.e.branch)}`)).join('')}</div>`});
+  else{const cand=[];for(const b of bs)for(const g of SHIFT_GROUPS){const L=activeEmps().filter(e=>e.branch===b&&shiftGroup(e.shift)===g);const top=rankGroup(DATE,L).slice(0,2);top.forEach(x=>cand.push({e:x.e,s:x.s.total,g}));}
+    cand.sort((x,y)=>y.s-x.s);
+    out.push({a:'#127a5e',b:'#0d4a3a',h:`🏆 رجل النهارده <small>${esc(DATE)}</small>`,body:cand.length?`<div class="ban-sub" style="margin:-4px 0 2px">لسه ماتعلنش — المرشحين بالنجوم لحد دلوقتي:</div><div class="row">${cand.slice(0,6).map(x=>person(x.e,`${esc(x.e.dept||'')} · ${GROUP_NAME[x.g]||''} · ${fmt(x.s,2)} نجمة`)).join('')}</div>`:`<div class="glass" style="font-size:16px">رجل النهارده لسه ماتعلنش — بيظهر هنا أول ما مدير التشغيل يعتمده.</div>`});}
   // 2) متصدرين الشهر
   const top=R.rows.filter(x=>bs.includes(x.e.branch)).slice(0,3);
   if(top.length)out.push({a:'#7a5a12',b:'#4a3508',h:`👑 متصدرين ${monthName(m)} <small>الـ KPI</small>`,body:`<div class="row">${top.map((x,i)=>`<div class="glass grow person" onclick="openEmp('${x.e.code}')"><span class="ban-medal">${['🥇','🥈','🥉'][i]}</span>${ava(x.e,'sm')}<div style="min-width:0"><b>${esc(x.e.name)}</b><div class="ban-sub">${esc(x.e.branch)} · ${kpiTxt(x.ms)}</div></div></div>`).join('')}</div>`});
