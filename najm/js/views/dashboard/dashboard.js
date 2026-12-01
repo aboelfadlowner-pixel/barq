@@ -37,21 +37,8 @@ function honorBoard(bs){
 }
 function vDash(){
   const m=monthOf(DATE);const list=filtered(false);const bs=F.branch?[F.branch]:branches();
-  const top=bs.map(b=>{
-    const L=activeEmps().filter(e=>e.branch===b);
-    const pres=L.filter(e=>{const st=peekDay(DATE).att[e.code];return st&&st!=='abs'&&!isOffSt(st);}).length;
-    const tg=[...new Set(L.map(e=>e.dept))].map(d=>deptProgress(m,b,d,DATE)).filter(x=>x&&x.pct!=null);
-    const tpct=tg.length?tg.reduce((a,x)=>a+x.pct,0)/tg.length:null;
-    const isF=S.branches.find(x=>x.name===b)?.kind==='factory';
-    return `<div class="card"><h3>${isF?'🏭':'🏪'} ${esc(b)}</h3>
-      <div class="kv"><span>الموظفين</span><b>${fmt(L.length)}</b></div>
-      <div class="kv"><span>حضور النهارده</span><b>${fmt(pres)}</b></div>
-      <div class="kv"><span>متوسط تارجت الأقسام</span><b>${tpct!=null?fmt(tpct)+'%':'—'}</b></div>${tpct!=null?barHTML(tpct,monthDays(m,DATE).length/daysInMonth(m)*100):''}
-    </div>`;
-  }).join('');
   return `<div class="sec-title"><h2>لوحة الفروع والمصنع — ${esc(DATE)}</h2></div>
     ${dashBannerHTML(bs)||`${ribbonHTML(bs)}${honorBoard(bs)}`}
-    <div class="grid g-3" style="margin-bottom:16px">${top}</div>
     ${filterBar()}
     <div class="small muted" style="margin-bottom:8px">${fmt(list.length)} موظف</div>
     <div class="grid g-emp">${list.map(empCard).join('')||'<div class="empty">مفيش موظفين بالفلتر ده</div>'}</div>`;
