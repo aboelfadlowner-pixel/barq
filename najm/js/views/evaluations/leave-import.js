@@ -33,7 +33,8 @@ function parseLeaveRows(rows,pool){
   return {matched,unmatched};
 }
 function importLeavePlan(){
-  pickFile('.xlsx,.xls,.csv',async f=>{
+  pickFile('.xlsx,.xls',async f=>{
+    if(!sheetFileOk(f,{csv:false}))return;
     let rows;try{rows=await readSheet(f);}catch(e){toast('الملف مش مقروء');return;}
     const {matched,unmatched}=parseLeaveRows(rows,activeEmps());
     LEAVE_IMP={fname:f.name,month:monthOf(DATE),matched,unmatched};

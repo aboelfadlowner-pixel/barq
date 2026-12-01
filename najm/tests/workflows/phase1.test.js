@@ -352,6 +352,12 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       return { hit: html.includes(words[0]), same, empty }; });
     ok(r.hit && r.same && r.empty, JSON.stringify(r));
   });
+  test('رفع الملفات: شيت الإجازات إكسيل بس، والباقي إكسيل أو CSV — مش PDF', async () => {
+    const r = await p.evaluate(() => { const toasts = []; const keep = window.toast; window.toast = m => toasts.push(m);
+      const out = [sheetFileOk({ name: 'x.pdf' }, { csv: false }), sheetFileOk({ name: 'x.csv' }, { csv: false }), sheetFileOk({ name: 'جدول.XLSX' }, { csv: false }), sheetFileOk({ name: 'a.xls' }, { csv: false }),
+        sheetFileOk({ name: 'a.csv' }), sheetFileOk({ name: 'a.pdf' }), sheetFileOk({ name: 'a.docx' })]; window.toast = keep; return { out, n: toasts.length, pdfMsg: toasts[0] }; });
+    eq(r.out, [false, false, true, true, true, false, false]); ok(r.n === 4 && /إكسيل/.test(r.pdfMsg), JSON.stringify(r));
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();

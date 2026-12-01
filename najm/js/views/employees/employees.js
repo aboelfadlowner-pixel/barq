@@ -97,6 +97,7 @@ function saveEmp(code){
 }
 function importEmps(){
   pickFile('.xlsx,.xls,.csv',async f=>{
+    if(!sheetFileOk(f))return;
     let rows;try{rows=await readSheet(f);}catch(e){toast('الملف مش مقروء');return;}
     const H=findHeader(rows,{code:/^(كود|الكود)$/,name:/اسم الموظف/,shift:/الشيفت/,branch:/^الفرع/,status:/حاله الموظف|حالة الموظف/,dept:/^القسم/,job:/الوظيف/});
     if(!H||H.idx.code<0||H.idx.name<0){toast('لازم «كود» و«اسم الموظف»');return;}
