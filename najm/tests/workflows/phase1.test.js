@@ -358,6 +358,13 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
         sheetFileOk({ name: 'a.csv' }), sheetFileOk({ name: 'a.pdf' }), sheetFileOk({ name: 'a.docx' })]; window.toast = keep; return { out, n: toasts.length, pdfMsg: toasts[0] }; });
     eq(r.out, [false, false, true, true, true, false, false]); ok(r.n === 4 && /إكسيل/.test(r.pdfMsg), JSON.stringify(r));
   });
+  test('موظف الكاميرات موظف عادي: مدير الفرع بيقيّمه، ومفيش كاميرا بتقيّم كاميرا، والمديرين مبيتقيّموش', async () => {
+    const r = await p.evaluate(() => { const keep = [S.mgrs, S.users, USER]; S.users = []; S.mgrs = [{ role: 'cameras', emp_code: '9001', active: true }, { role: 'headcashier', emp_code: '9002', active: true }, { role: 'branch', emp_code: '9003', active: true }];
+      USER = { username: 'haitham', role: 'branch', branch: 'البيطاش الرئيسي' }; const a = [isMgrEmp('9001'), isMgrEmp('9002'), isMgrEmp('9003')];
+      USER = { username: 'c1', role: 'cameras', branch: 'البيطاش الرئيسي' }; const b = isMgrEmp('9001');
+      [S.mgrs, S.users, USER] = keep; return { a, b }; });
+    eq([r.a, r.b], [[false, false, true], true]);
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();

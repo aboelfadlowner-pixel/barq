@@ -660,6 +660,8 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     await fails(save('hcr1', '4040', 'cashier_event', { id: 'z8' }, { code: h1, band: 'smile' }), /managers are not rated/);
     // التشغيل مبيقيّمش هيد الكاشير في تقييم المديرين (مديره هو اللي بيقيّمه)
     await fails(rpc("select najm_market_save($1,$2,'mgr_rate',$3::jsonb,$4::jsonb) r", ['ops', '0000', JSON.stringify({ day: D, username: 'hcr1' }), JSON.stringify([2, 2, 2, 2, 2])]).then(x => { if (x.r?.error) throw new Error(x.r.error); return x; }), /rated by his managers/);
+    // موظف الكاميرات موظف عادي: مدير الفرع بيقيّمه (ومدير الشيفت والهايجين)، ومفيش كاميرا بتقيّم كاميرا
+    await save('br', '1111', 'rate', { day: D, code: k1 }, [2, 2, 2, 2]);
     // الكاميرات: مفيش كاميرا بتقيّم كاميرا
     await fails(save('cmr2', '4043', 'pray', { day: D, code: k1 }, { v: 1 }), /managers are not rated/);
     // مدير التشغيل بيقيّم الكاميرات (تقييم المديرين) عادي
