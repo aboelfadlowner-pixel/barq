@@ -48,7 +48,7 @@ function mgrFutCard(u,cls=''){
     <div class="fc-ovr"><b>${f.ovr??'—'}</b><span>${esc((ROLES[u.role]||'').replace('مدير ','').replace('مسؤول ',''))}</span></div>
     <div class="fc-bdg">${B.map(x=>`<i title="${esc(x.t)}">${x.i}<sub>${x.n}</sub></i>`).join('')}</div>
     <div class="fc-halo"></div><div class="fc-ph${me?.photo?' has':''}">${ph}</div>
-    <div class="fc-low"><div class="fc-name">${esc(nm)}</div>
+    <div class="fc-low">${f.titles?.length?`<div class="fc-title">${esc(f.titles[0])}</div>`:''}<div class="fc-name">${esc(nm)}</div>
       <div class="fc-icons"><span>🏪 ${esc((userBranches(u)[0]||'').replace('الرئيسي','').trim())}</span><i></i><img src="${LOGO_HEAD}" alt=""><i></i><span>${esc(me?.code||u.username)}</span></div>
       <div class="fc-stats">${MC_LBL.map(([k,l])=>`<div><b>${f[k]??'—'}</b><span>${l}</span></div>`).join('')}</div>
     </div><div class="fc-gem"></div></div><div class="fc-wing l"></div><div class="fc-wing r"></div></div>`;
