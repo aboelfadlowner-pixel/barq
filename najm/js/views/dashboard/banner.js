@@ -1,4 +1,4 @@
-// نجم أبو الفضل — بانر لوحة الفروع: مشاهد بتتبدّل لوحدها زي شاشة الفرع (رجال النهارده · المتصدرين · دوري الأقسام · شارة الكابتن · حضور النهارده)
+// نجم أبو الفضل — بانر لوحة الفروع: مشاهد بتتبدّل لوحدها زي شاشة الفرع (رجال النهارده · المتصدرين · دوري الأقسام · شارة الكابتن)
 // الأرقام نسب مئوية بس (الكميات مخفية). بيتحدّث مع الصفحة، ومكانه (المشهد الحالي) بيفضل لما الصفحة تتعاد رسمها.
 const BAN={i:0,paused:false,t:null,DUR:8000};
 function banScenes(bs){
@@ -17,9 +17,6 @@ function banScenes(bs){
   // 4) شارة الكابتن
   const caps=captainsIn(m,DATE,e=>bs.includes(e.branch)).filter(c=>c.pct!=null).sort((x,y)=>y.pct-x.pct);
   if(caps.length)out.push({a:'#6a3fb5',b:'#3f2380',h:'🎗️ شارة الكابتن <small>المنتجات اللي مركزين عليها</small>',body:`<div class="row">${caps.slice(0,6).map(c=>{const e=emp(c.code);return `<div class="glass grow person"><div class="ban-ring" style="--p:${Math.min(100,c.pct)}"><b>${c.pct>=100?'✔':fmt(c.pct)+'%'}</b></div><div style="min-width:0"><b>${esc(c.name)}</b><div class="ban-sub">${esc(e?.name||'')}</div></div></div>`;}).join('')}</div>`});
-  // 5) حضور النهارده
-  const att=bs.map(b=>{const L=activeEmps().filter(e=>e.branch===b&&tgtBranchOf(e.branch,e.dept)!==undefined);const pres=L.filter(e=>{const st=peekDay(DATE).att[e.code];return st&&st!=='abs'&&!isOffSt(st);}).length;return {b,pres,n:L.length};});
-  out.push({a:'#0f6a7a',b:'#0a4452',h:'🕒 حضور النهارده <small>لحد آخر تحديث للشيت</small>',body:`<div class="row">${att.map(x=>`<div class="glass grow"><div class="ban-sub">${esc(x.b)}</div><div class="ban-big">${fmt(x.pres)} <small>من ${fmt(x.n)}</small></div><div class="ban-bar"><i style="width:${x.n?Math.round(x.pres/x.n*100):0}%"></i></div></div>`).join('')}</div>`});
   return out;
 }
 function dashBannerHTML(bs){
