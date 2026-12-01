@@ -34,3 +34,16 @@ function mgrScore(u,month,upto){
 const mgrEmp=u=>{const c=u?.emp_code||(S.mgrs||S.users||[]).find(x=>x.username===u?.username)?.emp_code;return c?emp(c):null;};
 function mgrRanks(){const m=monthOf(DATE);return managers().map(u=>({u,...mgrMonth(u,m,DATE),...mgrScore(u,m,DATE),bal:balanceOf(u.username)})).sort((a,b)=>b.score-a.score||b.opsPct-a.opsPct);}
 const mgrOfMonth=m=>(S.ledger||[]).find(l=>l.id===`bonus|${m}|${l.username}`);
+
+// ---------- كارت المدير (زي كارت اللاعب): تقييم التشغيل · مستوى الفريق · أصوات الموظفين · رجال اليوم · الانضباط ----------
+const MC_LBL=[['ops','تقييم'],['team','فريق'],['votes','أصوات'],['wins','رجال يوم'],['disc','انضباط']];
+function mgrCardStats(u){
+  const m=monthOf(DATE);const sc=mgrScore(u,m,DATE),mm=mgrMonth(u,m,DATE);const c=v=>v==null?null:Math.max(30,Math.min(99,Math.round(v)));
+  const rated=monthDays(m,DATE).some(d=>mgrRated(d,u.username));
+  const pen=(S.ledger||[]).filter(l=>l.username===u.username&&l.month===m&&(+l.points||0)<0&&!/كارت|أحمر|سوق/.test(l.reason||'')).length;
+  const hasTeam=activeEmps().some(e=>inScopeOf(u,e)&&msOf(e).monthScore!=null);
+  const st={ops:rated?c(35+sc.opsPct*.64):null,team:hasTeam?c(35+sc.teamPct*.64):null,votes:(sc.votes||sc.votePct)?c(35+sc.votePct*.64):null,wins:mm.wins?c(45+6*mm.wins):null,disc:c(99-8*pen)};
+  const W={ops:.3,team:.3,votes:.15,wins:.1,disc:.15};let w=0,sum=0,have=0;for(const[k,v]of Object.entries(st))if(v!=null){w+=W[k];sum+=v*W[k];have++;}
+  const ovr=have>=2?c(sum/w):null;
+  return {...st,ovr,tier:ovr==null?'bronze':ovr>=85?'gold':ovr>=70?'silver':'bronze',votesN:sc.votes,wins:mm.wins,winsN:mm.wins};
+}

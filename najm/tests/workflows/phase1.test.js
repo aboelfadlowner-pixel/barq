@@ -412,6 +412,15 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     eq(await p.evaluate(codes => codes.map(c => inScope(emp(c))), f), [true, true, false]);
     await p.evaluate(() => { S.settings.ratingGroups = []; });
   });
+  test('صفحتي للمديرين: كارت المدير + «كارتك وصل فين» لكل اللي بيقيّم (شيفت · فرع · فريش · كاميرات · هيد كاشير · هايجين)', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => ['shift', 'branch', 'fresh', 'cameras', 'headcashier', 'hygiene'].map(role => {
+      const u = (S.users || []).find(x => x.role === role) || { username: 't_' + role, name: 'مدير', role, branch: 'البيطاش الرئيسي', shift: 'Morning' };
+      const h = mgrProfileHTML(u, true); return h.includes('class="fc ') && h.includes('كارتك وصل فين') && h.includes('fc-stats');
+    }));
+    eq(r, [true, true, true, true, true, true]);
+    eq(await p.evaluate(() => mgrProfileHTML(S.users.find(x => x.role === 'ops'), true).includes('كارتك وصل فين')), false);   // مدير التشغيل مالوش كارت
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();
