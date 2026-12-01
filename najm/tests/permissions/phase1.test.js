@@ -429,7 +429,7 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
 
   test('من غير جدول راحات (من التاريخ المحدد): أول 4 أيام فاضية راحة والزيادة غياب بتظهر للـ HR', async () => {
     const keepSettings = (await db.query('select data from najm_settings where id=1')).rows[0].data;
-    await db.query(`update najm_settings set data = data || '{"monthlyOffFrom":"2026-07-01","monthFinalDay":9999}'::jsonb where id=1`);
+    await db.query(`update najm_settings set data = data || '{"monthlyOffFrom":"2026-07-01","monthFinalDay":9999,"reviewFrom":"2026-07-01"}'::jsonb where id=1`);
     const z = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept<>'قسم البقاله' and code not in (select code from najm_leave_plan) order by code limit 1 offset 3", [B])).rows[0].code;
     const px = `2026-07|${z}:-,-,-,-,-,-,0,0`;
     await db.query('select najm_att_sync_compact($1,$2,$3)', [px, require('crypto').createHash('md5').update(px).digest('hex'), 'f']);
@@ -441,6 +441,22 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     await db.query('update najm_settings set data=$1::jsonb where id=1', [JSON.stringify(keepSettings)]);
     await db.query("delete from najm_ratings where code=$1 and day between '2026-07-01' and '2026-07-08'", [z]);
     await db.query("delete from najm_alerts where kind in ('sheet_stale', 'sheet_changed')");   // تنبيهات الاختبار ده مش للي بعده
+  });
+
+  test('أيام المراجعة: من تاريخ البداية بس (نوفمبر كان تجربة) — اللي قبله مبيظهرش لا للـ HR ولا للتشغيل', async () => {
+    const keepSettings = (await db.query('select data from najm_settings where id=1')).rows[0].data;
+    await db.query(`update najm_settings set data = data || '{"monthlyOffFrom":"2026-07-01","monthFinalDay":9999,"reviewFrom":"2026-07-07"}'::jsonb where id=1`);
+    const z = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept<>'قسم البقاله' and code not in (select code from najm_leave_plan) order by code limit 1 offset 6", [B])).rows[0].code;
+    const px = `2026-07|${z}:-,-,-,-,-,-,-,-,0,0`;
+    await db.query('select najm_att_sync_compact($1,$2,$3)', [px, require('crypto').createHash('md5').update(px).digest('hex'), 'f']);
+    await save('ops', '0000', 'user', { username: 'hr4' }, { name: 'HR رابعة', role: 'hr', pin: '3434' });
+    const pend = async u => (await asAnon(db, 'select najm_files($1,$2) r', u))[0].r.day_review.pending.filter(p => p.code === z).map(p => p.day.slice(8, 10));
+    eq(await pend(['hr4', '3434']), ['07', '08']);   // 5 و6 غياب بس قبل تاريخ بداية المراجعة (7) فمش بتظهر، و7 و8 بتظهر
+    eq(await pend(['ops', '0000']), ['07', '08']);
+    await db.query('update najm_settings set data=$1::jsonb where id=1', [JSON.stringify(keepSettings)]);
+    await db.query("delete from najm_ratings where code=$1 and day between '2026-07-01' and '2026-07-10'", [z]);
+    await db.query("delete from najm_alerts where kind in ('sheet_stale', 'sheet_changed')");
+    await save('ops', '0000', 'user', { username: 'hr4' }, null);
   });
 
   // ---------------- تقييم المديرين كل 4 أيام
