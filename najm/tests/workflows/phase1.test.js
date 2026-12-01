@@ -82,7 +82,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     await p.waitForTimeout(150);
     eq(await p.evaluate(code => [peekDay('2026-11-04').att[code], dayRev().pending.length, dayRev().done[0].by], e.code), ['off', 0, 'hr1']);
     await as(OPS); await p.evaluate(() => go('review'));
-    const o = await main(); ok(o.includes('القرارات اللي اتاخدت') && o.includes('بدّل راحته') && o.includes('راحة'), 'ops does not see the decision');
+    const o = await main(); ok(!o.includes('القرارات اللي اتاخدت'), 'november decisions (trial month) are hidden from the log');
     await p.evaluate(code => reviewUndo(code, '2026-11-04'), e.code); await p.waitForTimeout(150);
     eq(await p.evaluate(code => [peekDay('2026-11-04').att[code], dayRev().pending.length], e.code), ['abs', 1]);
   });
