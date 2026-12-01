@@ -662,12 +662,21 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     await fails(rpc("select najm_market_save($1,$2,'mgr_rate',$3::jsonb,$4::jsonb) r", ['ops', '0000', JSON.stringify({ day: D, username: 'hcr1' }), JSON.stringify([2, 2, 2, 2, 2])]).then(x => { if (x.r?.error) throw new Error(x.r.error); return x; }), /rated by his managers/);
     // موظف الكاميرات موظف عادي: مدير الفرع بيقيّمه (ومدير الشيفت والهايجين)، ومفيش كاميرا بتقيّم كاميرا
     await save('br', '1111', 'rate', { day: D, code: k1 }, [2, 2, 2, 2]);
+    // موظف كاميرات في شيفت الليل (مش فريش): مدير الشيفت والهايجين بيقيّموه كمان
+    const m1 = (await db.query("select code from najm_employees where branch=$1 and active and shift='Night' and dept not in ('قسم البقاله','قسم الكاشير') and code not in (select emp_code from najm_users where coalesce(emp_code,'')<>'') order by code limit 1 offset 4", [B])).rows[0].code;
+    await db.query("update najm_users set emp_code=$2 where username=$1", ['cmr1', m1]);
+    await save('shn', '3333', 'rate', { day: D, code: m1 }, [2, 2, 2, 2]);
+    await save('ops', '0000', 'user', { username: 'hyz' }, { name: 'هايجين z', role: 'hygiene', branch: B, pin: '6171' });
+    await save('hyz', '6171', 'rate', { day: D, code: m1 }, [2, 1, 2, 1, 2]);
+    await save('br', '1111', 'rate', { day: D, code: m1 }, [2, 2, 2, 2]);
+    await fails(save('cmr2', '4043', 'pray', { day: D, code: m1 }, { v: 1 }), /managers are not rated/);
+    await db.query("update najm_users set emp_code=$2 where username=$1", ['cmr1', k1]);
     // الكاميرات: مفيش كاميرا بتقيّم كاميرا
     await fails(save('cmr2', '4043', 'pray', { day: D, code: k1 }, { v: 1 }), /managers are not rated/);
     // مدير التشغيل بيقيّم الكاميرات (تقييم المديرين) عادي
     const ok1 = (await rpc("select najm_market_save($1,$2,'mgr_rate',$3::jsonb,$4::jsonb) r", ['ops', '0000', JSON.stringify({ day: D, username: 'cmr1' }), JSON.stringify([2, 2, 2, 2, 2])])).r;
     eq(ok1 == null || ok1.error == null, true);
-    for (const u of ['hcr1', 'hcr2', 'cmr1', 'cmr2']) await save('ops', '0000', 'user', { username: u }, null);
+    for (const u of ['hcr1', 'hcr2', 'cmr1', 'cmr2', 'hyz']) await save('ops', '0000', 'user', { username: u }, null);
   });
 
   test('محل الايس كريم جزء من البيطاش، ورفع المبيعات لمدير التشغيل بس', async () => {
