@@ -5,7 +5,7 @@ const freshDepts=u=>(u?.depts&&u.depts.length)?u.depts:(S.settings.freshDepts||[
 // اللي ليه حساب مبيتقيّمش من حد (المدير بيقيّم موظفين، ومدير التشغيل بيقيّم المديرين والكاميرات) — ومفيش حد بيقيّم اللي بنفس صلاحيته
 // الاستثناء: الهايجين بيقيّم اللبس لكل الموظفين حتى اللي ليهم حسابات مديرين (إلا مسؤول هايجين زيه)
 // الاستثناء: هيد الكاشير بيقيّمه مديره (فرع / شيفت / هايجين / كاميرات) كموظف، وهيد الكاشير مبيقيّمش هيد كاشير زيه
-const isMgrEmp=code=>(S.mgrs||S.users||[]).some(u=>u.active!==false&&u.emp_code&&String(u.emp_code)===String(code)&&!((u.role==='headcashier'||u.role==='cameras')&&USER?.role!==u.role)&&!(USER?.role==='hygiene'&&u.role!=='hygiene'));
+const isMgrEmp=code=>(S.mgrs||S.users||[]).some(u=>u.active!==false&&u.emp_code&&String(u.emp_code)===String(code)&&!((u.role==='headcashier'||u.role==='cameras')&&USER?.role!==u.role)&&!(USER?.role==='hygiene'&&String(u.username)!==String(USER?.username)));
 // مدير الشيفت ملوش دعوة بقسم البقاله (الفريش فود): بيقيّمه مدير الفرع ومدير الفريش بس
 const ratableBy=(u,e)=>!isMgrEmp(e.code)&&!(u?.role==='shift'&&isFresh(e));
 const ratable=e=>ratableBy(USER,e);
