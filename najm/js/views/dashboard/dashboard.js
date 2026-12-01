@@ -50,7 +50,7 @@ function vDash(){
     </div>`;
   }).join('');
   return `<div class="sec-title"><h2>لوحة الفروع والمصنع — ${esc(DATE)}</h2></div>
-    ${ribbonHTML(bs)}${honorBoard(bs)}
+    ${dashBannerHTML(bs)||`${ribbonHTML(bs)}${honorBoard(bs)}`}
     <div class="grid g-3" style="margin-bottom:16px">${top}</div>
     ${filterBar()}
     <div class="small muted" style="margin-bottom:8px">${fmt(list.length)} موظف</div>
