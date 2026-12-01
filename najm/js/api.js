@@ -23,7 +23,7 @@ function defaultState(){
       goal:85, targetGoal:100, weeklyOff:1, checkpoints:[10,20],
       prizes:{gold:5000,silver:2000,bronze:1000,top10:500,daily:100,manager:1000},
       marketDays:5,
-      mgrWeights:{ops:50,team:25,votes:25},
+      mgrWeights:{ops:50,own:50},
       mgrPoints:{rating:1,winner:20,gold:100,silver:60,bronze:40,top10:20,red:-10,bonus:50}
     },
     users:[{username:'ops',name:'مدير التشغيل',role:'ops',branch:'',shift:'',depts:[],pin:'0000',active:true}],

@@ -294,7 +294,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     const r = await p.evaluate(() => { const u = managers()[0].username; const saveC = S.mgrCrit, saveD = S.mgrDaily; S.mgrDaily = {}; S.mgrCrit = { '2031-03-01': { [u]: [2, 2, 2, 2, 2] }, '2031-03-09': { [u]: [1, 1, 1, 1, 1] } };
       const out = [mgrDayPts('2031-03-05', u), mgrDayPts('2031-03-09', u), mgrDayPts('2031-03-20', u), mgrCritAt('2031-03-20', u).from, mgrRated('2031-02-20', u), cycleStart('2031-03-07'), cycleStart('2031-03-09')];
       S.mgrCrit = saveC; S.mgrDaily = saveD; return out; });
-    eq(r, [10, 5, 5, '2031-03-09', false, '2031-03-05', '2031-03-09']);
+    eq(r, [8, 4, 4, '2031-03-09', false, '2031-03-05', '2031-03-09']);   // فني بس: 4 بنود × 2
   });
   test('الكارت: المثالية مفيهاش رقم افتراضي، والتقييم الإجمالي بعد 3 مؤشرات على الأقل', async () => {
     await as(OPS);
@@ -431,6 +431,13 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     ok(h.includes('تقييم فريق الكاميرات'), 'cameras box for ops');
     eq(await p.evaluate(() => [managers().some(u => u.role === 'cameras'), mgrRanks().some(x => x.u.role === 'cameras')]), [false, false]);
     eq(await p.evaluate(() => { const u = S.users.find(x => x.role === 'cameras'); const e = emp(u.emp_code); USER = { username: 'brx', role: 'branch', branch: e.branch, shift: '', depts: [] }; return !!e && ratableBy(USER, e); }), true);   // مدير الفرع بيقيّم موظف الكاميرات عادي
+  });
+  test('المدير المثالي: 50% تقييم التشغيل (فني) + 50% أداؤه كموظف — الفريق والتصويت مؤشرات للألقاب بس', async () => {
+    const r = await p.evaluate(() => { const m = monthOf(DATE); const u = managers().find(x => mgrEmp(x)) || managers()[0]; const s = mgrScore(u, m, DATE); const W = MGR_W();
+      const exp = s.ownPct == null ? Math.round(s.opsPct) : Math.round((s.opsPct * W.ops + s.ownPct * W.own) / (W.ops + W.own));
+      const t = JSON.stringify(Object.keys(mgrCardStats(u)).filter(k => ['ops', 'own', 'team', 'votes', 'wins', 'titles'].includes(k)));
+      const all = managers().flatMap(x => mgrTitles(x)); return [W, s.score === exp, t, all.every(x => ['جوارديولا التشغيل', 'تيكي تاكا التشغيل', 'القائد', 'المطوّر', 'الملتزم'].includes(x)), MGR_CRITERIA.length]; });
+    eq(r, [{ ops: 50, own: 50 }, true, '["ops","own","team","titles","votes","wins"]', true, 4]);
   });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');

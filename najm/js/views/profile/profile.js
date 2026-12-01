@@ -69,9 +69,10 @@ function mgrProfileHTML(u,self){
     const sc=mgrScore(u,m,DATE),mm=mgrMonth(u,m,DATE);
     league=`<div class="card"><h3>🏟️ ${monthName(m)} — دوري المديرين</h3>
       <div class="kv"><span>التقييم المجمّع</span><b>${fmt(sc.score)}/100</b></div>
-      <div class="kv"><span>تقييم التشغيل ليك</span><b>${fmt(sc.opsPct)}%</b></div>
-      <div class="kv"><span>مستوى فريقك</span><b>${fmt(sc.teamPct)}%</b></div>
-      <div class="kv"><span>🗳️ أصوات الموظفين</span><b>${fmt(sc.votes)}</b></div>
+      <div class="kv"><span>تقييم التشغيل (فني)</span><b>${fmt(sc.opsPct)}%</b></div>
+      <div class="kv"><span>أداؤك كموظف (بصمة · هايجين · كاميرات)</span><b>${sc.ownPct==null?'—':fmt(sc.ownPct)+'%'}</b></div>
+      <div class="kv"><span>📊 مستوى فريقك <span class="small muted">(مؤشر — مش في التقييم)</span></span><b>${fmt(sc.teamPct)}%</b></div>
+      <div class="kv"><span>🗳️ أصوات الموظفين <span class="small muted">(للألقاب)</span></span><b>${fmt(sc.votes)}</b></div>
       <div class="kv"><span>🏆 رجال يوم من فريقك</span><b>${fmt(mm.wins)}</b></div>
       <div class="kv"><span>💰 رصيدك</span><b>${fmt(balanceOf(u.username))} نقطة</b></div></div>`;
     hist=`<div class="card"><h3>📜 الحركات (المكافآت وخصومات التأخير)</h3>${mgrHistoryHTML(u.username)}</div>`;
@@ -234,11 +235,12 @@ async function careerMonth(code,m){const box=$('#cd');if(!box)return;box.innerHT
 function mgrCardProgressHTML(u){
   const f=mgrCardStats(u),R=mgrRanks(),i=R.findIndex(x=>x.u.username===u.username);
   const next=f.ovr==null?null:f.ovr>=85?null:f.ovr>=70?85-f.ovr:70-f.ovr,nextName=f.ovr!=null&&f.ovr<70?'فضي':'ذهبي';
-  const what={ops:'تقييم مدير التشغيل ليك',team:'مستوى أداء فريقك',votes:'أصوات الموظفين لك',wins:'رجال اليوم من فريقك',disc:'الالتزام (من غير خصومات)'};
+  const what={ops:'تقييم مدير التشغيل (فني)',own:'أداؤك كموظف: بصمة وهايجين وكاميرات',team:'مستوى فريقك (مؤشر للألقاب)',votes:'أصوات الموظفين (للألقاب)',wins:'رجال اليوم من فريقك'};
   return `<div class="card" style="margin-bottom:12px"><h3>🃏 كارتك وصل فين — ${monthName(monthOf(DATE))}</h3>
     <div class="kv"><span>التقييم الإجمالي</span><b>${f.ovr==null?'<span class="muted">لسه (محتاج رقمين على الأقل)</span>':f.ovr}</b></div>
     ${i>=0&&f.ovr!=null?`<div class="kv"><span>ترتيبك في دوري المديرين</span><b>#${fmt(i+1)} من ${fmt(R.length)}</b></div>`:''}
     ${next!=null?`<div class="kv"><span>باقي للكارت ال${nextName}</span><b>${fmt(next)} نقطة</b></div>`:f.ovr!=null?'<div class="kv"><span>الكارت</span><b>🥇 ذهبي</b></div>':''}
     ${MC_LBL.map(([k,l])=>`<div class="kv"><span>${what[k]}</span><span style="min-width:55%;display:flex;align-items:center;gap:6px"><span style="flex:1;height:8px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${f[k]??0}%;background:var(--green)"></i></span><b>${f[k]??'—'}</b></span></div>`).join('')}
-    <div class="small muted" style="margin-top:6px">الأرقام من 30 لـ 99. اللي مفيهوش رقم (—) لسه مفيش بيانات عنه الشهر ده.</div></div>`;
+    <div class="kv"><span>🏷️ ألقابك</span><b>${f.titles?.length?f.titles.map(t=>`<span class="badge b-gold">${esc(t)}</span>`).join(' '):'<span class="muted">لسه — بتتحدد من المؤشرات</span>'}</b></div>
+    <div class="small muted" style="margin-top:6px">التقييم الإجمالي = تقييم التشغيل + أداؤك كموظف. الفريق والتصويت والرجال بيدّوك ألقاب وأوسمة ونقاط سوق من غير ما يأثروا على التقييم. الأرقام من 30 لـ 99. اللي مفيهوش رقم (—) لسه مفيش بيانات عنه الشهر ده.</div></div>`;
 }
