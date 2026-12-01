@@ -114,7 +114,7 @@ language sql stable security definer set search_path = public as $$
   from najm_ratings r
   left join najm_employees e on e.code = r.code
   cross join st
-  cross join lateral (select public.najm_score(r, e.dept, st.data) sc) x
+  cross join lateral (select public.najm_score(r, public.najm_fresh_dept(e.dept, e.branch, st.data), st.data) sc) x
   where r.day between p_from and p_to;
 $$;
 
@@ -133,7 +133,7 @@ begin
   select data into st from najm_settings where id = 1;
   return query
     select r.day, r.code, r.att, r.att_time, r.br, r.sh, r.fr, r.ops, r.hy, r.bonus, r.bonus_note,
-           public.najm_score(r, e.dept, st)
+           public.najm_score(r, public.najm_fresh_dept(e.dept, e.branch, st), st)
     from najm_ratings r left join najm_employees e on e.code = r.code
     where r.day between p_from and p_to and public.najm_in_scope(u, r.code);
 end $$;
@@ -315,7 +315,7 @@ begin
                    count(*) filter (where rt.att in ('on', 'late', 'vlate', 'xlate')) worked,
                    count(*) filter (where rt.att = 'off') off, count(*) filter (where rt.att = 'leave') leave, count(*) filter (where rt.att = 'abs') abs,
                    count(*) filter (where rt.att in ('late', 'vlate', 'xlate')) late
-            from (select r2.day, r2.att, (public.najm_score(r2, e.dept, cfg)->>'total')::numeric tot from najm_ratings r2 where r2.code = p_code) rt
+            from (select r2.day, r2.att, (public.najm_score(r2, public.najm_fresh_dept(e.dept, e.branch, cfg), cfg)->>'total')::numeric tot from najm_ratings r2 where r2.code = p_code) rt
             group by 1) x
       cross join lateral (select coalesce(nullif(coalesce((select v->'rules'->>'kpiPts' from jsonb_array_elements(coalesce(cfg->'ruleVersions', '[]'::jsonb)) v where v->>'from' <= x.m order by v->>'from' desc limit 1), cfg->>'kpiPts'), '')::numeric, 500)
                                  / coalesce(nullif(coalesce((select v->'rules'->>'kpiDays' from jsonb_array_elements(coalesce(cfg->'ruleVersions', '[]'::jsonb)) v where v->>'from' <= x.m order by v->>'from' desc limit 1), cfg->>'kpiDays'), '')::numeric, 26) dm) r
@@ -375,7 +375,7 @@ begin
       'yellow', (select count(*)::int from najm_cards k where k.code = p_code and k.day = r.day and k.status = 'approved' and k.color = 'yellow'),
       'red', (select count(*)::int from najm_cards k where k.code = p_code and k.day = r.day and k.status = 'approved' and k.color = 'red'),
       'win', exists (select 1 from najm_winners z where z.day = r.day and p_code = any(z.codes))) order by r.day)
-    from najm_ratings r, lateral (select public.najm_score(r, e.dept, cfg) as s) x
+    from najm_ratings r, lateral (select public.najm_score(r, public.najm_fresh_dept(e.dept, e.branch, cfg), cfg) as s) x
     where r.code = p_code and to_char(r.day, 'YYYY-MM') = p_month), '[]'::jsonb);
 end $$;
 revoke all on function public.najm_history_days_data(text, text) from public, anon, authenticated;
