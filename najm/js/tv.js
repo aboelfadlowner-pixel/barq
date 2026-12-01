@@ -113,7 +113,6 @@ function sceneCaptain(){
   return `<div class="tv-h">🎗️ شارة الكابتن <small>— المنتجات اللي مركزين عليها الشهر ده</small></div>
   <div class="tv-caps">${L.map(c=>{const p=Math.min(100,c.pct||0);return `<div class="tv-capcard"><div class="t">${esc(c.name)}</div>
     <div class="ring" style="background:conic-gradient(#ffd54a ${p*3.6}deg,rgba(255,255,255,.18) 0)"><div style="width:118px;height:118px;border-radius:50%;background:#4a35b8;display:flex;align-items:center;justify-content:center">${fmt(c.pct)}%</div></div>
-    <div style="text-align:center;font-size:22px;font-weight:800;opacity:.9">${fmt(c.sold,1)} من ${fmt(c.target,1)} ${unitOfEmp(c.people.find(Boolean),monthOf(DATE))}</div>
     <div class="ppl" style="margin-top:10px">${c.people.filter(Boolean).map(e=>tvPh(e,62)).join('')}</div>
     <div class="names">${c.people.filter(Boolean).map(e=>esc(e.name.split(' ').slice(0,2).join(' '))).join(' · ')}</div>
     <div class="pts">⭐ ${fmt(c.points)} نقطة لكل كابتن</div></div>`;}).join('')}</div>`;

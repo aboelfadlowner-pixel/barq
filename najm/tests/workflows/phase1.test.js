@@ -329,17 +329,18 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     const t = await p.evaluate(() => { go('rate'); return document.querySelector('#main').innerText; });
     ok(!t.includes('½ مثالي') && !t.includes('سلوك مثالي ½') && t.includes('أخضر'), 'bonus button still shown: ' + t.slice(0, 200));
   });
-  test('وحدة التارجت: كيلو افتراضي، ولو اتحدد «وحدة» الترتيب والكباتن بيعرضوا وحدة', async () => {
+  test('تارجت بالكيلو والوحدات: نسبة القسم = متوسط النسبتين، والكميات مخفية عن الترتيب', async () => {
     await as(OPS);
-    const r = await p.evaluate(() => { const m = monthOf(DATE); let out = null;
-      for (const b of branches()) { const U = rankData(m, b); if (!U.length) continue; const x = U.find(u => u.kg); if (!x) continue;
-        const key = deptKey(b, x.d); const cfg = S.targets[m][key]; const keep = cfg.unit;
-        const before = rankData(m, b).find(u => u.d === x.d).u;
-        cfg.unit = 'unit'; TG.branch = b; go('target'); const after = rankData(m, b).find(u => u.d === x.d).u; const txt = document.querySelector('#main').innerText;
-        const capU = unitOfEmp(unitMembers(m, b, x.d)[0], m);
-        if (keep === undefined) delete cfg.unit; else cfg.unit = keep; out = { before, after, txt: txt.includes('وحدة'), capU }; break; }
-      return out; });
-    if (r) { eq([r.before, r.after, r.capU], ['كيلو', 'وحدة', 'وحدة']); ok(r.txt, 'unit text missing'); }
+    const r = await p.evaluate(() => { const m = monthOf(DATE); const b = branches()[0]; const d = 'قسم اختبار الوحدات'; const key = deptKey(b, d);
+      const keepT = S.targets[m]?.[key]; const keepS = S.sales; const agg = salesAgg(m, b, DATE);
+      S.targets[m] = S.targets[m] || {}; S.targets[m][key] = { type: 'sales', items: [{ key: 'ka', name: 'ك' }, { key: 'ub', name: 'و', u: 'unit' }], total: 100, totalUnits: 50 };
+      const sold = { ka: 50, ub: 50 }; const orig = salesAgg; window.salesAgg = () => ({ ka: { qty: sold.ka }, ub: { qty: sold.ub } });
+      const p1 = deptProgress(m, b, d, DATE); window.salesAgg = orig;
+      if (keepT) S.targets[m][key] = keepT; else delete S.targets[m][key];
+      return { pk: p1.kg.pct, pu: p1.unit.pct, pct: p1.pct }; });
+    eq([r.pk, r.pu, r.pct], [50, 100, 75]);
+    const t = await p.evaluate(() => { TG.branch = branches()[0]; go('target'); return document.querySelector('#main').innerText; });
+    ok(!/من\s[\d٠-٩,٫.]+\sكجم|\sكجم/.test(t), 'quantities shown in ranking');
   });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');

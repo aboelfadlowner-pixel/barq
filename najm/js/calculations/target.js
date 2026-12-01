@@ -15,9 +15,9 @@ function lastMonthQty(month,branch,sku){const pm=prevMonth(month);const b=S.base
 // نسبة النقط اللي الموظف بياخدها من نقط التارجت/الكابتن حسب الإنجاز
 const tgtRatio=p=>p==null?null:(pts(p)||0)/100;
 const tgtCfg=(month,branch,dept)=>S.targets[month]?.[deptKey(branch,dept)]||null;
-// وحدة قياس تارجت القسم: كيلو (الافتراضي) أو وحدة/قطعة — بيحددها مدير التشغيل في تعديل التارجت، والكابتن بياخد وحدة قسمه
-const tgtUnitName=(month,branch,dept)=>tgtCfg(month,branch,dept)?.unit==='unit'?'وحدة':'كيلو';
-const unitOfEmp=(e,month)=>{const g=groupOfEmp(e,month);return g?tgtUnitName(month,g.branch,g.name):tgtUnitName(month,e?.branch,e?.dept);};
+// وحدة الصنف: كيلو (الافتراضي) أو وحدة — بتتحدد لكل صنف في تعديل التارجت (it.u). الكمية والوحدات مخفية عن الشاشات، والمؤشر نسبة مئوية واحدة
+const itemUnit=it=>it?.u==='unit'?'unit':'kg';
+const unitLabel=u=>u==='unit'?'وحدة':'كيلو';
 // مجموعات تارجت مخصصة (من تصميم مدير التشغيل): تارجت باسم من عنده لموظف أو أكتر — بتتخزن جوه تارجت القسم (cfg.members = أكواد الأعضاء)
 const groupCfgs=month=>Object.entries(S.targets[month]||{}).filter(([,c])=>Array.isArray(c?.members)).map(([k,c])=>({key:k,branch:k.split('|')[0],name:k.slice(k.indexOf('|')+1),members:c.members.map(String),cfg:c}));
 const groupOfEmp=(e,month)=>groupCfgs(month).find(g=>g.members.includes(String(e?.code)))||null;
@@ -30,10 +30,12 @@ function deptProgress(month,branch,dept,upto,empCode){
   const cap=S.settings.capPct;
   if(cfg.type==='sales'){
     const agg=salesAgg(month,branch,upto);
-    if(+cfg.total>0){   // تارجت كلي واحد للقسم: مجموع المتباع من كل أصناف القسم ÷ التارجت الكلي
+    if(+cfg.total>0||+cfg.totalUnits>0){   // تارجت كلي للقسم: كيلو (الأصناف اللي بالكيلو ÷ تارجت الكيلو) ووحدات (الأصناف اللي بالوحدة ÷ تارجت الوحدات)، والقسم نسبته متوسط النسبتين
       const its=(cfg.items||[]).map(it=>({...it,sold:agg[it.key]?.qty||0,last:lastMonthQty(month,branch,it.key)}));
-      const sold=its.reduce((a,i)=>a+i.sold,0),last=its.reduce((a,i)=>a+i.last,0),pct=Math.min(cap,sold/+cfg.total*100);
-      return {type:'sales',items:its,total:+cfg.total,sold,last,pct,points:pts(pct),pace:upto?(monthDays(month,upto).length/daysInMonth(month)*100):null};
+      const part=(u,T)=>{const g=its.filter(i=>itemUnit(i)===u);const sold=g.reduce((a,i)=>a+i.sold,0),last=g.reduce((a,i)=>a+i.last,0);return {T:+T||0,sold,last,n:g.length,pct:+T>0&&g.length?Math.min(cap,sold/+T*100):null};};
+      const kg=part('kg',cfg.total),un=part('unit',cfg.totalUnits);
+      const ps=[kg.pct,un.pct].filter(x=>x!=null),pct=ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:null;
+      return {type:'sales',items:its,total:kg.T+un.T,sold:kg.sold+un.sold,last:kg.last+un.last,kg,unit:un,pct,points:pts(pct),pace:upto?(monthDays(month,upto).length/daysInMonth(month)*100):null};
     }
     const items=(cfg.items||[]).map(it=>{const sold=agg[it.key]?.qty||0;const p=it.target>0?Math.min(cap,sold/it.target*100):null;return {...it,sold,pct:p};});
     const T=items.reduce((a,i)=>a+(+i.target||0),0), Sd=items.reduce((a,i)=>a+Math.min(i.sold,(+i.target||0)*cap/100),0);
