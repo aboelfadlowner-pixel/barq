@@ -23,7 +23,7 @@ $$;
 -- الأيام اللي بعد آخر بصمة في الملف بتتشال · التعديل اليدوي (att_src = manual) مبيتكتبش فوقه
 create or replace function public.najm_att_sync_rows(p_rows jsonb, p_file text, p_keep_time boolean)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare cfg jsonb; grace int; latemax int; vlatemax int; woff int; lastd date; n int; skipped int; unk text[]; d1 date; done_today boolean; chg int; chs jsonb; avgn numeric; lastn int; partial boolean; frz int;
+declare cfg jsonb; grace int; latemax int; vlatemax int; woff int; moff int; mfrom date; lastd date; n int; skipped int; unk text[]; d1 date; done_today boolean; chg int; chs jsonb; avgn numeric; lastn int; partial boolean; frz int;
   today date := (now() at time zone 'Africa/Cairo')::date;
 begin
   select data into cfg from najm_settings where id = 1;
@@ -31,6 +31,8 @@ begin
   latemax := coalesce((cfg->>'lateMax')::int, 30);
   vlatemax := coalesce(nullif(cfg->>'vlateMax', '')::int, 60);   -- بعده: «فوق الحد» (حاضر من غير نجوم بصمة)
   woff := coalesce((cfg->'ruleVersions'->-1->'rules'->>'weeklyOff')::int, (cfg->>'weeklyOff')::int, 1);
+  mfrom := coalesce(nullif(cfg->>'monthlyOffFrom', '')::date, date '2026-12-01');   -- من أنهي يوم قاعدة «4 أيام راحة في الشهر» للي من غير جدول
+  moff := coalesce((cfg->'ruleVersions'->-1->'rules'->>'monthlyOff')::int, (cfg->>'monthlyOff')::int, 4);   -- موظف من غير جدول راحات: أول 4 أيام فاضية في الشهر راحة والزيادة غياب (من ديسمبر 2026)
   create temp table _r on commit drop as
     select x->>'code' as code, (x->>'day')::date as day, nullif(trim(x->>'shift'), '') as shift, nullif(trim(x->>'in'), '') as tin, nullif(trim(x->>'leave'), '') as leave,
            coalesce(x->>'raw', concat_ws('|', trim(x->>'shift'), trim(x->>'in'), trim(x->>'leave'))) as raw,
@@ -62,11 +64,13 @@ begin
                            when (day >= today and not done_today) or (partial and day = lastd) then null   -- النهارده لسه شغال (أو آخر يوم في الشيت ناقص): اللي مابصمش لسه مبيتحسبش غياب ولا راحة
                            else 'noshow' end s,
                       row_number() over (partition by code, day - ((extract(dow from day)::int + 1) % 7),
-                                         (leave is null and tin is null) order by day) rn
+                                         (leave is null and tin is null) order by day) rn,
+                      row_number() over (partition by code, to_char(day, 'YYYY-MM'), (leave is null and tin is null) order by day) rm
           from r)
     select code, day, case when s = 'noshow' then
              case when exists (select 1 from najm_leave_plan lp where lp.code = c.code and lp.day = c.day) then 'off'      -- راحة مخططة في شيت الإجازات
                   when exists (select 1 from najm_leave_plan lp where lp.code = c.code and to_char(lp.day, 'YYYY-MM') = to_char(c.day, 'YYYY-MM')) then 'abs'   -- ليه جدول والنهارده مش فيه ← غياب
+                  when day >= mfrom then case when rm <= moff then 'off' else 'abs' end   -- من غير جدول: أول 4 أيام فاضية راحة، والزيادة غياب يراجعه الـ HR
                   when rn <= woff then 'off' else 'abs' end
            else s end st,
            case when p_keep_time and public.najm_tmin(tin) is not null then tin end tin, raw
@@ -211,7 +215,8 @@ begin
       if nm <> coalesce(e.name, '') then ch := ch || jsonb_build_object('name', nm); end if;
       if dp <> all(bad) and dp <> coalesce(e.dept, '') then ch := ch || jsonb_build_object('dept', dp); end if;
       if jb <> all(bad) and jb <> coalesce(e.job, '') then ch := ch || jsonb_build_object('job', jb); end if;
-      if br <> all(bad) and br <> coalesce(e.branch, '') then ch := ch || jsonb_build_object('branch', br); end if;
+      -- نقل فرع بإيد التشغيل/الـ HR (مش من الشيت) بيكسب على الشيت لمدة 60 يوم، عشان الشيت مايرجّعش الموظف لفرعه القديم
+      if br <> all(bad) and br <> coalesce(e.branch, '') and not exists (select 1 from najm_emp_moves m where m.code = c and coalesce(m.by_user, '') <> 'sheet' and m.at > now() - interval '60 days') then ch := ch || jsonb_build_object('branch', br); end if;
       if ch <> '{}' then
         update najm_employees set name = coalesce(ch->>'name', name), dept = coalesce(ch->>'dept', dept), job = coalesce(ch->>'job', job),
           branch = coalesce(ch->>'branch', branch), updated_at = now() where code = c;

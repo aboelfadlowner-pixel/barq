@@ -441,6 +441,22 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     eq(await st(y), { '01': 'on', '02': 'off', '03': 'abs', '04': 'abs', '05': 'on', '06': 'on', '07': 'on' });   // من غير جدول: أول يوم فاضي في الأسبوع راحة والباقي غياب
   });
 
+  test('من غير جدول راحات (من التاريخ المحدد): أول 4 أيام فاضية راحة والزيادة غياب بتظهر للـ HR', async () => {
+    const keepSettings = (await db.query('select data from najm_settings where id=1')).rows[0].data;
+    await db.query(`update najm_settings set data = data || '{"monthlyOffFrom":"2026-07-01","monthFinalDay":9999}'::jsonb where id=1`);
+    const z = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept<>'قسم البقاله' and code not in (select code from najm_leave_plan) order by code limit 1 offset 3", [B])).rows[0].code;
+    const px = `2026-07|${z}:-,-,-,-,-,-,0,0`;
+    await db.query('select najm_att_sync_compact($1,$2,$3)', [px, require('crypto').createHash('md5').update(px).digest('hex'), 'f']);
+    const st = async () => Object.fromEntries((await db.query("select to_char(day,'DD') d, att from najm_ratings where code=$1 and day between '2026-07-01' and '2026-07-08' order by day", [z])).rows.map(r => [r.d, r.att]));
+    eq(await st(), { '01': 'off', '02': 'off', '03': 'off', '04': 'off', '05': 'abs', '06': 'abs', '07': 'on', '08': 'on' });
+    await save('ops', '0000', 'user', { username: 'hr3' }, { name: 'HR تالتة', role: 'hr', pin: '3333' });
+    const pend = (await asAnon(db, 'select najm_files($1,$2) r', ['hr3', '3333']))[0].r.day_review.pending.filter(p => p.code === z).map(p => p.day.slice(8, 10));
+    eq(pend, ['05', '06']);
+    await db.query('update najm_settings set data=$1::jsonb where id=1', [JSON.stringify(keepSettings)]);
+    await db.query("delete from najm_ratings where code=$1 and day between '2026-07-01' and '2026-07-08'", [z]);
+    await db.query("delete from najm_alerts where kind in ('sheet_stale', 'sheet_changed')");   // تنبيهات الاختبار ده مش للي بعده
+  });
+
   // ---------------- تقييم المديرين كل 4 أيام
   test('تقييم المديرين كل 4 أيام: بيكمّل لوحده، والتعديل بيمشي لقدام لحد أول يوم متقيّم، والغياب من غير نجوم مديرين', async () => {
     const c = (await db.query("select code from najm_employees where branch=$1 and active order by code limit 1 offset 17", [B])).rows[0].code;
@@ -614,6 +630,17 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     eq((await db.query("select count(*)::int n from najm_ratings where day=$1 and code = any($2) and att in ('abs','off')", [dd(3), em.slice(30)])).rows[0].n > 0, true);
   });
 
+  test('نقل فرع بإيد التشغيل بيكسب على شيت البصمة (الشيت مبيرجّعش الموظف لفرعه القديم)', async () => {
+    const c = (await db.query("select code from najm_employees where branch=$1 and active order by code limit 1 offset 70", [B])).rows[0].code;
+    const row = br => JSON.stringify([{ code: c, name: 'اختبار نقل', dept: 'قسم اختبار', job: 'x', branch: br, lastIn: new Date().toISOString().slice(0, 10) }]);
+    const branch = async () => (await db.query('select branch from najm_employees where code=$1', [c])).rows[0].branch;
+    await db.query("select set_config('najm.actor', 'ops', false)"); await db.query("update najm_employees set branch='عين شمس' where code=$1", [c]); await db.query("select set_config('najm.actor', '', false)");
+    await db.query('select najm_emp_sync($1::jsonb, $2)', [row(B), 'f']);
+    eq(await branch(), 'عين شمس');   // الشيت قال البيطاش بس النقل اليدوي كسب
+    await db.query("delete from najm_emp_moves where code=$1", [c]);
+    await db.query('select najm_emp_sync($1::jsonb, $2)', [row(B), 'f']);
+    eq(await branch(), B);   // من غير نقل يدوي: الشيت بيحدّث الفرع زي الأول
+  });
   test('مين بيقيّم مين: اللي بنفس الصلاحية مبيقيّمش بعض، هيد الكاشير بيقيّمه مديره، والتشغيل بيقيّم المديرين والكاميرات', async () => {
     const pickE = async (dept, n) => (await db.query("select code from najm_employees where branch=$1 and active and dept=$2 and code not in (select emp_code from najm_users where coalesce(emp_code,'')<>'') order by code limit 1 offset $3", [B, dept, n])).rows[0].code;
     const [h1, h2] = [await pickE('قسم الكاشير', 0), await pickE('قسم الكاشير', 1)];

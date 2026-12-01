@@ -8,10 +8,12 @@ const reviewPending=()=>canReview()?dayRev().pending.filter(p=>emp(p.code)).leng
 const revDay=d=>String(d).slice(0,10);
 const revDow=d=>['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'][new Date(revDay(d)+'T00:00:00').getDay()];
 const revDM=d=>{const s=revDay(d);return `${+s.slice(8,10)}/${+s.slice(5,7)}`;};
+// أيام الشهر الفاضية (راحة أو غياب من غير بصمة) لموظف — للي مالوش جدول راحات
+const blankDays=(code,m)=>monthDays(m,DATE).filter(d=>{const s=peekDay(d).att?.[code];return s==='off'||s==='abs';}).length;
 function revCardHTML(g,R){
   const planOf=g=>((R.plan||{})?.[g.e.code]||[]).filter(d=>revDay(d).slice(0,7)===g.days[0].slice(0,7)).map(d=>+revDay(d).slice(8,10));
   return `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;gap:10px"><div class="row" style="flex-wrap:nowrap;gap:10px">${ava(g.e,'sm')}<div><b>${esc(g.e.name)}</b><div class="small muted">كود ${esc(g.e.code)} · ${esc(g.e.job||'')} · ${esc(g.e.dept||'')} · ${esc(g.e.shift)}</div></div></div>
-      <div class="small muted">راحته المكتوبة: ${planOf(g).map(d=>`<span class="badge b-gray">${d}</span>`).join(' ')||'—'}</div></div>
+      <div class="small muted">${planOf(g).length?`راحته المكتوبة: ${planOf(g).map(d=>`<span class="badge b-gray">${d}</span>`).join(' ')}`:`مفيش جدول راحات له — أيام فاضية في الشهر: <b>${fmt(blankDays(g.e.code,g.days[0].slice(0,7)))}</b> (المسموح ${fmt(allowedOff(g.days[0].slice(0,7)))})`}</div></div>
     ${g.days.map(d=>`<div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px"><div class="row" style="justify-content:space-between;gap:8px"><div><b>${revDow(d)} ${revDM(d)}</b> <span class="badge b-red">متحسب غياب</span></div>
       <div class="row" style="gap:6px"><input class="inp" id="rv-${esc(g.e.code)}-${d}" placeholder="السبب (اختياري)" style="width:150px">
         <button class="btn sm" onclick="reviewDo('${esc(g.e.code)}','${d}','off')">راحة (بدّل راحته)</button><button class="btn sm" onclick="reviewDo('${esc(g.e.code)}','${d}','leave')">إجازة</button><button class="btn sm" onclick="reviewForgotToggle('${esc(g.e.code)}','${d}')">نسي يبصم</button><button class="btn sm red" onclick="reviewDo('${esc(g.e.code)}','${d}','abs')">غياب</button></div></div>
@@ -67,8 +69,8 @@ function dayViewHTML(R){
   const d=DATE,ym=d.slice(0,7);const today=ymd(new Date());
   const hasPlan=c=>(R.plan?.[c]||[]).some(x=>revDay(x).slice(0,7)===ym);
   const rest=c=>(R.plan?.[c]||[]).some(x=>revDay(x)===d);
-  const exp=activeEmps().filter(e=>hasPlan(e.code)&&!rest(e.code));
   const att=e=>peekDay(d).att?.[e.code];
+  const exp=activeEmps().filter(e=>hasPlan(e.code)?!rest(e.code):!isOffSt(att(e)));   // اللي مالوش جدول: أول 4 أيام فاضية راحة تلقائي، والزيادة بتظهر للمراجعة
   const works=e=>WORK_ST.includes(att(e));
   const punched=exp.filter(works);
   const dec=new Map((R.done||[]).filter(x=>revDay(x.day)===d).map(x=>[x.code,x]));
