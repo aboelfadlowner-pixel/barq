@@ -99,7 +99,8 @@ begin
       -- المسح بيرجّع اليوم ده لآخر تقييم قبله
       -- مدير الشيفت مالوش دعوة بقسم البقاله (الفريش فود): بيقيّمه مدير الفرع ومدير الفريش بس
       if u.role = 'shift' and exists (select 1 from najm_employees e where e.code = k_code
-            and e.dept = any (array(select jsonb_array_elements_text(coalesce((select data->'freshDepts' from najm_settings where id = 1), '["قسم البقاله"]'::jsonb))))) then
+            and e.dept = any (array(select jsonb_array_elements_text(coalesce((select data->'freshDepts' from najm_settings where id = 1), '["قسم البقاله"]'::jsonb))))
+            and public.najm_fresh_dept(e.dept, e.branch, (select data from najm_settings where id = 1)) is not null) then
         raise exception 'najm: shift managers do not rate fresh departments' using errcode = '42501';
       end if;
       rf := case u.role when 'branch' then 'br' when 'shift' then 'sh' when 'ops' then 'ops' else 'fr' end;
@@ -492,7 +493,7 @@ begin
 
   if p_kind in ('att','rate','bonus','pray','brk') then
     select * into r from najm_ratings where day = k_day and code = k_code;
-    select dept into dpt from najm_employees where code = k_code;
+    select public.najm_fresh_dept(dept, branch, (select data from najm_settings where id = 1)) into dpt from najm_employees where code = k_code;
     select data into st from najm_settings where id = 1;
     return jsonb_build_object('row', jsonb_build_object('att', r.att, 'att_time', r.att_time, 'br', r.br, 'sh', r.sh,
       'fr', r.fr, 'ops', r.ops, 'hy', r.hy, 'pray', r.pray, 'brk', r.brk, 'bonus', r.bonus, 'bonus_note', r.bonus_note), 'score', public.najm_score(r, dpt, st));

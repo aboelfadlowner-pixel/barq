@@ -1,5 +1,12 @@
 -- نجم أبو الفضل — الدخول والصلاحيات ورفع الصور — النسخة الحالية من كل دالة (create or replace)
 
+-- الفريش فود مش في كل الفروع: الفروع المستثناة (الافتراضي عين شمس) مفيهاش مدير فريش، فالمدير المباشر = مدير الفرع + مدير الشيفت زي أي قسم
+create or replace function public.najm_fresh_dept(p_dept text, p_branch text, p_settings jsonb)
+returns text language sql stable set search_path = public as $$
+  select case when p_branch = any (array(select jsonb_array_elements_text(coalesce(p_settings->'freshExceptBranches', '["عين شمس"]'::jsonb)))) then null else p_dept end;
+$$;
+revoke all on function public.najm_fresh_dept(text, text, jsonb) from public, anon, authenticated;
+
 -- شيفت Between بيتحسب مع الليل (في التقييم ورجل اليوم وإغلاق اليوم)
 create or replace function public.najm_shift_group(p_shift text)
 returns text language sql immutable set search_path = public as $$
@@ -58,7 +65,8 @@ returns boolean language sql stable security definer set search_path = public as
       and (u.branch is null or e.branch = u.branch or e.branch = any(coalesce(u.branches, '{}')))
       and (u.role <> 'shift' or public.najm_shift_group(e.shift) = any(public.najm_user_shift_groups(u.shift, u.shifts)))
       -- مدير الشيفت مالوش دعوة بقسم البقاله (الفريش فود): مسؤوله مدير الفرع ومدير الفريش بس
-      and (u.role <> 'shift' or e.dept is null or e.dept <> all (array(select jsonb_array_elements_text(coalesce((select data->'freshDepts' from najm_settings where id = 1), '["قسم البقاله"]'::jsonb)))))
+      and (u.role <> 'shift' or e.dept is null or e.dept <> all (array(select jsonb_array_elements_text(coalesce((select data->'freshDepts' from najm_settings where id = 1), '["قسم البقاله"]'::jsonb))))
+        or public.najm_fresh_dept(e.dept, e.branch, (select data from najm_settings where id = 1)) is null)
       -- هيد الكاشير: كاشيرات فرعه بس (قسم الكاشير)
       and (u.role <> 'headcashier' or e.dept = coalesce((select data->>'cashierDept' from najm_settings where id = 1), 'قسم الكاشير'))
       -- مدير الفريش: أقسامه من حسابه، ولو فاضية ← أقسام الفريش فود من الإعدادات (البقاله)

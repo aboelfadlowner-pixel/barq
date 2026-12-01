@@ -397,6 +397,10 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     await as(OPS); const t = await p.evaluate(() => { S.dayReview = { pending: [{ code: activeEmps()[0].code, day: '2026-11-04' }], done: [{ code: activeEmps()[0].code, day: '2026-11-04', kind: 'off', at: new Date().toISOString() }], plan: {} }; return opsPendingHTML(); });
     ok(!t.includes('يوم فاضي محتاج مراجعة') && !t.includes('قرار من الـ HR'), t.slice(0, 200));
   });
+  test('عين شمس مفيهاش فريش: البقاله هناك مدير فرع + مدير شيفت، وفي البيطاش فريش', async () => {
+    const r = await p.evaluate(() => ({ ain: isFresh({ dept: 'قسم البقاله', branch: 'عين شمس' }), bit: isFresh({ dept: 'قسم البقاله', branch: 'البيطاش الرئيسي' }) }));
+    eq(r, { ain: false, bit: true });
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();
