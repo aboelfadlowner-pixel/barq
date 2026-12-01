@@ -439,6 +439,15 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const all = managers().flatMap(x => mgrTitles(x)); return [W, s.score === exp, t, all.every(x => ['جوارديولا التشغيل', 'تيكي تاكا التشغيل', 'القائد', 'المطوّر', 'الملتزم'].includes(x)), MGR_CRITERIA.length]; });
     eq(r, [{ ops: 50, own: 50 }, true, '["ops","own","team","votes","wins","titles"]', true, 4]);
   });
+  test('شارك كارتي: زرار في صفحة الموظف والمدير، وبيطلّع صورة PNG (مشاركة أو تنزيل)', async () => {
+    await as(OPS);
+    const has = await p.evaluate(() => [empProfileHTML(activeEmps()[0]).includes('شارك كارتي'), mgrProfileHTML(S.users.find(u => u.role === 'shift'), true).includes('شارك كارتي'), mgrProfileHTML(S.users.find(u => u.role === 'ops'), true).includes('شارك كارتي')]);
+    eq(has, [true, true, false]);
+    await p.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<div id="main"><div class="fc">x</div></div>'); window.html2canvas = async () => { const c = document.createElement('canvas'); c.width = 20; c.height = 20; return c; }; });
+    const dl = p.waitForEvent('download', { timeout: 5000 });
+    await p.evaluate(() => { shareCard('علاء', 92); });
+    const d = await dl; ok(/\.png$/.test(d.suggestedFilename()), 'png download: ' + d.suggestedFilename());
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();

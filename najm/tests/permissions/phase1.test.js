@@ -247,6 +247,15 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
   });
 
   // ---------------- التحديث اليومي للبصمة من الـ Drive
+  test('اللي بيبصم بيتحسب حاضر حتى لو مكتوب له إجازة أو راحة في الشيت', async () => {
+    const x = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept<>'قسم البقاله' order by code limit 1 offset 12", [B])).rows[0].code;
+    const rows = [{ code: x, day: '2026-02-03', shift: '8:00 AM', in: '8:02 AM', leave: 'مرضي' }, { code: x, day: '2026-02-04', shift: '8:00 AM', in: '8:00 AM', leave: '' }, { code: x, day: '2026-02-05', shift: '8:00 AM', in: '', leave: 'مرضي' }];
+    await db.query("delete from najm_leave_plan where code=$1", [x]); await db.query("insert into najm_leave_plan(code, day, n) values ($1,'2026-02-04',1)", [x]);   // 4/2 راحة مخططة وبصم
+    await db.query('select najm_att_sync($1,$2)', [JSON.stringify(rows), 'x']);
+    const st = Object.fromEntries((await db.query("select to_char(day,'DD') d, att from najm_ratings where code=$1 and day between '2026-02-01' and '2026-02-28'", [x])).rows.map(r => [r.d, r.att]));
+    eq(st, { '03': 'on', '04': 'on' });   // 3/2: إجازة في الشيت + بصمة ← حاضر · 4/2: راحة مخططة + بصمة ← حاضر (5/2 بعد آخر بصمة)
+    await db.query("delete from najm_leave_plan where code=$1", [x]);
+  });
   test('التحديث اليومي من الـ Drive: الحكم من ميعاد الوردية، الراحة والغياب، والتعديل اليدوي مبيتكتبش فوقه', async () => {
     const x = (await db.query("select code from najm_employees where branch=$1 and shift='Night' and dept<>'قسم البقاله' order by code limit 1 offset 9", [B])).rows[0].code;
     const base = '2026-03-'; const R = (d, shift, tin, leave) => ({ code: x, day: base + d, shift, in: tin, leave: leave || '' });
