@@ -65,7 +65,7 @@ function mgrProfileHTML(u,self){
   const pend=ops&&self?opsPendingHTML():'';
   const where=ops?'':mgrCardProgressHTML(u);
   let league='',hist='',team='',given='',mgrs='';
-  if(!ops&&u.role!=='hygiene'){
+  if(!ops&&u.role!=='hygiene'&&u.role!=='cameras'){
     const sc=mgrScore(u,m,DATE),mm=mgrMonth(u,m,DATE);
     league=`<div class="card"><h3>🏟️ ${monthName(m)} — دوري المديرين</h3>
       <div class="kv"><span>التقييم المجمّع</span><b>${fmt(sc.score)}/100</b></div>
