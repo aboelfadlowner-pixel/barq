@@ -329,6 +329,18 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     const t = await p.evaluate(() => { go('rate'); return document.querySelector('#main').innerText; });
     ok(!t.includes('½ مثالي') && !t.includes('سلوك مثالي ½') && t.includes('أخضر'), 'bonus button still shown: ' + t.slice(0, 200));
   });
+  test('وحدة التارجت: كيلو افتراضي، ولو اتحدد «وحدة» الترتيب والكباتن بيعرضوا وحدة', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const m = monthOf(DATE); let out = null;
+      for (const b of branches()) { const U = rankData(m, b); if (!U.length) continue; const x = U.find(u => u.kg); if (!x) continue;
+        const key = deptKey(b, x.d); const cfg = S.targets[m][key]; const keep = cfg.unit;
+        const before = rankData(m, b).find(u => u.d === x.d).u;
+        cfg.unit = 'unit'; TG.branch = b; go('target'); const after = rankData(m, b).find(u => u.d === x.d).u; const txt = document.querySelector('#main').innerText;
+        const capU = unitOfEmp(unitMembers(m, b, x.d)[0], m);
+        if (keep === undefined) delete cfg.unit; else cfg.unit = keep; out = { before, after, txt: txt.includes('وحدة'), capU }; break; }
+      return out; });
+    if (r) { eq([r.before, r.after, r.capU], ['كيلو', 'وحدة', 'وحدة']); ok(r.txt, 'unit text missing'); }
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();

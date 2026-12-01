@@ -34,6 +34,8 @@ async function openApp(b, { query = '?demo=1', supabase = null, viewport = { wid
   const page = await ctx.newPage();
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  // وضع الديمو: التاريخ ثابت في نص شهر (18 نوفمبر 2026) عشان الاختبارات متتكسرش في أول أيام الشهر لما بيبقى فيه يوم واحد بس
+  if (!supabase && !process.env.NAJM_REAL_CLOCK) await page.clock.setFixedTime(new Date('2026-11-18T12:00:00+02:00'));
   await page.goto(APP + query);
   await page.waitForTimeout(2000);
   await page.evaluate(() => typeof closeModal === 'function' && closeModal());
