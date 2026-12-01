@@ -17,7 +17,7 @@ function progressOf(e,cp,goal){
     att+=s.att??0;if(s.st==='late'||s.st==='vlate'||s.st==='xlate')attLate++;
     if(s.pub){continue;}detail=true;
     if(s.mgr==null)mgrMiss++;mgr+=s.mgr||0;if(s.cam==null)camMiss++;cam+=s.cam||0;if(s.bv===0)brkNo++;if(s.hy==null)hyMiss++;hy+=s.hy||0;if(s.pray==null)prMiss++;if(s.pv===0)prNo++;pr+=s.pray||0;bon+=s.bonus||0;
-    const D=peekDay(d);for(const f of ['br','sh','fr','ops']){const a=D[f]?.[e.code];if(a&&a.length>=4)a.slice(0,4).forEach((v,i)=>{if(v!=null){tech[i]+=v;techN[i]++;}});}
+    const D=peekDay(d);for(const f of ['br','sh','fr']){const a=D[f]?.[e.code];if(a&&a.length>=4)a.slice(0,4).forEach((v,i)=>{if(v!=null){tech[i]+=v;techN[i]++;}});}
     const h=D.hy?.[e.code];if(h&&h.length===5)h.forEach((v,i)=>{if(v!=null&&v>=0){hyc[i]+=v;hyN[i]++;}});}
   const P=x=>Math.round(x*20*10)/10; // one star = 20 points out of 100
   const parts=detail&&n?[
@@ -38,4 +38,4 @@ function progressOf(e,cp,goal){
   return {e,cp,goal,ms,n,score:score100,st,tg,q,parts,techA,hyA,cardP,cards:ms.cards,bonusDays:bon/0.5,need,abs:ms.abs,detail};
 }
 const ST_TXT={green:['🟢','مرشح للعشرة الأوائل','b-green'],near:['🟡','قريب من العشرة الأوائل','b-gold'],red:['🔴','متأخر عن العشرة الأوائل','b-red'],none:['⚪','لسه مفيش تقييمات كفاية','b-gray']};
-const TIPS={att:'تعالى في ميعادك كل يوم — البصمة لوحدها ${max} نجمة يومياً',mgr:'ركّز في البنود اللي مديرك بيقيّمها، واسأله إيه اللي ناقصك',ops:'مدير التشغيل بيقيّمك على نفس البنود — الالتزام قدامه بيفرق',hy:'التزم باللبس كامل ونضيف كل يوم: التيشرت والإيبرون والكاسكيت والأفرهيد والجلافز (اللي مطلوب منك)',pray:'الصلاة في وقتها كل يوم = نص نجمة',cam:'الصلاة في وقتها والالتزام بوقت البريك — الكاميرات بتسجلهم كل يوم'};
+const TIPS={att:'تعالى في ميعادك كل يوم — البصمة لوحدها ${max} نجمة يومياً',mgr:'ركّز في البنود اللي مديرك بيقيّمها، واسأله إيه اللي ناقصك',hy:'التزم باللبس كامل ونضيف كل يوم: التيشرت والإيبرون والكاسكيت والأفرهيد والجلافز (اللي مطلوب منك)',pray:'الصلاة في وقتها كل يوم = نص نجمة',cam:'الصلاة في وقتها والالتزام بوقت البريك — الكاميرات بتسجلهم كل يوم'};

@@ -365,6 +365,11 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       [S.mgrs, S.users, USER] = keep; return { a, b }; });
     eq([r.a, r.b], [[false, false, true], true]);
   });
+  test('بروفايل الموظف (للمديرين): تفاصيل البنود من مدير الفرع والشيفت بس، من غير عمود التشغيل', async () => {
+    await as(OPS);
+    const t = await p.evaluate(() => { const e = activeEmps().find(x => x.dept !== 'قسم البقاله'); openEmp(e.code); const m = document.querySelector('#modal, .modal, #modalBody') || document.body; return m.innerText; });
+    ok(t.includes('تفاصيل البنود') && t.includes('مدير الفرع') && t.includes('مدير الشيفت') && !/\sالتشغيل\s/.test(t.split('تفاصيل البنود')[1]?.slice(0, 200) || ''), 'ops column still shown');
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();
