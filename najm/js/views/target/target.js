@@ -11,10 +11,11 @@ function catalog(){ // product list: code -> name (from uploaded sales; linked t
 function vTarget(){
   const m=monthOf(DATE);
   // الموظف بيشوف تارجت قسمه بس · مدير الفرع فرعه بس · التشغيل كل الفروع
-  if(isEmp()){const e=emp(ME);const g=groupOfEmp(e,m);TG.branch=g?g.branch:e.branch;TG.dept=g?g.name:e.dept;TG.mode='view';
+  if(isEmp()){const e=emp(ME);const g=groupOfEmp(e,m);TG.branch=g?g.branch:tgtBranchOf(e.branch,e.dept);TG.dept=g?g.name:e.dept;TG.mode='view';
     return `<div class="sec-title"><h2>🎯 تارجت ${g?'مجموعتك':'قسمك'} — ${esc(TG.dept)} · ${monthName(m)}</h2></div>${rankHTML(m,TG.branch,TG.dept)}${targetDetail(m)}`;}
-  if(userBranches(USER).length&&!isOps()&&!userBranches(USER).includes(TG.branch))TG.branch=userBranches(USER)[0];
-  if(!TG.branch)TG.branch=userBranches(USER)[0]||branches()[0];
+  const myBr=isOps()?salesBranches():salesBranches().filter(b=>inUserBranch(USER,staffBranchOf(b)));   // فروع المبيعات اللي المستخدم يشوفها (الفرع + محلاته)
+  if(!isOps()&&!myBr.includes(TG.branch))TG.branch=myBr[0]||'';
+  if(!TG.branch)TG.branch=myBr[0]||branches()[0];
   const cards=tgtUnits(TG.branch,m).map(d=>{
     const p=deptProgress(m,TG.branch,d,DATE);const unitM=new Set(unitMembers(m,TG.branch,d).map(x=>x.code));const caps=captainsIn(m,DATE,e=>unitM.has(e.code));const capPeople=new Set(caps.map(c=>c.code)).size;
     return `<div class="card" style="cursor:pointer" onclick="TG.dept='${esc(d)}';TG.mode='view';render()">
@@ -28,8 +29,8 @@ function vTarget(){
     <div class="row">${canUpload?`<button class="btn pri" onclick="importSales()">📥 تقرير المبيعات اليومي</button>`:''}${isOps()?`<button class="btn" onclick="importSales(true)">📊 مبيعات شهر كامل (للتخطيط)</button>`:''}${canUpload?`<button class="btn" onclick="openImports()">📂 الملفات المرفوعة</button>`:''}</div></div>
     <div class="lock" style="margin-bottom:10px"><b>النقط بيحددها مدير التشغيل أول كل شهر:</b> نقط تارجت كل قسم، ونقط كل كابتن، والمطلوب للعشرة الأوائل — والتطبيق بيحسب الباقي لوحده. التارجت بالكميات للقسم كله. <b>الكابتن</b>: تارجت شخصي إضافي لكل شيف/سيلز على صنف أو أكتر، بالكمية المتباعة من شيت فوديكس (كيلو أو وحدة حسب القسم). الأقسام اللي مش مبيعات: نضافة + تقييم المدير المباشر. شكوى ضغط في البيع = −${S.settings.complaintPenalty}%.</div>
     ${isOps()?`<div class="row" style="margin-bottom:10px;gap:8px"><button class="btn gold" onclick="newGroup()">➕ مجموعة تارجت مخصصة</button>${groupsLastMonthHint(m)}</div>`:''}
-    <div class="chips" style="margin-bottom:12px">${(userBranches(USER).length&&!isOps()?userBranches(USER):branches()).map(b=>`<button class="chip ${TG.branch===b?'on':''}" onclick="TG.branch='${esc(b)}';TG.dept='';render()">${esc(b)}</button>`).join('')}</div>
-    ${ribbonHTML([TG.branch])}
+    <div class="chips" style="margin-bottom:12px">${myBr.map(b=>`<button class="chip ${TG.branch===b?'on':''}" onclick="TG.branch='${esc(b)}';TG.dept='';render()">${esc(b)}</button>`).join('')}</div>
+    ${ribbonHTML([TG.branch],true)}
     ${rankHTML(m,TG.branch)}
     ${TG.dept?(TG.mode==='edit'&&isOps()?targetEditor(m):targetDetail(m)):''}
     <div class="grid g-2" style="margin-top:12px">${cards||'<div class="empty">مفيش أقسام</div>'}</div>`;
@@ -161,7 +162,7 @@ async function saveTarget(){
 // ---------- مجموعات التارجت المخصصة ----------
 // المجموعة = اسم من عند مدير التشغيل + أعضاء (من أي قسم في الفرع) + تارجت زي القسم. العضو بياخد تارجت المجموعة بدل قسمه، ومجموعة واحدة بس لكل موظف
 function newGroup(){
-  const m=monthOf(DATE),br=TG.branch||branches()[0];
+  const m=monthOf(DATE),br=TG.branch||salesBranches()[0];
   openModal(`<button class="x" onclick="closeModal()">✕</button><h2>➕ مجموعة تارجت مخصصة</h2><div class="small muted" style="margin-bottom:8px">فرع ${esc(br)}. اختار الاسم والأعضاء، وبعدين تحط التارجت زي أي قسم.</div>
     <label>اسم المجموعة<br><input class="inp" id="g_name" placeholder="مثلاً: فريق الشيكولاتة" style="width:100%"></label>
     <div class="small" style="margin:8px 0 4px">الأعضاء (من أي قسم في الفرع):</div>

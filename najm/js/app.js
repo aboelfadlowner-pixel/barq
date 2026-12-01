@@ -44,8 +44,15 @@ function render(){
   renderNav();
   $('#main').innerHTML=frozenBanner()+{screens:()=>`<h2>📺 شاشة الفرع</h2><div class="card" style="max-width:520px"><div class="small muted" style="margin-bottom:8px">افتح رابط الفرع على التلفزيون وسيبه شغال — بيعرض رجل اليوم ودوري الأقسام والكابتن والكؤوس، وبيتحدث كل دقيقة.</div>${tvLinks()}</div>`,dash:vDash,me:vMe,league:vLeague,progress:vProgress,vote:vVote,players:vPlayers,rate:vRate,day:vDay,month:vMonth,target:vTarget,cards:vCards,review:vReview,dayq:vDayq,hr:vHr,emps:vEmps,settings:vSettings}[VIEW]();
 }
-const branches=()=>S.branches.map(b=>b.name);
-const deptsOf=b=>[...new Set(activeEmps().filter(e=>!b||e.branch===b).map(e=>e.dept).filter(Boolean))].sort();
+// فروع الناس (الشاشات والتقييم والترتيب) — من غير «المحلات» اللي ليها مبيعات وتارجت لوحدها (الباريستا والايس كريم) وناسها لسه مع فرعهم (البيطاش)
+const branches=()=>S.branches.filter(b=>b.kind!=='shop').map(b=>b.name);
+// فروع المبيعات والتارجت: الفروع + المحلات (محل = قسم أو أكتر من فرع، بمبيعاته وتارجته لوحده)
+const salesBranches=()=>S.branches.map(b=>b.name);
+const shopOf=b=>S.branches.find(x=>x.kind==='shop'&&x.name===b)||null;
+const staffBranchOf=b=>shopOf(b)?.staff||b;
+const tgtBranchOf=(branch,dept)=>S.branches.find(x=>x.kind==='shop'&&x.staff===branch&&(x.depts||[]).includes(dept))?.name||branch;   // فرع المبيعات اللي القسم ده بيتحسب عليه
+const deptsOf=(b,withShops)=>{const sh=shopOf(b);if(sh)return [...(sh.depts||[])].sort();
+  return [...new Set(activeEmps().filter(e=>!b||e.branch===b).map(e=>e.dept).filter(d=>d&&(!b||withShops||tgtBranchOf(b,d)===b)))].sort();};
 (async()=>{
   if(DEMO){demoSeed();}else await load();
   let saved=null;try{saved=JSON.parse(sessionStorage.getItem('najm-user')||'null');}catch(e){}

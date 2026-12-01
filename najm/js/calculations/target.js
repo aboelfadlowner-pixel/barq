@@ -14,17 +14,19 @@ const pts=p=>tierPts(p);
 function lastMonthQty(month,branch,sku){const pm=prevMonth(month);const b=S.baseSales[pm]?.[branch];const src=b&&Object.keys(b).length?b:salesAgg(pm,branch);return +(src?.[sku]?.qty)||0;}
 // نسبة النقط اللي الموظف بياخدها من نقط التارجت/الكابتن حسب الإنجاز
 const tgtRatio=p=>p==null?null:(pts(p)||0)/100;
-const tgtCfg=(month,branch,dept)=>S.targets[month]?.[deptKey(branch,dept)]||null;
+const tgtCfg=(month,branch,dept)=>S.targets[month]?.[deptKey(tgtBranchOf(branch,dept),dept)]||null;
 // وحدة الصنف: كيلو (الافتراضي) أو وحدة — بتتحدد لكل صنف في تعديل التارجت (it.u). الكمية والوحدات مخفية عن الشاشات، والمؤشر نسبة مئوية واحدة
 const itemUnit=it=>it?.u==='unit'?'unit':'kg';
 const unitLabel=u=>u==='unit'?'وحدة':'كيلو';
 // مجموعات تارجت مخصصة (من تصميم مدير التشغيل): تارجت باسم من عنده لموظف أو أكتر — بتتخزن جوه تارجت القسم (cfg.members = أكواد الأعضاء)
 const groupCfgs=month=>Object.entries(S.targets[month]||{}).filter(([,c])=>Array.isArray(c?.members)).map(([k,c])=>({key:k,branch:k.split('|')[0],name:k.slice(k.indexOf('|')+1),members:c.members.map(String),cfg:c}));
 const groupOfEmp=(e,month)=>groupCfgs(month).find(g=>g.members.includes(String(e?.code)))||null;
-const tgtUnits=(branch,month)=>[...deptsOf(branch),...groupCfgs(month).filter(g=>g.branch===branch).map(g=>g.name)];   // أقسام الفرع + مجموعاته
+const tgtUnits=(branch,month,withShops)=>[...deptsOf(branch,withShops),...groupCfgs(month).filter(g=>g.branch===branch).map(g=>g.name)];   // أقسام الفرع + مجموعاته
 const isGroupUnit=(month,branch,unit)=>groupCfgs(month).some(g=>g.branch===branch&&g.name===unit);
-const unitMembers=(month,branch,unit)=>{const g=groupCfgs(month).find(x=>x.branch===branch&&x.name===unit);return g?activeEmps().filter(e=>g.members.includes(String(e.code))):activeEmps().filter(e=>e.branch===branch&&e.dept===unit&&!groupOfEmp(e,month));};
+const unitMembers=(month,branch,unit)=>{const g=groupCfgs(month).find(x=>x.branch===branch&&x.name===unit);if(g)return activeEmps().filter(e=>g.members.includes(String(e.code)));
+  const sb=staffBranchOf(branch),tb=tgtBranchOf(sb,unit);return activeEmps().filter(e=>e.branch===sb&&e.dept===unit&&!groupOfEmp(e,month)&&tgtBranchOf(e.branch,e.dept)===tb);};
 function deptProgress(month,branch,dept,upto,empCode){
+  branch=tgtBranchOf(branch,dept);   // قسم تابع لمحل (الباريستا والايس كريم) بيتحسب على مبيعات المحل
   const cfg=S.targets[month]?.[deptKey(branch,dept)];
   if(!cfg) return null;
   const cap=S.settings.capPct;
@@ -66,10 +68,10 @@ function deptProgress(month,branch,dept,upto,empCode){
 // captain = personal extra target: each salesperson / chef gets one or more products; measured by the kilos the branch sold of it (Foodics sheet)
 function captainsOfEmp(e,month,upto,onlyActive=true){
   const L=S.captains[month]?.[e.code]||[];if(!L.length)return [];
-  const agg=salesAgg(month,e.branch,upto);const cap=S.settings.capPct;
+  const sb=tgtBranchOf(e.branch,e.dept);const agg=salesAgg(month,sb,upto);const cap=S.settings.capPct;
   return L.filter(c=>!onlyActive||c.active!==false).map(c=>{const sold=agg[c.sku]?.qty||0;
     // الإنجاز بيتحسب من الزيادة فوق مبيعات الشهر الماضي: (المتباع − الأساس) ÷ (التارجت − الأساس)
-    const base=lastMonthQty(month,e.branch,c.sku);const span=c.target-base;
+    const base=lastMonthQty(month,sb,c.sku);const span=c.target-base;
     const pct=!(c.target>0)?null:span>0?Math.min(cap,Math.max(0,sold-base)/span*100):Math.min(cap,sold/c.target*100);
     const p=pts(pct);const man=+c.pts>0;
     return {...c,code:e.code,branch:e.branch,dept:e.dept,sold,base,extra:Math.max(0,sold-base),need:span>0?span:c.target,pct,max:man?+c.pts:100,points:p==null?null:man?Math.round(+c.pts*tgtRatio(pct)):p};});
@@ -81,12 +83,12 @@ function complaintsOf(code,month){if(LIVE&&S.complaintCounts&&month===monthOf(DA
 // الموظف اللي اتنقل في نص الشهر: كل قسم بعدد الأيام اللي قضاها فيه
 function deptSegments(e,month,upto){
   const days=monthDays(month,upto);const M=(S.moves||[]).filter(m=>m.code===e.code&&String(m.day).startsWith(month)&&m.day<=(upto||'9999')).sort((a,b)=>String(a.day).localeCompare(String(b.day)));
-  if(!M.length||!days.length)return [{branch:e.branch,dept:e.dept,w:1}];
+  if(!M.length||!days.length)return [{branch:tgtBranchOf(e.branch,e.dept),dept:e.dept,w:1}];
   const seg=[];let cur={branch:M[0].fromBranch,dept:M[0].fromDept},from=days[0];
   for(const m of M){const n=days.filter(d=>d>=from&&d<m.day).length;if(n)seg.push({...cur,n});cur={branch:m.toBranch,dept:m.toDept};from=m.day;}
   const n=days.filter(d=>d>=from).length;if(n)seg.push({...cur,n});
   const tot=seg.reduce((a,s)=>a+s.n,0)||1;const out={};
-  for(const s of seg){const k=s.branch+'|'+s.dept;(out[k]||(out[k]={branch:s.branch,dept:s.dept,w:0})).w+=s.n/tot;}
+  for(const s of seg){const sbn=tgtBranchOf(s.branch,s.dept),k=sbn+'|'+s.dept;(out[k]||(out[k]={branch:sbn,dept:s.dept,w:0})).w+=s.n/tot;}
   return Object.values(out);
 }
 function deptPart(month,branch,dept,upto,code){

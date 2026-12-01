@@ -48,7 +48,7 @@ function tvWinnerDay(){for(let i=0;i<4;i++){const d=new Date(DATE);d.setDate(d.g
 function tvScenes(){
   const L=[sceneDay];
   const m=monthOf(DATE);
-  if(tgtUnits(TVB,monthOf(DATE)).some(d=>deptProgress(m,TVB,d,DATE)?.pct!=null))L.push(sceneLeague);
+  if(tgtUnits(TVB,monthOf(DATE),true).some(d=>deptProgress(m,TVB,d,DATE)?.pct!=null))L.push(sceneLeague);
   if(captainsIn(m,DATE,e=>e.branch===TVB).length)L.push(sceneCaptain);
   if(ranks().rows.length)L.push(sceneCups,scenePlayer);
   if(managers().length)L.push(sceneManagers);
@@ -62,7 +62,7 @@ function tvUpdate(){
   const L=activeEmps().filter(e=>e.branch===TVB);const D=peekDay(DATE);
   const pres=L.filter(e=>{const st=D.att[e.code];return st&&st!=='abs'&&!isOffSt(st);}).length;
   const sc=L.map(e=>score(DATE,e.code).total).filter(v=>v!=null);const avg=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null;
-  const m=monthOf(DATE);const tg=tgtUnits(TVB,monthOf(DATE)).map(d=>deptProgress(m,TVB,d,DATE)).filter(x=>x&&x.pct!=null);const tp=tg.length?tg.reduce((a,x)=>a+x.pct,0)/tg.length:null;
+  const m=monthOf(DATE);const tg=tgtUnits(TVB,monthOf(DATE),true).map(d=>deptProgress(m,TVB,d,DATE)).filter(x=>x&&x.pct!=null);const tp=tg.length?tg.reduce((a,x)=>a+x.pct,0)/tg.length:null;
   const greens=L.reduce((a,e)=>a+(cardCount(e.code,m,DATE).g||0),0);
   $('#tvKpis').innerHTML=`<div class="tv-kpi"><b>${fmt(pres)}<small style="font-size:24px;color:var(--muted)"> / ${fmt(L.length)}</small></b><span>حضور النهارده</span></div>
     <div class="tv-kpi gold"><b>${avg!=null?fmt(avg,1)+' ★':'—'}</b><span>متوسط نجوم الفرع</span></div>
@@ -98,7 +98,7 @@ function sceneDay(){
 }
 function sceneLeague(){
   const m=monthOf(DATE);const pace=monthDays(m,DATE).length/daysInMonth(m)*100;
-  const L=tgtUnits(TVB,monthOf(DATE)).map(d=>({d,p:deptProgress(m,TVB,d,DATE),caps:captainsIn(m,DATE,e=>unitMembers(m,TVB,d).some(x=>x.code===e.code)).length})).filter(x=>x.p&&x.p.pct!=null).sort((a,b)=>b.p.pct-a.p.pct).slice(0,13);
+  const L=tgtUnits(TVB,monthOf(DATE),true).map(d=>({d,p:deptProgress(m,TVB,d,DATE),caps:captainsIn(m,DATE,e=>unitMembers(m,TVB,d).some(x=>x.code===e.code)).length})).filter(x=>x.p&&x.p.pct!=null).sort((a,b)=>b.p.pct-a.p.pct).slice(0,13);
   const max=Math.max(110,...L.map(x=>x.p.pct));const h=v=>Math.max(4,v/max*100);
   return `<div class="tv-h">📊 دوري الأقسام <small>— نسبة تحقيق التارجت لحد النهارده</small></div>
   <div class="tv-glass tv-league" style="height:calc(100% - 78px);padding-bottom:84px">
@@ -149,7 +149,7 @@ function tvTicker(){
   const top=ranks().rows[0];if(top)items.push(`🥇 متصدر ${monthName(m)}: ${top.e.name} (${top.e.branch}) — في طريقه للكأس الدهبي 🏆`);
   activeEmps().filter(e=>e.branch===TVB).map(e=>({e,g:cardCount(e.code,m,DATE).g||0})).filter(x=>x.g).sort((a,b)=>b.g-a.g).slice(0,5).forEach(x=>items.push(`🟩 ${x.e.name}: ${fmt(x.g)} كارت أخضر الشهر ده`));
   captainsIn(m,DATE,e=>e.branch===TVB).sort((a,b)=>(b.pct||0)-(a.pct||0)).slice(0,4).forEach(c=>items.push(`🎗️ ${c.name} وصل ${fmt(c.pct)}% من تارجت الكابتن`));
-  const best=tgtUnits(TVB,monthOf(DATE)).map(d=>({d,p:deptProgress(m,TVB,d,DATE)})).filter(x=>x.p?.pct!=null).sort((a,b)=>b.p.pct-a.p.pct)[0];
+  const best=tgtUnits(TVB,monthOf(DATE),true).map(d=>({d,p:deptProgress(m,TVB,d,DATE)})).filter(x=>x.p?.pct!=null).sort((a,b)=>b.p.pct-a.p.pct)[0];
   if(best)items.push(`📊 ${best.d} متصدر دوري الأقسام بـ ${fmt(best.p.pct)}%`);
   if(!items.length)items.push('⭐ دوري نجوم أبو الفضل — كل يوم فرصة تبقى رجل اليوم');
   const run=$('#tvRun');const html=items.map(t=>`<span>${esc(t)}</span>`).join('<span style="color:var(--g2)">◆</span>');

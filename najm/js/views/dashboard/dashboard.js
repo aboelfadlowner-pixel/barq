@@ -1,12 +1,12 @@
 // نجم أبو الفضل — تاب لوحة الفروع
 // ---------- captain ribbon ----------
-function ribbonHTML(bs){
-  const m=monthOf(DATE);const caps=captainsIn(m,DATE,e=>bs.includes(e.branch));
+function ribbonHTML(bs,bySales){   // bySales: الفلتر بفرع المبيعات (المحل منفصل) بدل فرع الموظف
+  const m=monthOf(DATE);const caps=captainsIn(m,DATE,e=>bs.includes(bySales?tgtBranchOf(e.branch,e.dept):e.branch));
   if(!caps.length) return '';
-  const g={};for(const c of caps){const k=c.branch+'|'+c.sku;(g[k]||(g[k]={...c,people:[]})).people.push(c);}
+  const g={};for(const c of caps){const k=(bySales?tgtBranchOf(c.branch,c.dept):c.branch)+'|'+c.sku;(g[k]||(g[k]={...c,people:[]})).people.push(c);}
   return `<div class="ribbon"><h3>🎗️ شارة الكابتن — مركزين الشهر ده على:</h3><div class="cap-items">${Object.values(g).map(c=>`
     <div class="cap"><div class="row" style="gap:6px;flex-wrap:nowrap"><span class="cap-c">C</span><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</b></div>
-    <div class="small" style="opacity:.9;margin:2px 0 6px">${esc(c.branch)} · ${c.people.map(p=>esc(emp(p.code)?.name.split(' ')[0])).join('، ')}</div>
+    <div class="small" style="opacity:.9;margin:2px 0 6px">${esc(bySales?tgtBranchOf(c.branch,c.dept):c.branch)} · ${c.people.map(p=>esc(emp(p.code)?.name.split(' ')[0])).join('، ')}</div>
     ${barHTML(c.pct)}<div class="row small" style="justify-content:space-between;margin-top:4px"><span>${fmt(c.sold,1)} / ${fmt(c.target,1)} (${fmt(c.pct)}%)</span><b>⭐ ${fmt(c.points)} نقطة لكل كابتن</b></div></div>`).join('')}</div></div>`;
 }
 
