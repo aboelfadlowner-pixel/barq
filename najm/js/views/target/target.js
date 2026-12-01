@@ -116,8 +116,7 @@ function targetEditor(m){
     <table><thead><tr><th>المؤشر</th><th>النوع</th><th>التارجت</th><th>الوزن</th><th></th></tr></thead><tbody>
     ${DRAFT.kpis.map((k,i)=>`<tr><td><input class="inp" value="${esc(k.name)}" onchange="DRAFT.kpis[${i}].name=this.value"></td><td><select class="inp" onchange="DRAFT.kpis[${i}].kind=this.value;render()">${Object.entries(KPI_KINDS).map(([v,t])=>`<option value="${v}" ${k.kind===v?'selected':''}>${t}</option>`).join('')}</select></td><td><input class="inp" type="number" style="width:80px" value="${k.target}" onchange="DRAFT.kpis[${i}].target=+this.value"></td><td><input class="inp" type="number" style="width:55px" value="${k.weight}" onchange="DRAFT.kpis[${i}].weight=+this.value"></td><td><button class="btn sm red" onclick="DRAFT.kpis.splice(${i},1);render()">حذف</button></td></tr>`).join('')}
     </tbody></table><button class="btn sm" style="margin-top:8px" onclick="DRAFT.kpis.push({id:uid(),name:'',kind:'score',target:9,weight:1});render()">+ مؤشر</button></div>`;
-  const base=baseFor(m);const chosen=new Set(DRAFT.items.map(i=>i.key));const q=norm(DRAFT.q);
-  const list=Object.entries(base).map(([k,v])=>({key:k,name:v.name,qty:v.qty})).filter(x=>!q||norm(x.name).includes(q)||x.key.includes(q)).sort((a,b)=>b.qty-a.qty).slice(0,300);
+  const base=baseFor(m);const chosen=new Set(DRAFT.items.map(i=>i.key));
   return `<div class="card">${head}
     <div class="lock" style="margin-bottom:8px">لكل صنف وحدته (كيلو أو وحدة). تحت الأصناف تارجت للكيلو وتارجت للوحدات (المقترح = إجمالي مبيعات ${monthName(prevMonth(m))} × المُضاعِف) وتقدر تعدّلهم. نسبة القسم = متوسط نسبة الكيلو ونسبة الوحدات.</div>
     <div class="grid g-2"><div><h3>أصناف القسم (${fmt(chosen.size)})</h3><div class="tbl-wrap" style="max-height:50vh"><table><thead><tr><th>الصنف</th><th>الوحدة</th><th>الشهر اللي فات</th><th></th></tr></thead><tbody>
@@ -126,9 +125,18 @@ function targetEditor(m){
       ${(!DRAFT.items.length||DRAFT.items.some(i=>itemUnit(i)==='kg'))?`<label class="small" style="display:block;margin-top:8px"><b>🎯 تارجت الكيلو (إجمالي الأصناف اللي بالكيلو)</b><br><input class="inp" id="deptTotal" type="number" style="width:140px" value="${DRAFT.total??''}" onchange="DRAFT.total=+this.value||null;DRAFT.totalTouched=true"></label>`:''}
       ${DRAFT.items.some(i=>itemUnit(i)==='unit')?`<label class="small" style="display:block;margin-top:8px"><b>🎯 تارجت الوحدات (إجمالي الأصناف اللي بالوحدة)</b><br><input class="inp" id="deptTotalUnits" type="number" style="width:140px" value="${DRAFT.totalUnits??''}" onchange="DRAFT.totalUnits=+this.value||null;DRAFT.unitsTouched=true"></label>`:''}
       <div class="small muted" style="margin-top:6px">الكميات مخفية عن الشاشات — بتظهر نسبة واحدة للقسم (متوسط نسبة الكيلو ونسبة الوحدات).</div></div>
-      <div><h3>مبيعات ${monthName(prevMonth(m))}</h3><div class="row" style="margin-bottom:6px"><input class="inp" placeholder="بحث بالاسم أو الكود" value="${esc(DRAFT.q)}" onchange="DRAFT.q=this.value;render()"><label class="small">× <input class="inp" type="number" step="0.1" style="width:60px" value="${DRAFT.mult}" onchange="DRAFT.mult=+this.value;suggestTotal();render()"></label></div>
-      ${list.length?`<div class="tbl-wrap" style="max-height:50vh"><table><thead><tr><th>الصنف</th><th>الكمية</th><th></th></tr></thead><tbody>${list.map(x=>`<tr><td class="small">${esc(x.name)}</td><td>${fmt(x.qty,1)}</td><td>${chosen.has(x.key)?'<span class="badge b-green">مضاف</span>':`<button class="btn sm" onclick="addItem('${esc(x.key)}')">+</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty small">ارفع مبيعات الشهر اللي فات الأول</div>'}</div></div></div>`;
+      <div><h3>مبيعات ${monthName(prevMonth(m))}</h3><div class="row" style="margin-bottom:6px"><input class="inp" placeholder="بحث بالاسم أو الكود — ${SEARCH_HINT}" title="${SEARCH_HINT}" value="${esc(DRAFT.q)}" oninput="itemSearch(this.value)"><label class="small">× <input class="inp" type="number" step="0.1" style="width:60px" value="${DRAFT.mult}" onchange="DRAFT.mult=+this.value;suggestTotal();render()"></label></div>
+      <div id="itemList">${itemListHTML(m)}</div></div></div></div>`;
 }
+// قايمة أصناف الشهر اللي فات للإضافة: بحث نجمي متقدم بيتحدّث وانت بتكتب (من غير ما الصفحة تتعاد)
+function itemListHTML(m){
+  const base=baseFor(m);const chosen=new Set(DRAFT.items.map(i=>i.key));const q=norm(DRAFT.q),w=(q.split(' ')[0]||'').replace(/\*/g,'');
+  const all=Object.entries(base).map(([k,v])=>({key:k,name:v.name,qty:v.qty}));
+  const list=all.filter(x=>!q||starMatch(DRAFT.q,x.name)||starMatch(DRAFT.q,x.key)).sort((a,b)=>((w&&norm(b.name).startsWith(w))-(w&&norm(a.name).startsWith(w)))||b.qty-a.qty);
+  const shown=list.slice(0,150);
+  return list.length?`<div class="small muted" style="margin-bottom:4px">${q?fmt(list.length)+' صنف مطابق':'كل الأصناف ('+fmt(all.length)+')'}${list.length>shown.length?' — بنعرض أول '+fmt(shown.length)+'، اكتب أكتر عشان تضيّق':''}</div><div class="tbl-wrap" style="max-height:50vh"><table><thead><tr><th>الصنف</th><th>الكمية</th><th></th></tr></thead><tbody>${shown.map(x=>`<tr><td class="small">${esc(x.name)} <span class="muted" style="font-size:11px">${esc(x.key)}</span></td><td>${fmt(x.qty,1)}</td><td>${chosen.has(x.key)?'<span class="badge b-green">مضاف</span>':`<button class="btn sm" onclick="addItem('${esc(x.key)}')">+</button>`}</td></tr>`).join('')}</tbody></table></div>`:(all.length?'<div class="empty small">مفيش صنف بالاسم ده — جرّب كلمة أقصر أو استخدم * (جبنه*رومي)</div>':'<div class="empty small">ارفع مبيعات الشهر اللي فات الأول</div>');
+}
+function itemSearch(v){DRAFT.q=v;const el=document.getElementById('itemList');if(el)el.innerHTML=itemListHTML(monthOf(DATE));}
 function suggestTotal(){   // المقترح لكل وحدة = إجمالي الشهر اللي فات لأصنافها × المُضاعِف (لحد ما المستخدم يعدّل الرقم بنفسه)
   const base=baseFor(monthOf(DATE));const sum=u=>DRAFT.items.filter(i=>itemUnit(i)===u).reduce((a,i)=>a+(base[i.key]?.qty||0),0);
   if(!DRAFT.totalTouched){const t=sum('kg');DRAFT.total=t>0?Math.round(t*(DRAFT.mult||1)*10)/10:null;}
@@ -157,12 +165,12 @@ function newGroup(){
   openModal(`<button class="x" onclick="closeModal()">✕</button><h2>➕ مجموعة تارجت مخصصة</h2><div class="small muted" style="margin-bottom:8px">فرع ${esc(br)}. اختار الاسم والأعضاء، وبعدين تحط التارجت زي أي قسم.</div>
     <label>اسم المجموعة<br><input class="inp" id="g_name" placeholder="مثلاً: فريق الشيكولاتة" style="width:100%"></label>
     <div class="small" style="margin:8px 0 4px">الأعضاء (من أي قسم في الفرع):</div>
-    <input class="inp" id="g_q" placeholder="بحث بالاسم" oninput="groupPickFilter()" style="width:100%;margin-bottom:6px">
+    <input class="inp" id="g_q" placeholder="بحث بالاسم — * للبحث المتقدم" oninput="groupPickFilter()" style="width:100%;margin-bottom:6px">
     <div id="g_list" style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px">${groupPickHTML(m,br)}</div>
     <div class="row" style="margin-top:10px"><button class="btn pri" onclick="createGroup('${esc(br)}')">إنشاء وتحديد التارجت</button><button class="btn" onclick="closeModal()">إلغاء</button></div>`);
 }
 const groupPickHTML=(m,br,have=[])=>activeEmps().filter(e=>e.branch===br).sort((a,b)=>a.name.localeCompare(b.name)).map(e=>{const g=groupOfEmp(e,m);return `<label class="small" data-n="${esc(norm(e.name))}" style="display:flex;gap:6px;align-items:center;padding:3px 0"><input type="checkbox" class="g_pick" value="${esc(e.code)}" ${have.includes(String(e.code))?'checked':''}> ${esc(e.name)} <span class="muted">· ${esc(e.dept||'')}</span>${g?`<span class="badge b-purple">في ${esc(g.name)}</span>`:''}</label>`;}).join('');
-function groupPickFilter(){const q=norm($('#g_q').value);document.querySelectorAll('#g_list label').forEach(l=>{l.style.display=!q||l.dataset.n.includes(q)?'flex':'none';});}
+function groupPickFilter(){const q=$('#g_q').value;document.querySelectorAll('#g_list label').forEach(l=>{l.style.display=!norm(q)||starMatch(q,l.dataset.n||'')?'flex':'none';});}
 async function createGroup(br){
   const m=monthOf(DATE),name=($('#g_name').value||'').trim();const codes=[...document.querySelectorAll('.g_pick:checked')].map(x=>x.value);
   if(!name){toast('اكتب اسم المجموعة');return;}if(name.includes('|')){toast('الاسم مايكونش فيه |');return;}

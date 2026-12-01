@@ -4,7 +4,7 @@ const SH_NAME={Morning:'الصبح',Night:'الليل',Between:'Between'};
 function filterBar(opts={}){
   const bs=opts.scoped&&userBranches(USER).length?userBranches(USER):branches();
   const q=norm(F.q);
-  const base=activeEmps().filter(e=>(!opts.scoped||inScope(e))&&(!F.branch||e.branch===F.branch)&&(!q||norm(e.name).includes(q)||e.code===F.q.trim()));
+  const base=activeEmps().filter(e=>(!opts.scoped||inScope(e))&&(!F.branch||e.branch===F.branch)&&(!q||starMatch(F.q,e.name)||e.code===F.q.trim()));
   const shifts=Object.values(SH).filter(s=>base.some(e=>e.shift===s));
   const byShift=base.filter(e=>!F.shift||e.shift===F.shift);
   const depts=[...new Set(byShift.map(e=>e.dept).filter(Boolean))].sort();
@@ -22,5 +22,5 @@ function filterBar(opts={}){
 }
 function filtered(scoped){
   const q=norm(F.q);
-  return activeEmps().filter(e=>(!scoped||inScope(e))&&(!F.branch||e.branch===F.branch)&&(!F.shift||e.shift===F.shift)&&(!F.dept||e.dept===F.dept)&&(!q||norm(e.name).includes(q)||e.code===F.q.trim()));
+  return activeEmps().filter(e=>(!scoped||inScope(e))&&(!F.branch||e.branch===F.branch)&&(!F.shift||e.shift===F.shift)&&(!F.dept||e.dept===F.dept)&&(!q||starMatch(F.q,e.name)||e.code===F.q.trim()));
 }

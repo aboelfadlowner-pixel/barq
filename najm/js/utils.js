@@ -12,6 +12,10 @@ const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','ي
 const monthName=m=>`${MONTHS[+m.slice(5,7)-1]} ${m.slice(0,4)}`;
 const norm=s=>String(s??'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
 const _NF={};   // منسّق الأرقام بيتعمل مرة لكل عدد خانات (toLocaleString في كل نداء بطيء)
+// بحث نجمي متقدم (زي أبلكيشن الطلبيات): الكلمات اللي بينها مسافة كلها لازم تكون موجودة بأي ترتيب، و* = أي حروف بينهم بالترتيب (جبنه*رومي)، والعربي متطبّع (همزات / تاء مربوطة / تشكيل)
+function starMatch(query,text){const q=norm(query);if(!q)return true;const t=norm(text);
+  return q.split(' ').filter(Boolean).every(w=>{if(!w.includes('*'))return t.includes(w);let pos=0;for(const part of w.split('*').filter(Boolean)){const i=t.indexOf(part,pos);if(i<0)return false;pos=i+part.length;}return true;});}
+const SEARCH_HINT='بحث متقدم: كلمات بأي ترتيب، أو * بينهم (جبنه*رومي)';
 const fmt=(n,d=0)=>n==null||isNaN(n)?'—':(_NF[d]||(_NF[d]=new Intl.NumberFormat('ar-EG',{maximumFractionDigits:d}))).format(Number(n));
 const uid=()=>Math.random().toString(36).slice(2,10);
 let _EM=null,_EA=null,_EN=-1;   // فهرس الموظفين بالكود (بدل البحث في القايمة كل مرة) — بيتبني تاني لو القايمة اتغيرت

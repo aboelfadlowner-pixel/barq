@@ -342,6 +342,16 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     const t = await p.evaluate(() => { TG.branch = branches()[0]; go('target'); return document.querySelector('#main').innerText; });
     ok(!/من\s[\d٠-٩,٫.]+\sكجم|\sكجم/.test(t), 'quantities shown in ranking');
   });
+  test('بحث إضافة الأصناف: بيتحدّث وانت بتكتب، ونجمي (جبنه*رومي)، ومن غير إعادة رسم الصفحة', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const m = monthOf(DATE); TG.branch = branches()[0]; const U = rankData(m, TG.branch); TG.dept = (U.find(x => x.p.type === 'sales') || U[0]).d; TG.mode = 'edit'; DRAFT = null; go('target');
+      const base = baseFor(m), names = Object.values(base).map(v => v.name); const target = names.find(n => n.split(' ').length >= 2) || names[0]; const words = target.split(' ');
+      const inp = document.querySelector('input[oninput^="itemSearch"]'); inp.value = words[0] + '*' + words[words.length - 1]; inp.dispatchEvent(new Event('input'));
+      const html = document.getElementById('itemList').innerText; const same = document.querySelector('input[oninput^="itemSearch"]') === inp;
+      inp.value = 'zzzzنادر'; inp.dispatchEvent(new Event('input')); const empty = document.getElementById('itemList').innerText.includes('مفيش صنف');
+      return { hit: html.includes(words[0]), same, empty }; });
+    ok(r.hit && r.same && r.empty, JSON.stringify(r));
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();
