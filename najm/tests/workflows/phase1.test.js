@@ -393,6 +393,10 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     await as(OPS); const t = await p.evaluate(() => { go('dash'); return document.querySelector('#main').innerText; });
     ok(!t.includes('متوسط تارجت الأقسام') && !t.includes('حضور النهارده'), 'branch cards still shown');
   });
+  test('مستني قرارك (مدير التشغيل): من غير أيام المراجعة وقرارات الـ HR (بتتشاف من تابها)', async () => {
+    await as(OPS); const t = await p.evaluate(() => { S.dayReview = { pending: [{ code: activeEmps()[0].code, day: '2026-11-04' }], done: [{ code: activeEmps()[0].code, day: '2026-11-04', kind: 'off', at: new Date().toISOString() }], plan: {} }; return opsPendingHTML(); });
+    ok(!t.includes('يوم فاضي محتاج مراجعة') && !t.includes('قرار من الـ HR'), t.slice(0, 200));
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();
