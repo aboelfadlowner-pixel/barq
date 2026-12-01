@@ -381,6 +381,12 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const txt = el().innerText; return { n, i0, i1, i2, paused, resumed, wrapped, noKg: !/كجم|كيلو/.test(txt), noAtt: !txt.includes('حضور النهارده') }; });
     ok(r.n >= 2 && r.i0 === 0 && r.i1 === 1 && r.i2 === 1 && r.paused && r.resumed && r.wrapped === 0 && r.noKg && r.noAtt, JSON.stringify(r));
   });
+  test('بانر لوحة الفروع: مشهد رجل النهارده دايمًا أول واحد (معلن أو مرشحين)', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { go('dash'); banGo(0); const first = document.querySelector('#ban .ban-scene').innerText; const keep = peekDay(DATE).winners; peekDay(DATE).winners = {};
+      go('dash'); const none = document.querySelector('#ban .ban-scene').innerText; peekDay(DATE).winners = keep; return { first, none }; });
+    ok(r.first.includes('رجل النهارده') && r.none.includes('رجل النهارده') && (r.none.includes('لسه ماتعلنش')), JSON.stringify(r).slice(0, 300));
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();
