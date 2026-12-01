@@ -895,6 +895,17 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     eq((await db.query("select count(*)::int n from najm_employees where active")).rows[0].n, before);
   });
 
+  test('تنبيه «لسه ماتقيّمش»: الموظف اللي بصم ومتقيّمش بيظهر عند المقيّم بتاعه، واللي اتقيّم أو مابصمش لأ', async () => {
+    const E = (await db.query("select code from najm_employees where branch=$1 and active and dept<>'قسم البقاله' and code not in (select emp_code from najm_users where coalesce(emp_code,'')<>'') order by code limit 3 offset 20", [B])).rows.map(r => r.code);
+    const [a1, a2, a3] = E; await db.query("delete from najm_ratings where day=$1 and code = any($2)", [D, E]);
+    await db.query("insert into najm_ratings(day, code, att, br) values ($1,$2,'on','{2,2,2,2}'),($1,$3,'late',null),($1,$4,'abs',null)", [D, a1, a2, a3]);   // a1 اتقيّم · a2 بصم ومتقيّمش · a3 غايب
+    const rep = (await db.query('select najm_unrated($1) r', [D])).rows[0].r;
+    const br = rep.raters.find(x => x.username === 'br');
+    const codes = br.missing.map(x => x.code);
+    ok(codes.includes(a2) && !codes.includes(a1) && !codes.includes(a3), 'branch manager missing: ' + JSON.stringify(codes));
+    await db.query("delete from najm_ratings where day=$1 and code = any($2)", [D, E]);
+  });
+
   test('هيد الكاشير: بيسجّل باندات على كاشيرات فرعه بس، النقط من الإعدادات، والتجميع للكل من غير تفاصيل', async () => {
     await save('ops', '0000', 'user', { username: 'hc1' }, { name: 'هيد كاشير', role: 'headcashier', branch: B, pin: '4545' });
     const c = (await db.query("select code from najm_employees where branch=$1 and active and dept='قسم الكاشير' and code not in (select emp_code from najm_users where coalesce(emp_code,'')<>'') order by code limit 1", [B])).rows[0].code;

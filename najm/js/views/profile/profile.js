@@ -113,7 +113,7 @@ function opsPendingHTML(){
     if(!W[b+'|'+g])items.push([`🏆 رجل اليوم ${esc(b)} · ${GROUP_NAME[g]} مستني اعتمادك`,`F.branch='${esc(b)}';go('day')`]);}
   const late=[];for(const[d,G]of Object.entries(S.closes||{}))for(const[gk,c]of Object.entries(G))if(c&&!c.closed_by&&c.penalty>0&&d>=ymd(new Date(Date.now()-7*864e5)))late.push(`${d} — ${gk.replace('|',' · ')}`);
   if(late.length)items.push([`⏰ ${fmt(late.length)} يوم ماتسلّمش في الميعاد (اتخصم تلقائي): ${esc(late.slice(0,3).join('، '))}`,"go('rate')"]);
-  return `<div class="card" style="margin-bottom:12px;border-color:var(--gold)"><h3>📥 مستني قرارك</h3>${items.length?items.map(([t,a])=>`<div class="kv"><span>${t}</span><button class="btn sm" onclick="${a}">افتح</button></div>`).join(''):'<div class="small muted">مفيش حاجة مستنياك 👏</div>'}</div>`;
+  return unratedHTML()+`<div class="card" style="margin-bottom:12px;border-color:var(--gold)"><h3>📥 مستني قرارك</h3>${items.length?items.map(([t,a])=>`<div class="kv"><span>${t}</span><button class="btn sm" onclick="${a}">افتح</button></div>`).join(''):'<div class="small muted">مفيش حاجة مستنياك 👏</div>'}</div>`;
 }
 
 // ---------- شكاوى العملاء على الموظف + الاعتراض ----------
@@ -243,4 +243,25 @@ function mgrCardProgressHTML(u){
     ${MC_LBL.map(([k,l])=>`<div class="kv"><span>${what[k]}</span><span style="min-width:55%;display:flex;align-items:center;gap:6px"><span style="flex:1;height:8px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${f[k]??0}%;background:var(--green)"></i></span><b>${f[k]??'—'}</b></span></div>`).join('')}
     <div class="kv"><span>🏷️ ألقابك</span><b>${f.titles?.length?f.titles.map(t=>`<span class="badge b-gold">${esc(t)}</span>`).join(' '):'<span class="muted">لسه — بتتحدد من المؤشرات</span>'}</b></div>
     <div class="small muted" style="margin-top:6px">التقييم الإجمالي = تقييم التشغيل + أداؤك كموظف. الفريق والتصويت والرجال بيدّوك ألقاب وأوسمة ونقاط سوق من غير ما يأثروا على التقييم. الأرقام من 30 لـ 99. اللي مفيهوش رقم (—) لسه مفيش بيانات عنه الشهر ده.</div></div>`;
+}
+
+// ---------- تقييم النهارده: مين من المقيّمين لسه ماقيّمش موظف بصم (الشرط: الموظف بصم اليوم ده) ----------
+function unratedReport(d=DATE){
+  const D=peekDay(d);const pun=activeEmps().filter(e=>WORK_ST.includes(D.att[e.code]));
+  const hasAcct=code=>(S.mgrs||S.users||[]).some(x=>x.active!==false&&String(x.emp_code)===String(code));
+  const raters=(S.mgrs||S.users||[]).filter(u=>['branch','shift','fresh','hygiene','cameras'].includes(u.role)&&u.active!==false);
+  const rows=raters.map(u=>{const f=RATE_FIELD[u.role];
+    const miss=pun.filter(e=>{if(!inScopeOf(u,e))return false;
+      if(u.role==='hygiene')return !(D.hy?.[e.code]||[]).some(v=>v!=null);
+      if(hasAcct(e.code))return false;
+      if(u.role==='cameras')return D.pray?.[e.code]==null||D.brk?.[e.code]==null;
+      return rateOf(d,f,e.code,true).arr==null;});
+    return {u,miss};});
+  return {punched:pun.length,rows};
+}
+function unratedHTML(){
+  const R=unratedReport(DATE);const late=R.rows.filter(x=>x.miss.length);
+  const body=late.length?late.map(x=>`<div class="kv" style="align-items:flex-start"><span><b>${esc(x.u.name)}</b> <span class="small muted">${ROLES[x.u.role]}${x.u.branch?' · '+esc(x.u.branch):''}</span><div class="small muted">${x.miss.slice(0,6).map(e=>esc(e.name.split(' ').slice(0,2).join(' '))).join('، ')}${x.miss.length>6?' …':''}</div></span><b style="color:var(--red)">${fmt(x.miss.length)} موظف</b></div>`).join('')
+    :`<div class="kv"><span style="color:var(--green)">✅ كل المقيّمين خلّصوا — مفيش موظف بصم ومتقيّمش</span><b>${fmt(R.punched)} حاضر</b></div>`;
+  return `<div class="card" style="margin-bottom:12px;border-color:${late.length?'#f3c3be':'var(--green)'}"><h3>📝 تقييم ${esc(DATE)} — ${late.length?'⏳ لسه ماتقيّمش':'✅ خلّص'}</h3><div class="small muted" style="margin-bottom:6px">الموظفين اللي بصّموا اليوم ده بس (${fmt(R.punched)}). التقييم المكمّل بيتحسب متقيّم.</div>${body}</div>`;
 }

@@ -448,6 +448,20 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     await p.evaluate(() => { shareCard('علاء', 92); });
     const d = await dl; ok(/\.png$/.test(d.suggestedFilename()), 'png download: ' + d.suggestedFilename());
   });
+  test('تنبيه التقييم عند التشغيل: الموظف اللي بصم ومتقيّمش بيظهر، واللي مابصمش لأ، ولما الكل يخلص بيقول خلّصوا', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const D = day(DATE); const save = { att: { ...D.att }, br: { ...D.br }, sh: { ...D.sh }, fr: { ...D.fr }, hy: { ...D.hy }, carry: { ...D.carry }, pray: { ...D.pray }, brk: { ...D.brk } };
+      const br = S.users.find(u => u.role === 'branch'); const e = activeEmps().find(x => x.branch === br.branch && inScopeOf(br, x) && !(S.users || []).some(u => u.emp_code === x.code));
+      for (const f of ['att', 'br', 'sh', 'fr', 'hy', 'carry', 'pray', 'brk']) D[f] = {};
+      const get = () => (unratedReport(DATE).rows.find(x => x.u.username === br.username) || { miss: [] }).miss.map(x => x.code);
+      const ro = window.rateOf; window.rateOf = () => ({ arr: null });   // موظف جديد من غير أي تقييم قديم يكمّل منه
+      D.att[e.code] = 'on'; const a = get().includes(e.code);   // بصم ومتقيّمش
+      window.rateOf = ro; D.br[e.code] = [2, 2, 2, 2]; const b = get().includes(e.code);   // اتقيّم
+      D.br = {}; D.att[e.code] = 'abs'; const c = get().includes(e.code);   // غايب
+      const html = (D.att = {}, unratedHTML()); for (const f of Object.keys(save)) D[f] = save[f];
+      return [a, b, c, html.includes('خلّص')]; });
+    eq(r, [true, false, false, true]);
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();
