@@ -24,7 +24,7 @@ function vReview(){
   const groups={};for(const p of R.pending){const e=emp(p.code);if(!e)continue;(groups[p.code]||(groups[p.code]={e,days:[]})).days.push(revDay(p.day));}
   const all=Object.values(groups).sort((a,b)=>b.days.length-a.days.length||a.e.name.localeCompare(b.e.name));
   const list=all.filter(g=>REV.shift==='all'||g.e.shift===REV.shift);
-  const nDone=R.done.filter(d=>emp(d.code)).length;
+  const doneL=R.done.filter(d=>emp(d.code)&&revDay(d.day)>='2026-12-01');const nDone=doneL.length;
   const pg=pageList('review'+REV.shift,list);
   const card=g=>revCardHTML(g,R);
   const doneRow=d=>{const e=emp(d.code);if(!e)return '';return `<tr><td>${revDM(d.day)}</td><td><b>${esc(e.name)}</b></td><td><span class="badge ${d.kind==='abs'?'b-red':d.kind==='leave'?'b-gold':'b-green'}">${REV_KIND[d.kind]}</span>${d.in?`<div class="small muted">دخول ${esc(d.in)}${d.out?' · خروج '+esc(d.out):''}</div>`:''}</td><td class="small">${esc(mgrName(d.by))}</td><td class="small muted">${new Date(d.at).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})}</td><td class="small">${esc(d.reason||'')}</td><td><button class="btn sm" onclick="reviewUndo('${esc(d.code)}','${revDay(d.day)}')">تراجع</button></td></tr>`;};
@@ -33,7 +33,7 @@ function vReview(){
     <div class="chips" style="margin-bottom:12px">${[['all','الكل'],['Night','ليل'],['Morning','صبح'],['Between','Between']].map(([k,t])=>`<button class="chip ${REV.shift===k?'on':''}" onclick="REV.shift='${k}';render()">${t}</button>`).join('')}</div>
     <h3 style="margin:14px 0 8px">كل الأيام المحتاجة مراجعة (الأكتر أيام فوق)</h3>
     ${list.length?pg.items.map(card).join('')+moreBtn(pg):'<div class="empty">مفيش أيام محتاجة مراجعة 👏</div>'}
-    ${nDone?`<div class="card"><h3>📜 القرارات اللي اتاخدت ${ops?'(كل الفروع)':''}</h3><div class="tbl-wrap" style="max-height:50vh"><table><thead><tr><th>اليوم</th><th>الموظف</th><th>القرار</th><th>مين</th><th>إمتى</th><th>السبب</th><th></th></tr></thead><tbody>${R.done.slice(0,60).map(doneRow).join('')}</tbody></table></div></div>`:''}`;
+    ${nDone?`<div class="card"><h3>📜 القرارات اللي اتاخدت ${ops?'(كل الفروع)':''}</h3><div class="tbl-wrap" style="max-height:50vh"><table><thead><tr><th>اليوم</th><th>الموظف</th><th>القرار</th><th>مين</th><th>إمتى</th><th>السبب</th><th></th></tr></thead><tbody>${doneL.slice(0,60).map(doneRow).join('')}</tbody></table></div></div>`:''}`;
 }
 const reviewForgotToggle=(code,day)=>{const el=document.getElementById(`rvf-${code}-${day}`);if(el)el.style.display=el.style.display==='none'?'flex':'none';};
 async function reviewForgot(code,day){
