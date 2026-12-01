@@ -670,6 +670,9 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     await save('hyz', '6171', 'rate', { day: D, code: m1 }, [2, 1, 2, 1, 2]);
     await save('br', '1111', 'rate', { day: D, code: m1 }, [2, 2, 2, 2]);
     await fails(save('cmr2', '4043', 'pray', { day: D, code: m1 }, { v: 1 }), /managers are not rated/);
+    // هيد الكاشير بيقيّم الكاشير بس: مش الكاميرات ومش هيد كاشير زيه، والهايجين بيقيّم هيد الكاشير عادي
+    await fails(save('hcr1', '4040', 'cashier_event', { id: 'z7' }, { code: m1, band: 'smile' }), /outside your scope/);
+    await save('hyz', '6171', 'rate', { day: D, code: h1 }, [2, 1, 2, 1, 2]);
     await db.query("update najm_users set emp_code=$2 where username=$1", ['cmr1', k1]);
     // الكاميرات: مفيش كاميرا بتقيّم كاميرا
     await fails(save('cmr2', '4043', 'pray', { day: D, code: k1 }, { v: 1 }), /managers are not rated/);
