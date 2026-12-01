@@ -1,5 +1,7 @@
 // نجم أبو الفضل — الصلاحيات: مين يشوف ويقيّم مين، وقفل اليوم
 // مدير الفريش: أقسامه من حسابه، ولو فاضية ← أقسام الفريش فود من الإعدادات (البقاله)
+// ليدر القسم (المصنع): موظفين مجموعته بس. مدير الفريش العادي: أقسامه (ومن غير موظفي المصنع)
+const freshScope=(u,e)=>(S.settings.ratingGroups||[]).some(g=>g.leader===u.username&&(g.members||[]).map(String).includes(String(e.code)))||(!isLeaderBr(e)&&freshDepts(u).includes(e.dept));
 const freshDepts=u=>(u?.depts&&u.depts.length)?u.depts:(S.settings.freshDepts||[]);
 // اللي ليه حساب مدير مبيتقيّمش (المدير بيقيّم موظفين) — بيفضل في رجل اليوم والعامل المثالي
 // اللي ليه حساب مبيتقيّمش من حد (المدير بيقيّم موظفين، ومدير التشغيل بيقيّم المديرين والكاميرات) — ومفيش حد بيقيّم اللي بنفس صلاحيته
@@ -15,7 +17,7 @@ function inScope(e){
   if(USER.role==='shift'&&!userGroups(USER).includes(shiftGroup(e.shift))) return false;   // Between مع الليل
   if(USER.role==='shift'&&isFresh(e)) return false;   // البقاله: مدير الفرع + مدير الفريش بس
   if(USER.role==='headcashier'&&e.dept!==(S.settings.cashierDept||'قسم الكاشير')) return false;   // هيد الكاشير: كاشيرات فرعه
-  if(USER.role==='fresh'&&!freshDepts(USER).includes(e.dept)) return false;
+  if(USER.role==='fresh'&&!freshScope(USER,e)) return false;
   return true;
 }
 function deptInScope(branch,dept){

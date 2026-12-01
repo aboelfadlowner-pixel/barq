@@ -401,6 +401,17 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     const r = await p.evaluate(() => ({ ain: isFresh({ dept: 'قسم البقاله', branch: 'عين شمس' }), bit: isFresh({ dept: 'قسم البقاله', branch: 'البيطاش الرئيسي' }) }));
     eq(r, { ain: false, bit: true });
   });
+  test('مجموعات المصنع: التشغيل يعملها من الإعدادات، والليدر بيشوف مجموعته بس مع فلتر المجموعات', async () => {
+    await as(OPS);
+    const f = await p.evaluate(() => { const es = activeEmps().filter(e => e.branch === 'المصنع').slice(0, 3); return es.map(e => e.code); });
+    ok(f.length === 3, 'factory employees in demo');
+    await p.evaluate(codes => { S.settings.ratingGroups = [{ id: 'g1', name: 'التعبئة', leader: 'ldr', members: [codes[0], codes[1]] }, { id: 'g2', name: 'التغليف', leader: '', members: [codes[2]] }]; go('settings'); }, f);
+    ok((await main()).includes('التعبئة') && (await main()).includes('مجموعات المصنع'), 'settings card lists groups');
+    eq(await p.evaluate(codes => [isFresh({ branch: 'المصنع', dept: 'x' }), groupOf(codes[2]).name], f), [true, 'التغليف']);
+    await as({ username: 'ldr', name: 'ليدر', role: 'fresh', branch: 'المصنع', shift: '', depts: [] });
+    eq(await p.evaluate(codes => codes.map(c => inScope(emp(c))), f), [true, true, false]);
+    await p.evaluate(() => { S.settings.ratingGroups = []; });
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();

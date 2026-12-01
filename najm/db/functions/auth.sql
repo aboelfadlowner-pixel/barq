@@ -3,7 +3,10 @@
 -- الفريش فود مش في كل الفروع: الفروع المستثناة (الافتراضي عين شمس) مفيهاش مدير فريش، فالمدير المباشر = مدير الفرع + مدير الشيفت زي أي قسم
 create or replace function public.najm_fresh_dept(p_dept text, p_branch text, p_settings jsonb)
 returns text language sql stable set search_path = public as $$
-  select case when p_branch = any (array(select jsonb_array_elements_text(coalesce(p_settings->'freshExceptBranches', '["عين شمس"]'::jsonb)))) then null else p_dept end;
+  -- المصنع (leaderBranches): مدير المصنع + ليدر القسم، من غير شيفتات — بيتحسب زي الفريش (نص / نص)
+  select case when p_branch = any (array(select jsonb_array_elements_text(coalesce(p_settings->'leaderBranches', '["المصنع"]'::jsonb)))) then '__leader'
+              when p_branch = any (array(select jsonb_array_elements_text(coalesce(p_settings->'freshExceptBranches', '["عين شمس"]'::jsonb)))) then null
+              else p_dept end;
 $$;
 revoke all on function public.najm_fresh_dept(text, text, jsonb) from public, anon, authenticated;
 
@@ -70,8 +73,12 @@ returns boolean language sql stable security definer set search_path = public as
       -- هيد الكاشير: كاشيرات فرعه بس (قسم الكاشير)
       and (u.role <> 'headcashier' or e.dept = coalesce((select data->>'cashierDept' from najm_settings where id = 1), 'قسم الكاشير'))
       -- مدير الفريش: أقسامه من حسابه، ولو فاضية ← أقسام الفريش فود من الإعدادات (البقاله)
-      and (u.role <> 'fresh' or e.dept = any (case when coalesce(array_length(u.depts, 1), 0) > 0 then u.depts
-            else array(select jsonb_array_elements_text(coalesce((select data->'freshDepts' from najm_settings where id = 1), '["قسم البقاله"]'::jsonb))) end))) end;
+      -- ليدر القسم: موظفين مجموعته (settings.ratingGroups) بس، وباقي مديري الفريش بالأقسام (ومن غير موظفي المصنع)
+      and (u.role <> 'fresh' or exists (select 1 from najm_settings st, jsonb_array_elements(coalesce(st.data->'ratingGroups', '[]'::jsonb)) g
+              where st.id = 1 and g->>'leader' = u.username and (g->'members') ? e.code)
+           or (public.najm_fresh_dept(e.dept, e.branch, (select data from najm_settings where id = 1)) is distinct from '__leader'
+               and e.dept = any (case when coalesce(array_length(u.depts, 1), 0) > 0 then u.depts
+                 else array(select jsonb_array_elements_text(coalesce((select data->'freshDepts' from najm_settings where id = 1), '["قسم البقاله"]'::jsonb))) end)))) end;
 $$;
 
 revoke all on function public.najm_in_scope(public.najm_users, text) from public, anon, authenticated;

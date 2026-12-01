@@ -1,8 +1,9 @@
 // نجم أبو الفضل — تاب تقييم اليوم (المديرين والهايجين)
+let RG={g:'all'};
 function vRate(){
   if(isCam())return vRateCams();
   if(isHC())return vRateHC();
-  const list=filtered(true).filter(ratable);const D=peekDay(DATE);const field=isOps()?null:RATE_FIELD[USER.role];const rf=isOps()?'ops':field;   // مدير التشغيل بيقيّم بدل أي مدير ناقص (نص النجمة الناقصة بس)
+  const base=filtered(true).filter(ratable);const gs=ratingGroups().filter(g=>base.some(e=>(g.members||[]).map(String).includes(String(e.code))));const list=RG.g==='all'||!gs.length?base:base.filter(e=>(groupOf(e.code)?.id||'none')===RG.g);const D=peekDay(DATE);const field=isOps()?null:RATE_FIELD[USER.role];const rf=isOps()?'ops':field;   // مدير التشغيل بيقيّم بدل أي مدير ناقص (نص النجمة الناقصة بس)
   /* البصمة من الشيت — المديرين بيشوفوها بس، والتشغيل بيعدّل استثناء بسبب */const canAtt=isOps();const CL=critList(USER.role);const withPray=hasPrayItem();
   const off=e=>D.att[e.code]==='abs'||isOffSt(D.att[e.code]);
   const left=field?list.filter(e=>!dayLocked(e)&&!off(e)&&!rateDone(DATE,field,e.code)):[];
@@ -19,11 +20,12 @@ function vRate(){
   ${!isOps()&&list.some(dayLocked)?'<div class="lock" style="margin-bottom:10px">🔒 تقييم اليوم ده مقفول (اتقفل اليوم، أو اتعلن رجل اليوم، أو اليوم عدّى أكتر من يوم) — أي تعديل عن طريق مدير التشغيل.</div>':''}
   <div class="lock" style="margin-bottom:10px">${STARS_TXT()}</div>
   ${filterBar({scoped:true})}
+  ${gs.length?`<div class="chips" style="margin-bottom:10px">${[['all','كل المجموعات'],...gs.map(g=>[g.id,g.name]),['none','من غير مجموعة']].map(([k,t])=>`<button class="chip ${RG.g===k?'on':''}" onclick="RG.g='${esc(k)}';render()">${esc(t)}</button>`).join('')}</div>`:''}
   <div class="grid g-emp">${(PG=>PG.items.map(e=>{
     const s=score(DATE,e.code);const R=rf&&!isHy()?rateOf(DATE,rf,e.code,true):null;const arr=(isHy()?D[field][e.code]:R?.arr)||[];const myC=cardsOf(e.code,DATE,DATE,true);
     const lk=dayLocked(e);const medal=medalOf(e.code,monthOf(DATE));
     return `<div class="card" id="rc-${e.code}" style="${lk&&!isOps()?'opacity:.6;pointer-events:none':''}">${lk?'<div class="small" style="color:var(--red);font-weight:800">🔒 مقفول</div>':''}
-      <div class="emp-top" style="margin-bottom:6px">${ava(e)}<div><div class="emp-name">${esc(e.name)}${medal?' <span title="وسام برق">🏅</span>':''}</div><div class="small muted">${esc(e.job)} · ${esc(e.dept)} · ${esc(e.shift)}</div></div></div>
+      <div class="emp-top" style="margin-bottom:6px">${ava(e)}<div><div class="emp-name">${esc(e.name)}${medal?' <span title="وسام برق">🏅</span>':''}</div><div class="small muted">${esc(e.job)} · ${esc(e.dept)} · ${esc(e.shift)}${groupOf(e.code)?` · <b>${esc(groupOf(e.code).name)}</b>`:''}</div></div></div>
       ${canAtt?`<div class="seg att" style="margin-bottom:6px;width:100%;display:flex">${Object.entries(ATT).map(([k,v])=>`<button style="flex:1;padding:3px 2px;font-size:11px" data-v="${k}" class="${s.st===k?'on':''}" onclick="setAtt('${e.code}','${k}')">${v}</button>`).join('')}</div>`:`<div class="small" style="margin-bottom:4px">🖐️ البصمة: <b>${s.st?ATT[s.st]:'<span class="muted">لسه ماوصلتش من الشيت</span>'}</b></div>`}
       ${D.attTime?.[e.code]?`<div class="small muted">وقت البصمة: ${esc(D.attTime[e.code])}</div>`:''}${canAtt?'<div class="small muted" style="margin-bottom:4px">البصمة من الشيت أوتوماتيك — غيّرها بس في حالة استثنائية (بسبب)</div>':''}
       ${R?.carried&&R.arr?`<div class="row small" style="justify-content:space-between;color:var(--muted);margin:2px 0">🔁 مكمّل من تقييم ${R.from?`يوم ${esc(R.from.slice(8))}`:'قبل كده'}${rateStale(DATE,rf,e.code)?`<button class="btn sm" onclick="confirmRate('${e.code}')">✔ تأكيد</button>`:''}</div>`:''}
@@ -37,7 +39,7 @@ function vRate(){
         ${myC.map(c=>`<span class="badge ${c.color==='red'?'b-red':c.color==='green'?'b-green':'b-gold'}" title="${esc(c.reason)}">${cardStatus(c)==='approved'?'':'⏳ '}<i class="fcard ${c.color}"></i></span>`).join('')}</div>`}
     </div>`;}).join('')+moreBtn(PG))(pageList('rate',list))||'<div class="empty">مفيش موظفين في نطاقك</div>'}</div>`;
 }
-const STARS_TXT=()=>`البصمة ${S.settings.att.on} نجمة · المدير المباشر نجمة (50% مدير الفرع + 50% مدير الشيفت${S.settings.freshDepts.length?` — وفي ${esc(S.settings.freshDepts.join('، '))}: ثلث لكل واحد مع مدير الفريش فود`:''}) · الهايجين نجمة · الصلاة عند المدير ½ (كل ${RATE_EVERY} أيام) · الكاميرات ½ (الصلاة ¼ + البريك ¼ كل يوم) · 🏅 وسام برق +${fmt(medalPts())} نقطة.`;
+const STARS_TXT=()=>`البصمة ${S.settings.att.on} نجمة · المدير المباشر نجمة (50% مدير الفرع + 50% مدير الشيفت${S.settings.freshDepts.length?` — وفي ${esc(S.settings.freshDepts.join('، '))}: مدير الفرع + مدير الفريش فود (نص ونص)`:''} — والمصنع: مدير المصنع + ليدر القسم (نص ونص)) · الهايجين نجمة · الصلاة عند المدير ½ (كل ${RATE_EVERY} أيام) · الكاميرات ½ (الصلاة ¼ + البريك ¼ كل يوم) · 🏅 وسام برق +${fmt(medalPts())} نقطة.`;
 // مدير الفرع / الشيفت: البند الخامس = الصلاة (2 ملتزم · 1 بيقطع · 0 مبيصليش) — بيكمّل كل 4 أيام زي باقي التقييم
 const hasPrayItem=()=>['branch','shift','ops'].includes(USER?.role);
 const critLen=()=>isHy()?5:CRITERIA.length+(hasPrayItem()?1:0);

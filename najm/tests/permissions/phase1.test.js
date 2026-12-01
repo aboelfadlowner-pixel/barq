@@ -855,6 +855,22 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     await save('fr1', '5151', 'rate', { day: D, code: g }, [2, 2, 2, 2]);
   });
 
+  test('المصنع: ليدر القسم بيقيّم ناس مجموعته بس، والتقييم نص مدير المصنع ونص الليدر', async () => {
+    const F = 'المصنع';
+    const E = (await db.query("select code, dept from najm_employees where branch=$1 and active and code not in (select emp_code from najm_users where coalesce(emp_code,'')<>'') order by code limit 3", [F])).rows;
+    ok(E.length === 3, 'factory employees');
+    await save('ops', '0000', 'user', { username: 'ld1' }, { name: 'ليدر', role: 'fresh', branch: F, pin: '6161', depts: [] });
+    await save('ops', '0000', 'user', { username: 'fm' }, { name: 'مدير المصنع', role: 'branch', branch: F, pin: '6262' });
+    const st = (await db.query('select data from najm_settings where id=1')).rows[0].data;
+    await save('ops', '0000', 'settings', {}, { ...st, ratingGroups: [{ id: 'g1', name: 'التعبئة', leader: 'ld1', members: [E[0].code, E[1].code] }] });
+    await fails(save('ld1', '6161', 'rate', { day: D, code: E[2].code }, [2, 2, 2, 2]), /outside your scope/);
+    await save('ld1', '6161', 'rate', { day: D, code: E[0].code }, [2, 2, 2, 2]);
+    await save('fm', '6262', 'rate', { day: D, code: E[0].code }, [2, 2, 0, 0]);
+    const sc = (await db.query("select najm_score(r, najm_fresh_dept($2,$3,$4::jsonb), $4::jsonb) s from najm_ratings r where r.day=$1 and r.code=$5", [D, E[0].dept, F, JSON.stringify(st), E[0].code])).rows[0].s;
+    eq([sc.fresh, +sc.parts.br, +sc.parts.fr], [true, 0.5, 1]);
+    await save('ops', '0000', 'settings', {}, st);
+  });
+
   test('هيد الكاشير: بيسجّل باندات على كاشيرات فرعه بس، النقط من الإعدادات، والتجميع للكل من غير تفاصيل', async () => {
     await save('ops', '0000', 'user', { username: 'hc1' }, { name: 'هيد كاشير', role: 'headcashier', branch: B, pin: '4545' });
     const c = (await db.query("select code from najm_employees where branch=$1 and active and dept='قسم الكاشير' and code not in (select emp_code from najm_users where coalesce(emp_code,'')<>'') order by code limit 1", [B])).rows[0].code;
