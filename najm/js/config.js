@@ -12,7 +12,7 @@ const CASHIER_BANDS_DEF=[{id:'barcode_found',t:'اكتشف خطأ باركود',
   {id:'smile',t:'ابتسم للعميل',pts:20},{id:'closing_ok',t:'قفل تقفيلة صحيحة',pts:20},{id:'forgot_items',t:'منسيات عميل',pts:-20},{id:'customer_issue',t:'مشكلة مع عميل',pts:-20},{id:'no_receipt',t:'عدم إعطاء الريسيت',pts:-20}];
 const CAM_Q = .25;   // الكاميرات: الصلاة ¼ + البريك ¼ كل يوم
 const ATT = {on:'في ميعاده', late:'تأخير بسيط', vlate:'تأخير كبير', xlate:'تأخير فوق الحد', abs:'غياب', off:'راحة', leave:'إجازة'};   // فوق الحد = حاضر بس من غير نجوم بصمة
-const ROLES = {ops:'مدير التشغيل', branch:'مدير الفرع', shift:'مدير الشيفت', fresh:'مدير الفريش فود', hygiene:'مسؤول الهايجين', cameras:'مراقب الكاميرات', headcashier:'هيد الكاشير', hr:'الـ HR'};
+const ROLES = {ops:'مدير التشغيل', branch:'مدير الفرع', shift:'مدير الشيفت', fresh:'مدير الفريش / ليدر القسم', hygiene:'مسؤول الهايجين', cameras:'مراقب الكاميرات', headcashier:'هيد الكاشير', hr:'الـ HR'};
 const RATE_FIELD = {branch:'br', shift:'sh', fresh:'fr', ops:'ops', hygiene:'hy'};
 // الهايجين = اللبس بس (النضافة جزء من مؤشرات الأقسام في التارجت). التيشرت إجباري على الكل، والباقي مسؤول الهايجين بيختار لو «مش مطلوب»
 const HY_CRITERIA = ['التيشرت','الإيبرون','الكاسكيت','الأفرهيد (غطا الشعر)','الجلافز'];
