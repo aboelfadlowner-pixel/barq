@@ -524,7 +524,7 @@ begin
       'pending', coalesce((select jsonb_agg(jsonb_build_object('code', r.code, 'day', r.day) order by r.code, r.day) from najm_ratings r
           where r.att = 'abs' and r.att_src = 'sheet' and r.att_raw = '-' and r.day <= (now() at time zone 'Africa/Cairo')::date   -- لحد النهارده: بعد تحديث 7 م الفاضي بيتحسب غياب ويظهر للـ HR في نفس اليوم
             and not public.najm_month_final(to_char(r.day, 'YYYY-MM'))
-            and exists (select 1 from najm_leave_plan l where l.code = r.code and to_char(l.day, 'YYYY-MM') = to_char(r.day, 'YYYY-MM'))
+            and (r.day >= coalesce((select nullif(data->>'monthlyOffFrom', '')::date from najm_settings where id = 1), date '2026-12-01') or exists (select 1 from najm_leave_plan l where l.code = r.code and to_char(l.day, 'YYYY-MM') = to_char(r.day, 'YYYY-MM')))   -- من ديسمبر: اللي مالوش جدول كمان (الزيادة عن 4 أيام فاضية)
             and not exists (select 1 from najm_leave_plan l where l.code = r.code and l.day = r.day)), '[]'),
       'done', coalesce((select jsonb_agg(jsonb_build_object('code', d.code, 'day', d.day, 'kind', d.kind, 'reason', d.reason, 'by', d.by_user, 'at', d.at, 'in', d.t_in, 'out', d.t_out) order by d.at desc)
           from (select * from najm_day_reviews d0 where not public.najm_month_final(to_char(d0.day, 'YYYY-MM')) order by d0.at desc limit 300) d), '[]'),
