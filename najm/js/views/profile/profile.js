@@ -48,26 +48,33 @@ function rateLeft(u){
 }
 function mgrProfileHTML(u,self){
   const m=monthOf(DATE);const me=mgrEmp(u);const ops=u.role==='ops';
-  const head=`<div class="card" style="margin-bottom:12px"><div class="row" style="gap:14px;align-items:flex-start">${ops?(me?ava(me,'xl'):`<div class="ava xl">${esc((u.name||'?')[0])}</div>`):mgrFutCard(u,'sm')}
-    <div style="flex:1;min-width:200px"><h2 style="margin:0">${self?'👋 أهلاً ':''}${esc(u.name)}</h2><div class="muted">${ROLES[u.role]||''}${userBranches(u).length?' · '+esc(userBranches(u).join('، ')):''}${userShifts(u).length?' · شيفت '+esc([...new Set(userShifts(u).map(s=>GROUP_NAME[shiftGroup(s)]||s))].join(' + ')):''}</div></div></div></div>`;
-  let tasks='';
+  const rk=ops?[]:mgrRanks(),ri=ops?-1:rk.findIndex(x=>x.u.username===u.username);
+  const hdr=`<h2 style="margin:0">${self?'👋 أهلاً '+esc((u.name||'').split(' ')[0]):esc(u.name)}</h2><div class="muted">${esc(u.name)}${me?' · كود '+esc(me.code):''}</div>
+    <div class="muted small">${ROLES[u.role]||''}${userBranches(u).length?' · '+esc(userBranches(u).join('، ')):''}${userShifts(u).length?' · شيفت '+esc([...new Set(userShifts(u).map(s=>GROUP_NAME[shiftGroup(s)]||s))].join(' + ')):''}</div>`;
+  const head=ops?`<div class="card" style="margin-bottom:12px"><div class="row" style="gap:14px;align-items:flex-start">${me?ava(me,'xl'):`<div class="ava xl">${esc((u.name||'?')[0])}</div>`}<div style="flex:1;min-width:200px">${hdr}</div></div></div>`
+   :`<div class="card" style="margin-bottom:12px"><div class="row" style="gap:16px;align-items:flex-start">${mgrFutCard(u,'sm')}
+      <div style="flex:1;min-width:220px">${hdr}
+        <div class="row" style="margin-top:8px;gap:6px">${ri>=0?`<span class="badge b-blue">#${fmt(ri+1)} في دوري المديرين</span>`:''}${mgrMonth(u,m,DATE).wins?`<span class="badge b-gold">🏆 ${fmt(mgrMonth(u,m,DATE).wins)} رجل يوم من فريقك</span>`:''}</div>
+        ${self?`<div class="row" style="margin-top:10px;gap:6px"><button class="btn sm pri" onclick="go('rate')">📝 تقييم اليوم</button><button class="btn sm" onclick="mgrChangePin()">🔑 تغيير الرقم السري</button><button class="btn sm" onclick="openLogin()">خروج</button></div>`:''}
+      </div></div></div>`;
+  let tasks='',closeBar='';
   if(self){const r=rateLeft(u);
     tasks=`<div class="card" style="margin-bottom:12px"><h3>✅ مهام النهارده (${esc(DATE)})</h3>
       ${r?`<div class="kv"><span>📝 التقييم</span><b>${r.left?`فاضل <span style="color:var(--red)">${fmt(r.left)}</span> من ${fmt(r.total)} موظف`:`<span style="color:var(--green)">✔ خلّصت (${fmt(r.total)})</span>`}</b></div>${r.left?'<button class="btn sm pri" onclick="go(\'rate\')">كمّل التقييم ←</button>':''}`:''}
-    </div>${closeBarHTML()}`;}
+    </div>`;closeBar=closeBarHTML();}
   const pend=ops&&self?opsPendingHTML():'';
   const where=ops?'':mgrCardProgressHTML(u);
-  let league='',team='',given='',mgrs='';
+  let league='',hist='',team='',given='',mgrs='';
   if(!ops&&u.role!=='hygiene'){
     const sc=mgrScore(u,m,DATE),mm=mgrMonth(u,m,DATE);
-    league=`<div class="card"><h3>🏟️ نقطك في دوري المديرين — ${monthName(m)}</h3>
+    league=`<div class="card"><h3>🏟️ ${monthName(m)} — دوري المديرين</h3>
       <div class="kv"><span>التقييم المجمّع</span><b>${fmt(sc.score)}/100</b></div>
       <div class="kv"><span>تقييم التشغيل ليك</span><b>${fmt(sc.opsPct)}%</b></div>
       <div class="kv"><span>مستوى فريقك</span><b>${fmt(sc.teamPct)}%</b></div>
       <div class="kv"><span>🗳️ أصوات الموظفين</span><b>${fmt(sc.votes)}</b></div>
       <div class="kv"><span>🏆 رجال يوم من فريقك</span><b>${fmt(mm.wins)}</b></div>
-      <div class="kv"><span>💰 رصيدك</span><b>${fmt(balanceOf(u.username))} نقطة</b></div>
-      <h3 style="margin:10px 0 4px">📜 الحركات (المكافآت وخصومات التأخير)</h3>${mgrHistoryHTML(u.username)}</div>`;
+      <div class="kv"><span>💰 رصيدك</span><b>${fmt(balanceOf(u.username))} نقطة</b></div></div>`;
+    hist=`<div class="card"><h3>📜 الحركات (المكافآت وخصومات التأخير)</h3>${mgrHistoryHTML(u.username)}</div>`;
   }
   if(!ops){
     const L=activeEmps().filter(e=>inScopeOf(u,e)).map(e=>({e,s:score(DATE,e.code),ms:msOf(e)})).sort((a,b)=>(b.ms.kpiPts??-1)-(a.ms.kpiPts??-1));
@@ -83,8 +90,8 @@ function mgrProfileHTML(u,self){
       ${L.map(x=>`<tr style="cursor:pointer" onclick="openMgrProfile('${esc(x.u.username)}')"><td><b>${esc(x.u.name)}</b><div class="small muted">${ROLES[x.u.role]||''}</div></td><td class="small">${esc(x.u.branch||'')}</td><td>${fmt(x.score)}/100</td><td>${fmt(x.bal)}</td></tr>`).join('')}
       </tbody></table></div><div class="small muted" style="margin-top:6px">وبروفايل أي موظف من «🗂️ ملفات الموظفين» أو بالضغط على اسمه في أي مكان.</div></div>`;
   }
-  return `<div style="max-width:980px;margin:0 auto">${head}${where}${tasks}${pend}<div class="grid g-2">${league}${team}${given}${mgrs}</div>
-    ${self?`<div class="row" style="margin-top:10px"><button class="btn sm" onclick="mgrChangePin()">🔑 تغيير الرقم السري</button><button class="btn sm" onclick="openLogin()">خروج</button></div>`:''}</div>`;
+  return `<div style="max-width:980px;margin:0 auto">${head}${ops?`${tasks}${closeBar}${pend}`:`<div class="grid g-2" style="margin-bottom:12px">${tasks||''}${league}</div>${closeBar}${where}`}<div class="grid g-2">${team}${given}${hist}${mgrs}</div>
+    ${self&&ops?`<div class="row" style="margin-top:10px"><button class="btn sm" onclick="mgrChangePin()">🔑 تغيير الرقم السري</button><button class="btn sm" onclick="openLogin()">خروج</button></div>`:''}</div>`;
 }
 function openMgrProfile(un){const u=(S.mgrs||S.users||[]).find(x=>x.username===un);if(!u)return;openModal(`<button class="x" onclick="closeModal()">✕</button>${mgrProfileHTML(u,false)}`);}
 
