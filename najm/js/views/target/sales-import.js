@@ -3,6 +3,7 @@
 let IMP=null;
 function importSales(monthly=false){
   pickFile('.xlsx,.xls,.csv',async f=>{
+    if(!sheetFileOk(f))return;
     let rows;try{rows=await readSheet(f);}catch(e){toast('الملف مش مقروء');return;}
     const H=findHeader(rows,{code:/^(كود|الكود|كود الصنف|كود تعريف المنتج|باركود|sku|code|barcode)/,name:/^(اسم الصنف|الصنف|اسم المنتج|المنتج|product|item|name)/,qty:/(صافي الكميه|الكميه|كميه|quantity|qty)/,branch:/^(الفرع|فرع|branch)/});
     if(!H){toast('مش لاقي عناوين الأعمدة');return;}

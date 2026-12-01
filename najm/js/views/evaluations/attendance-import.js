@@ -3,6 +3,7 @@
 let ATT_IMP=null;
 function importAttendance(){
   pickFile('.xlsx,.xls,.csv',async f=>{
+    if(!sheetFileOk(f))return;
     let rows;try{rows=await readSheet(f);}catch(e){toast('الملف مش مقروء');return;}
     if(isMonthSheet(rows))return importMonthSheet(f,rows);   // شيت الحضور الشهري
     const H=findHeader(rows,{code:/^(كود|الكود|code|رقم الموظف|id)/,att:/^(atte|حضور|الحاله|الحالة|status)/,time:/(وقت الحضور|check ?in|in time|الدخول)/});
