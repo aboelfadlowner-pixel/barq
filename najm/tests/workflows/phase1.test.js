@@ -372,6 +372,15 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       return { g: [g.includes('الفريش فود'), g.includes('مدير الشيفت')], o: [o.includes('مدير الشيفت'), o.includes('الفريش فود')] }; });
     eq([r.g, r.o], [[true, false], [true, false]]);
   });
+  test('بانر لوحة الفروع: مشاهد بتتبدّل لوحدها، وبيقف ويكمل، ومكانه بيفضل بعد إعادة الرسم، ومفيش كميات', async () => {
+    await as(OPS);
+    const r = await p.evaluate(async () => { go('dash'); const el = () => document.getElementById('ban'); const n = el().querySelectorAll('.ban-scene').length;
+      const on = () => [...el().querySelectorAll('.ban-scene')].findIndex(s => s.classList.contains('on'));
+      const i0 = on(); banGo(1); const i1 = on(); render(); const i2 = on();   // إعادة رسم الصفحة ماترجّعش لأول مشهد
+      banToggle(); const paused = BAN.paused; banToggle(); const resumed = !BAN.paused; banGo(n - 1); banGo(n); const wrapped = on();
+      const txt = el().innerText; return { n, i0, i1, i2, paused, resumed, wrapped, noKg: !/كجم|كيلو/.test(txt) }; });
+    ok(r.n >= 2 && r.i0 === 0 && r.i1 === 1 && r.i2 === 1 && r.paused && r.resumed && r.wrapped === 0 && r.noKg, JSON.stringify(r));
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();
