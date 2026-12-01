@@ -4,6 +4,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+// «يوم الشغل»: بعد 12 بالليل وقبل ساعة البداية (الافتراضي 6 الصبح، settings.dayStartHour) لسه يوم امبارح — عشان تقييم شيفت الليل ميتسجلش على اليوم الجديد
+const bizToday=()=>{let h=6;try{const v=S?.settings?.dayStartHour;if(v!=null&&v!==''&&+v>=0&&+v<=12)h=+v;}catch(e){}return ymd(new Date(Date.now()-h*36e5));};
 const monthOf=d=>d.slice(0,7);
 const daysInMonth=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const monthDays=(m,upto)=>{const n=daysInMonth(m);const out=[];for(let i=1;i<=n;i++){const d=`${m}-${pad(i)}`;if(upto&&d>upto)break;out.push(d);}return out;};
