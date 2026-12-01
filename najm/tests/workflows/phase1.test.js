@@ -437,7 +437,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const exp = s.ownPct == null ? Math.round(s.opsPct) : Math.round((s.opsPct * W.ops + s.ownPct * W.own) / (W.ops + W.own));
       const t = JSON.stringify(Object.keys(mgrCardStats(u)).filter(k => ['ops', 'own', 'team', 'votes', 'wins', 'titles'].includes(k)));
       const all = managers().flatMap(x => mgrTitles(x)); return [W, s.score === exp, t, all.every(x => ['جوارديولا التشغيل', 'تيكي تاكا التشغيل', 'القائد', 'المطوّر', 'الملتزم'].includes(x)), MGR_CRITERIA.length]; });
-    eq(r, [{ ops: 50, own: 50 }, true, '["ops","own","team","titles","votes","wins"]', true, 4]);
+    eq(r, [{ ops: 50, own: 50 }, true, '["ops","own","team","votes","wins","titles"]', true, 4]);
   });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
