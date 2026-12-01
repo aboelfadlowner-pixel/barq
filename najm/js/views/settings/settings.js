@@ -209,18 +209,17 @@ const rgEmps=()=>activeEmps().filter(e=>(S.settings.leaderBranches||['المصن
 function ratingGroupsCardHTML(){
   const G=ratingGroups(),all=rgEmps(),inG=new Set(G.flatMap(g=>(g.members||[]).map(String)));
   return `<div class="card"><div class="sec-title"><h3>🏭 مجموعات ${esc(rgBranch())} (التقييم)</h3><button class="btn pri sm" onclick="rgEdit()">+ مجموعة</button></div>
-   <div class="small muted" style="margin-bottom:6px">${esc(rgBranch())} شيفت واحد من غير مديري شيفتات: التقييم المباشر نص من مدير المصنع ونص من ليدر القسم. الليدر بيشوف ناس مجموعته بس. (الحساب: دور «مدير الفريش / ليدر القسم»)</div>
+   <div class="small muted" style="margin-bottom:6px">${esc(rgBranch())} شيفت واحد من غير مديري شيفتات: التقييم المباشر نص من مدير المصنع ونص من ليدر القسم. الليدر بيشوف ناس مجموعته بس. الليدر بتختاره من موظفي المصنع وبيتعمله حساب تلقائي (رقم مؤقت يظهر لك مرة واحدة).</div>
    ${G.length?G.map(g=>`<div class="row" style="justify-content:space-between;border-top:1px dashed var(--line);padding:6px 0"><div><b>${esc(g.name)}</b> <span class="small muted">${fmt((g.members||[]).length)} موظف · الليدر: ${esc(g.leader?mgrName(g.leader):'— مفيش —')}</span></div><button class="btn sm" onclick="rgEdit('${esc(g.id)}')">تعديل</button></div>`).join(''):'<div class="small muted">لسه مفيش مجموعات.</div>'}
    <div class="small" style="margin-top:6px">من غير مجموعة: <b>${fmt(all.filter(e=>!inG.has(String(e.code))).length)}</b> من ${fmt(all.length)} موظف</div></div>`;
 }
 function rgEdit(id){
   const G=ratingGroups();const g=id?G.find(x=>x.id===id):{id:'',name:'',leader:'',members:[]};if(!g)return;
   const mem=new Set((g.members||[]).map(String));const other=new Map();G.filter(x=>x.id!==g.id).forEach(x=>(x.members||[]).forEach(c=>other.set(String(c),x.name)));
-  const leaders=(S.users||[]).filter(u=>u.role==='fresh'&&u.active!==false);
+  const lu=(S.users||[]).find(u=>u.username===g.leader),lcode=lu?.emp_code||(emp(g.leader)?g.leader:'');
   openModal(`<button class="x" onclick="closeModal()">✕</button><h2>${id?'تعديل المجموعة':'مجموعة جديدة'}</h2>
    <label>اسم المجموعة<br><input class="inp" id="rg_name" style="width:100%" value="${esc(g.name)}" placeholder="مثلاً: خط التعبئة"></label>
-   <label style="display:block;margin-top:8px">الليدر<br><select class="inp" id="rg_leader"><option value="">— من غير ليدر —</option>${leaders.map(u=>`<option value="${esc(u.username)}" ${g.leader===u.username?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label>
-   ${leaders.length?'':'<div class="small muted">اعمل حساب بدور «مدير الفريش / ليدر القسم» (فرع المصنع) الأول.</div>'}
+   <label style="display:block;margin-top:8px">الليدر <span class="small muted">(من موظفي المصنع — لو معندوش حساب بيتعمله حساب تلقائي)</span><br><select class="inp" id="rg_leader"><option value="">— من غير ليدر —</option>${rgEmps().map(e=>`<option value="${esc(e.code)}" ${String(lcode)===String(e.code)?'selected':''}>${esc(e.name)} — ${esc(e.code)}</option>`).join('')}</select></label>
    <div style="margin-top:8px"><b>الأعضاء</b> <span class="small muted">(الموظف في مجموعة واحدة بس — لو اخترته هنا بيتشال من التانية)</span>
     <input class="inp" id="rg_q" style="width:100%;margin:6px 0" placeholder="بحث بالاسم أو الكود" oninput="rgFilter(this.value)">
     <div style="max-height:40vh;overflow:auto" id="rg_list">${rgEmps().map(e=>`<label class="row rg-row" data-q="${esc(e.name+' '+e.code)}" style="gap:8px;padding:3px 0"><input type="checkbox" value="${esc(e.code)}" ${mem.has(String(e.code))?'checked':''}> ${esc(e.name)} <span class="small muted">${esc(e.code)}${other.has(String(e.code))?' · حاليًا في «'+esc(other.get(String(e.code)))+'»':''}</span></label>`).join('')}</div></div>
@@ -229,12 +228,22 @@ function rgEdit(id){
 function rgFilter(q){q=(q||'').trim();document.querySelectorAll('#rg_list .rg-row').forEach(r=>{r.style.display=!q||starMatch(q,r.dataset.q)?'':'none';});}
 async function rgSave(id){
   const name=document.getElementById('rg_name').value.trim();if(!name){toast('اكتب اسم المجموعة');return;}
-  const leader=document.getElementById('rg_leader').value;
+  const lcode=document.getElementById('rg_leader').value;let leader='',tmpU=null;
+  if(lcode){const e=emp(lcode);let u=(S.users||[]).find(x=>String(x.emp_code)===String(lcode));
+    if(u&&u.role!=='fresh'){toast('الموظف ده عنده حساب بدور تاني ('+(ROLES[u.role]||u.role)+') — اختار ليدر تاني');return;}
+    if(!u){const un=String(lcode).toLowerCase();if((S.users||[]).some(x=>x.username===un)){toast('اسم الدخول '+un+' مستخدم');return;}
+      u={username:un,name:e.name,role:'fresh',branch:e.branch,branches:[],shift:'',shifts:[],depts:[],active:true,emp_code:String(lcode)};tmpU=u;}
+    leader=u.username;}
   const members=[...document.querySelectorAll('#rg_list input:checked')].map(x=>x.value);
   let G=ratingGroups().map(g=>({...g,members:(g.members||[]).filter(c=>!members.includes(String(c)))}));   // الموظف في مجموعة واحدة
   const gid=id||('g'+Date.now().toString(36));
   const rec={id:gid,name,leader,members};
   G=id?G.map(g=>g.id===id?rec:g):[...G,rec];
-  closeModal();setS('ratingGroups',G);render();
+  closeModal();
+  if(tmpU){S.users.push(tmpU);const r=await push('user',{username:tmpU.username},{name:tmpU.name,role:'fresh',branch:tmpU.branch,branches:[],shift:'',shifts:[],depts:[],active:true,pin:''});
+    if(r===false){S.users=S.users.filter(x=>x!==tmpU);return;}
+    await pushM('user_emp',{username:tmpU.username},{emp_code:tmpU.emp_code});const pin=r?.pin||(!LIVE?newTmpPin():null);if(pin){tmpU.pin=pin;}
+    setS('ratingGroups',G);render();if(pin)showTmpPin(tmpU,pin);return;}
+  setS('ratingGroups',G);render();
 }
 async function rgDel(id){if(!await askConfirm('مسح المجموعة؟ ناسها بيرجعوا من غير مجموعة.'))return;closeModal();setS('ratingGroups',ratingGroups().filter(g=>g.id!==id));render();}
