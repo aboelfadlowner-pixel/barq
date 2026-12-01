@@ -381,11 +381,13 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const txt = el().innerText; return { n, i0, i1, i2, paused, resumed, wrapped, noKg: !/كجم|كيلو/.test(txt), noAtt: !txt.includes('حضور النهارده') }; });
     ok(r.n >= 2 && r.i0 === 0 && r.i1 === 1 && r.i2 === 1 && r.paused && r.resumed && r.wrapped === 0 && r.noKg && r.noAtt, JSON.stringify(r));
   });
-  test('بانر لوحة الفروع: مشهد رجل النهارده أول واحد (معلن أو مرشحين) ومن غير جملة «بيظهر هنا»', async () => {
+  test('بانر لوحة الفروع: رجل النهارده أول مشهد دايمًا — فاضي لحد الاعتماد وبعدها بيظهروا', async () => {
     await as(OPS);
-    const r = await p.evaluate(() => { go('dash'); banGo(0); const first = document.querySelector('#ban .ban-scene').innerText; const keep = peekDay(DATE).winners; peekDay(DATE).winners = {};
-      go('dash'); const none = document.querySelector('#ban .ban-scene').innerText; peekDay(DATE).winners = keep; return { first, none }; });
-    ok(r.first.includes('رجل النهارده') && !r.none.includes('بيظهر هنا أول ما مدير التشغيل يعتمده') && (!r.none.includes('رجل النهارده') || r.none.includes('لسه ماتعلنش')), JSON.stringify(r).slice(0, 300));
+    const r = await p.evaluate(() => { const keep = peekDay(DATE).winners; peekDay(DATE).winners = {}; go('dash'); banGo(0);
+      const sc = document.querySelector('#ban .ban-scene'); const empty = { title: sc.querySelector('h2').innerText, persons: sc.querySelectorAll('.person').length, txt: sc.innerText };
+      const k = Object.keys(S.days[DATE]?.att || {})[0] || activeEmps()[0].code; peekDay(DATE).winners = { 'البيطاش الرئيسي|Morning': [activeEmps().find(e => e.branch === 'البيطاش الرئيسي').code] }; go('dash'); banGo(0);
+      const full = document.querySelector('#ban .ban-scene').querySelectorAll('.person').length; peekDay(DATE).winners = keep; go('dash'); return { empty, full }; });
+    ok(r.empty.title.includes('رجل النهارده') && r.empty.persons === 0 && !/ماتعلنش|بيظهر/.test(r.empty.txt) && r.full >= 1, JSON.stringify(r).slice(0, 300));
   });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
