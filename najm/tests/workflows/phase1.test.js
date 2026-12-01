@@ -272,11 +272,11 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     eq(r, [0, 200, 2, 100]);
     await as(MAHMOUD);
   });
-  test('دوري المديرين: الكاميرات جوّاه (التشغيل بيقيّمها)، والهايجين وهيد الكاشير لأ', async () => {
+  test('دوري المديرين: الكاميرات والهايجين وهيد الكاشير بره الدوري (الكاميرات ليها قايمة خاصة عند التشغيل)', async () => {
     const r = await p.evaluate(() => { const roles = ['cameras', 'hygiene', 'headcashier']; const base = S.users.length;
       roles.forEach((role, i) => S.users.push({ username: 'rx' + i, name: 'x', role, branch: '', shift: '', depts: [], active: true }));
       const inL = roles.map((_, i) => managers().some(u => u.username === 'rx' + i)); S.users.length = base; return inL; });
-    eq(r, [true, false, false]);
+    eq(r, [false, false, false]);
   });
   test('مدير التشغيل يقدر يشيل صورة الموظف', async () => {
     await p.evaluate(() => { USER = { username: 'ops', role: 'ops', name: 'x', branch: '', shift: '', depts: [] }; window.__e = activeEmps()[3]; __e.photo = 'data:image/png;base64,AAAA'; __e.photoPos = '1,2,1.2'; removeMedia(__e.code, 'photo'); });
@@ -424,6 +424,13 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
   test('يوم الشغل: بعد 12 بالليل وقبل 6 الصبح لسه يوم امبارح (تقييم شيفت الليل)، ومن 6 اليوم الجديد', async () => {
     const at = iso => p.evaluate(iso => { const n = Date.now; Date.now = () => new Date(iso).getTime(); const r = bizToday(); Date.now = n; return r; }, iso);
     eq([await at('2026-11-19T00:40:00+02:00'), await at('2026-11-19T05:59:00+02:00'), await at('2026-11-19T06:05:00+02:00'), await at('2026-11-18T22:00:00+02:00')], ['2026-11-18', '2026-11-18', '2026-11-19', '2026-11-18']);
+  });
+  test('الكاميرات بره دوري المديرين: ليها قايمة تقييم خاصة عند التشغيل، وباقي تقييمها زي أي موظف', async () => {
+    await as(OPS); await p.evaluate(() => go('league'));
+    const h = await main();
+    ok(h.includes('تقييم فريق الكاميرات'), 'cameras box for ops');
+    eq(await p.evaluate(() => [managers().some(u => u.role === 'cameras'), mgrRanks().some(x => x.u.role === 'cameras')]), [false, false]);
+    eq(await p.evaluate(() => { const u = S.users.find(x => x.role === 'cameras'); const e = emp(u.emp_code); USER = { username: 'brx', role: 'branch', branch: e.branch, shift: '', depts: [] }; return !!e && ratableBy(USER, e); }), true);   // مدير الفرع بيقيّم موظف الكاميرات عادي
   });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
