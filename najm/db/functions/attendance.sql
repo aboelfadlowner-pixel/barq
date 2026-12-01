@@ -164,6 +164,32 @@ grant execute on function public.najm_att_sync_compact(text, text, text) to serv
 -- الموظفين من نفس شيت البصمة (راس كل بلوك): الكود · الاسم · القسم · الوظيفة · الفرع — مفيش فلوس
 -- موظف جديد بيتضاف (الشيفت من أكتر ميعاد وردية متكرر)، واللي اتغيّر اسمه أو قسمه أو وظيفته أو فرعه بيتعدّل (والنقل بيتسجل).
 -- قيم زي «#N/A» أو «لا يوجد» أو فرع مش عندنا بتتساب وبترجع في التقرير. الموظف الموقوف مبيرجعش لوحده.
+-- موظف مالوش جدول راحات في الشهر وماسجّلش بصمة آخر 7 أيام (بالنسبة لآخر يوم في الشيت) ← بيتشال من التقييمات (active=false) — مدير التشغيل يقدر يرجّعه
+-- اللي ليه حساب مدير مبيتشالش. اللي له جدول راحات بيفضل (أيامه الفاضية بتتراجع).
+-- حماية: لو أقل من p_min موظف بصّموا في آخر 7 أيام (شيت ناقص أو واقف) مبيتشالش حد
+create or replace function public.najm_prune_inactive(p_min int default 20)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare ref date; gone jsonb;
+begin
+  select max(r.day) into ref from najm_ratings r where r.att in ('on', 'late', 'vlate', 'xlate');
+  if ref is null then return '[]'::jsonb; end if;
+  if (select count(distinct r.code) from najm_ratings r where r.att in ('on', 'late', 'vlate', 'xlate') and r.day > ref - 7) < p_min then return '[]'::jsonb; end if;
+  with g as (
+    update najm_employees e set active = false, updated_at = now()
+    where e.active
+      and not exists (select 1 from najm_leave_plan lp where lp.code = e.code and lp.day >= date_trunc('month', ref)::date)
+      and not exists (select 1 from najm_ratings r where r.code = e.code and r.att in ('on', 'late', 'vlate', 'xlate') and r.day > ref - 7)
+      and not exists (select 1 from najm_users u where u.emp_code = e.code)
+    returning e.code, e.name, e.branch)
+  select coalesce(jsonb_agg(jsonb_build_object('code', code, 'name', name, 'branch', branch)), '[]') into gone from g;
+  if jsonb_array_length(gone) > 0 then
+    insert into najm_history(actor, kind, data) values ('system', 'emp_auto_off', jsonb_build_object('ref', ref, 'employees', gone));
+  end if;
+  return gone;
+end $$;
+revoke all on function public.najm_prune_inactive(int) from public, anon, authenticated;
+grant execute on function public.najm_prune_inactive(int) to service_role;
+
 create or replace function public.najm_emp_sync(p_rows jsonb, p_file text)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare cfg jsonb; x jsonb; e najm_employees; c text; nm text; dp text; jb text; br text; sh text; t int;
