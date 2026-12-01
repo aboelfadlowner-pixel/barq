@@ -221,6 +221,10 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const r = [rateOf('2026-11-30', 'br', c, true).arr != null, rateOf('2026-12-01', 'br', c, true).arr];
       [S.days['2026-11-28'], S.days['2026-11-30'], S.days['2026-12-01']] = keep; for (const d of ['2026-11-28', '2026-11-30', '2026-12-01']) if (!S.days[d]) delete S.days[d]; return r; }), [true, null]);
   });
+  test('البحث النجمي المتقدم: كلمات بأي ترتيب، * بالترتيب، والعربي متطبّع', async () => {
+    eq(await ev(() => [starMatch('جبنه رومي', 'جبنة رومي قديمة'), starMatch('رومي جبنه', 'جبنة رومي قديمة'), starMatch('جبنه*قديمه', 'جبنة رومي قديمة'), starMatch('قديمه*جبنه', 'جبنة رومي قديمة'),
+      starMatch('جبن*', 'جبنة'), starMatch('', 'أي حاجة'), starMatch('عسل نحل', 'عسل  أبيض'), starMatch('اوفكادو', 'أفوكادو')]), [true, true, true, false, true, true, false, false]);
+  });
   test('الترتيب: المؤهلين الأول، والجوايز للمؤهلين بس', async () => {
     const r = await ev(() => { const R = ranks(); const firstNot = R.rows.findIndex(x => !x.q.ok); return { okBefore: R.rows.slice(0, firstNot < 0 ? R.rows.length : firstNot).every(x => x.q.ok), prizeOnlyQualified: R.rows.every(x => !cupOf(prizeRank(x.e.code)) || x.q.ok) }; });
     ok(r.okBefore, 'non-qualified ranked before qualified'); ok(r.prizeOnlyQualified, 'prize for non-qualified');
