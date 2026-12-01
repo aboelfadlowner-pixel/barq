@@ -15,6 +15,9 @@ function lastMonthQty(month,branch,sku){const pm=prevMonth(month);const b=S.base
 // نسبة النقط اللي الموظف بياخدها من نقط التارجت/الكابتن حسب الإنجاز
 const tgtRatio=p=>p==null?null:(pts(p)||0)/100;
 const tgtCfg=(month,branch,dept)=>S.targets[month]?.[deptKey(branch,dept)]||null;
+// وحدة قياس تارجت القسم: كيلو (الافتراضي) أو وحدة/قطعة — بيحددها مدير التشغيل في تعديل التارجت، والكابتن بياخد وحدة قسمه
+const tgtUnitName=(month,branch,dept)=>tgtCfg(month,branch,dept)?.unit==='unit'?'وحدة':'كيلو';
+const unitOfEmp=(e,month)=>{const g=groupOfEmp(e,month);return g?tgtUnitName(month,g.branch,g.name):tgtUnitName(month,e?.branch,e?.dept);};
 // مجموعات تارجت مخصصة (من تصميم مدير التشغيل): تارجت باسم من عنده لموظف أو أكتر — بتتخزن جوه تارجت القسم (cfg.members = أكواد الأعضاء)
 const groupCfgs=month=>Object.entries(S.targets[month]||{}).filter(([,c])=>Array.isArray(c?.members)).map(([k,c])=>({key:k,branch:k.split('|')[0],name:k.slice(k.indexOf('|')+1),members:c.members.map(String),cfg:c}));
 const groupOfEmp=(e,month)=>groupCfgs(month).find(g=>g.members.includes(String(e?.code)))||null;
