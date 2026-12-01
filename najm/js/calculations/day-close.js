@@ -9,11 +9,12 @@ function closeOwners(gk){const [b,g]=gk.split('|');const L=managers();
   const sh=L.filter(u=>u.role==='shift'&&u.branch===b&&userGroups(u).includes(g)).map(u=>u.username);
   return sh.length?sh:L.filter(u=>u.role==='branch'&&u.branch===b).map(u=>u.username);}
 // الشيفتات اللي المدير الداخل مسؤول يقفلها
-function myCloseGroups(){if(!USER||isHy()||isLimited()||USER.role==='fresh')return [];
-  const bs=USER.role==='ops'?branches():userBranches(USER);const out=[];
+// قفل اليوم: مدير التشغيل بس (المديرين مبقوش بيقفلوا، عشان ساعات فيه ناس لسه هتتقيّم)
+function myCloseGroups(){if(!USER||USER.role!=='ops')return [];
+  const bs=branches();const out=[];
   for(const b of bs)for(const g of SHIFT_GROUPS){if(USER.role==='shift'&&!userGroups(USER).includes(g))continue;if(activeEmps().some(e=>e.branch===b&&shiftGroup(e.shift)===g))out.push(`${b}|${g}`);}
   return out;}
-const closeOn=()=>!!S.settings.closeStart;
+const closeOn=()=>false;   // مفيش خصم تأخير: المديرين مبيقفلوش اليوم
 const minsLate=(at,dl)=>Math.max(0,Math.round((at-dl)/60000));
 
 // مراحل اليوم لكل فرع وشيفت: 1 مفتوح ← 2 مراجعة (المدير سلّم يومه) ← 3 اعتماد رجل اليوم ← 4 مغلق (بعد الاعتماد على طول)

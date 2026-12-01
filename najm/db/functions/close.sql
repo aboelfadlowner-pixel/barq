@@ -37,6 +37,7 @@ returns void language plpgsql security definer set search_path = public as $$
 declare st jsonb; start date; pen numeric; g record; d date; dl timestamptz; own text[];
   today date := (now() at time zone 'Africa/Cairo')::date;
 begin
+  return;   -- قفل اليوم لمدير التشغيل بس (المديرين مبقوش بيقفلوا) ← مفيش خصم تأخير على حد
   select data into st from najm_settings where id = 1;
   start := nullif(st->>'closeStart', '')::date;
   if start is null then return; end if;

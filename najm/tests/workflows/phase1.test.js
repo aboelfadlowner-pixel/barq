@@ -20,27 +20,22 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
   test('مفيش فايز عنده كارت أصفر أو أحمر يومها أو أقل من 4 نجوم', async () => {
     eq(await p.evaluate(() => { const bad = []; for (const [d, D] of Object.entries(S.days)) for (const codes of Object.values(D.winners || {})) for (const c of codes) if (badCardOn(d, c) || score(d, c).total < 4) bad.push(d + ':' + c); return bad; }), []);
   });
-  test('مدير الصبح يشوف إغلاق شيفته بس، ويقفله ← التقييم يتقفل', async () => {
+  test('قفل اليوم لمدير التشغيل بس: المديرين مبيشوفوش زرار القفل، والتشغيل بيقفل ← التقييم يتقفل على المديرين', async () => {
     await p.evaluate(() => { DATE = todayC(); });
     await as(MAHMOUD); await p.evaluate(() => go('rate'));
-    eq(await p.evaluate(() => myCloseGroups()), ['البيطاش الرئيسي|Morning']);
+    eq(await p.evaluate(() => myCloseGroups()), []);
+    ok(!(await main()).includes('قفل اليوم'), 'manager sees close button');
+    await as(OPS); await p.evaluate(() => go('rate'));
+    ok((await p.evaluate(() => myCloseGroups())).includes('البيطاش الرئيسي|Morning'), 'ops close groups');
     await p.evaluate(() => { closeDay('البيطاش الرئيسي|Morning'); }); await answer();
     await p.waitForTimeout(200);
-    const r = await p.evaluate(() => { const c = closeOf(DATE, 'البيطاش الرئيسي|Morning'); const e = activeEmps().find(x => x.branch === 'البيطاش الرئيسي' && x.shift === 'Morning'); return [c?.closed_by, dayLocked(e)]; });
-    eq(r, ['mahmoud', true]);
-    ok((await main()).includes('اتقفل'));
+    await as(MAHMOUD);
+    const r = await p.evaluate(() => { const c = closeOf(DATE, 'البيطاش الرئيسي|Morning'); const e = activeEmps().find(x => x.branch === 'البيطاش الرئيسي' && x.shift === 'Morning' && x.dept !== 'قسم البقاله'); return [c?.closed_by, dayLocked(e)]; });
+    eq(r, ['ops', true]);
   });
   test('مدير الليل بيقيّم Between (Between مع الليل)', async () => {
     eq(await p.evaluate(w => { USER = w; const e = activeEmps().find(x => x.branch === 'البيطاش الرئيسي' && x.shift === 'Between' && x.dept !== 'قسم البقاله'); return inScope(e); }, ISLAM), true);
   });
-  test('الإغلاق المتأخر بيتخصم من المدير ويظهر في سجله', async () => {
-    const r = await p.evaluate(() => { const L = (S.ledger || []).filter(l => l.id.startsWith('late|')); return [L.length > 0, L.every(l => l.points === -S.settings.lateClosePenalty)]; });
-    eq(r, [true, true]);
-    await as(OPS); await p.evaluate(() => openMgrHistory('islam'));
-    const t = await p.evaluate(() => document.querySelector('#modal').innerText); await p.evaluate(() => closeModal());
-    ok(t.includes('تأخير تسليم يوم') || t.includes('مفيش حركات'), t.slice(0, 150));
-  });
-  let card;
   test('الموظف يدخل بكوده + الرقم السري (الغلط مبيدخلش)', async () => {
     card = await p.evaluate(() => S.cards.find(c => c.status === 'approved' && c.color === 'yellow' && !(S.appeals || []).some(a => a.cardId === c.id)));
     await as(null); await p.evaluate(() => { meLogout(); go('me'); });
