@@ -225,6 +225,20 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     eq(await ev(() => [starMatch('جبنه رومي', 'جبنة رومي قديمة'), starMatch('رومي جبنه', 'جبنة رومي قديمة'), starMatch('جبنه*قديمه', 'جبنة رومي قديمة'), starMatch('قديمه*جبنه', 'جبنة رومي قديمة'),
       starMatch('جبن*', 'جبنة'), starMatch('', 'أي حاجة'), starMatch('عسل نحل', 'عسل  أبيض'), starMatch('اوفكادو', 'أفوكادو')]), [true, true, true, false, true, true, false, false]);
   });
+  test('فرع الباريستا والايس كريم: مبيعات وتارجت لوحده، وناسه مع البيطاش في الشاشات', async () => {
+    eq(await ev(() => { const B = 'البيطاش الرئيسي', SH = 'الباريستا والايس كريم', D = 'قسم الايس كريم', m = monthOf(DATE);
+      const mem = unitMembers(m, SH, D), memB = unitMembers(m, B, D);
+      return [branches().includes(SH), salesBranches().includes(SH), deptsOf(B).includes(D), deptsOf(SH).includes(D), deptsOf(B, true).includes(D),
+        tgtBranchOf(B, D) === SH, tgtBranchOf(B, 'قسم الجبن') === B, mem.length > 0 && mem.every(e => e.branch === B && e.dept === D), mem.length === memB.length,
+        emp(mem[0].code).branch === B]; }), [false, true, false, true, true, true, true, true, true, true]);
+  });
+  test('تارجت المحل بياخد مبيعات المحل (وبيتحسب لقسمه من فرع البيطاش)', async () => {
+    eq(await ev(() => { const B = 'البيطاش الرئيسي', SH = 'الباريستا والايس كريم', D = 'قسم الايس كريم', m = monthOf(DATE), key = deptKey(SH, D); const keep = S.targets[m]?.[key];
+      S.targets[m] = S.targets[m] || {}; S.targets[m][key] = { type: 'sales', items: [{ key: 'zz1', name: 'ص' }], total: 100 };
+      const orig = salesAgg; window.salesAgg = (mm, br) => br === SH ? { zz1: { qty: 40 } } : {};
+      const a = deptProgress(m, SH, D, DATE)?.pct, b = deptProgress(m, B, D, DATE)?.pct, c = deptProgress(m, B, 'قسم الجبن', DATE);
+      window.salesAgg = orig; if (keep) S.targets[m][key] = keep; else delete S.targets[m][key]; return [a, b, c === null || c?.items?.every?.(i => i.key !== 'zz1')]; }), [40, 40, true]);
+  });
   test('الترتيب: المؤهلين الأول، والجوايز للمؤهلين بس', async () => {
     const r = await ev(() => { const R = ranks(); const firstNot = R.rows.findIndex(x => !x.q.ok); return { okBefore: R.rows.slice(0, firstNot < 0 ? R.rows.length : firstNot).every(x => x.q.ok), prizeOnlyQualified: R.rows.every(x => !cupOf(prizeRank(x.e.code)) || x.q.ok) }; });
     ok(r.okBefore, 'non-qualified ranked before qualified'); ok(r.prizeOnlyQualified, 'prize for non-qualified');

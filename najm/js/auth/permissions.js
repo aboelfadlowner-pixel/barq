@@ -20,7 +20,7 @@ function inScope(e){
 }
 function deptInScope(branch,dept){
   if(!USER) return false; if(USER.role==='ops') return true;
-  if(!inUserBranch(USER,branch)) return false;
+  if(!inUserBranch(USER,staffBranchOf(branch))) return false;
   if(USER.role==='fresh'&&!freshDepts(USER).includes(dept)) return false;
   return true;
 }

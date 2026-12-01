@@ -27,7 +27,7 @@ function defaultState(){
       mgrPoints:{rating:1,winner:20,gold:100,silver:60,bronze:40,top10:20,red:-10,bonus:50}
     },
     users:[{username:'ops',name:'مدير التشغيل',role:'ops',branch:'',shift:'',depts:[],pin:'0000',active:true}],
-    branches:[{name:'البيطاش الرئيسي',kind:'branch'},{name:'عين شمس',kind:'branch'},{name:'المصنع',kind:'factory'}],
+    branches:[{name:'البيطاش الرئيسي',kind:'branch'},{name:'الباريستا والايس كريم',kind:'shop',staff:'البيطاش الرئيسي',depts:['قسم الايس كريم']},{name:'عين شمس',kind:'branch'},{name:'المصنع',kind:'factory'}],
     employees,
     days:{}, targets:{}, captains:{}, sales:{}, baseSales:{}, kpiVals:{}, complaints:[], notes:[], cards:[],
     mgrCrit:{}, ledger:[], market:[], offers:[],
