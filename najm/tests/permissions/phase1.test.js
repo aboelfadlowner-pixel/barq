@@ -109,10 +109,10 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
   });
 
   // ---------------- إغلاق اليوم
-  test('مدير الصبح يقفل شيفته بس (وBetween مع الليل)', async () => {
-    await fails(save('shm', '2222', 'day_close', { day: D, gkey: B + '|Night' }), /outside your scope/);
-    await save('shm', '2222', 'day_close', { day: D, gkey: B + '|Morning' });
-    await fails(save('shm', '2222', 'day_close', { day: D, gkey: B + '|Morning' }), /already closed/);
+  test('قفل اليوم لمدير التشغيل بس: مدير الفرع والشيفت مبيقفلوش', async () => {
+    for (const [u, pin] of [['shm', '2222'], ['shn', '3333'], ['br', '1111']]) await fails(save(u, pin, 'day_close', { day: D, gkey: B + '|Morning' }), /operations manager only/);
+    await save('ops', '0000', 'day_close', { day: D, gkey: B + '|Morning' });
+    await fails(save('ops', '0000', 'day_close', { day: D, gkey: B + '|Morning' }), /already closed/);
   });
   test('بعد الإغلاق، مدير الشيفت ميقدرش يعدّل تقييم اليوم ده', async () => {
     const m = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept <> 'قسم البقاله' limit 1", [B])).rows[0].code;
@@ -120,29 +120,15 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     const n = (await db.query("select code from najm_employees where branch=$1 and shift='Between' and dept <> 'قسم البقاله' limit 1", [B])).rows[0].code;
     await save('shn', '3333', 'rate', { day: D, code: n }, [2, 2, 2, 2]);   // Between لسه مفتوح مع الليل
   });
-  test('مفيش خصم قبل ما التشغيل يحدد تاريخ البداية', async () => {
-    eq((await db.query("select count(*)::int n from najm_mgr_ledger where id like 'late|%'")).rows[0].n, 0);
-  });
-  test('بعد تاريخ البداية: الإغلاق المتأخر بيتخصم من المسؤول تلقائي', async () => {
+  test('مفيش خصم تأخير: المديرين مبيقفلوش اليوم، فحتى مع تاريخ بداية الخصم محدش بيتخصم', async () => {
     const st = (await db.query('select data from najm_settings where id=1')).rows[0].data;
     await save('ops', '0000', 'settings', {}, { ...st, closeStart: ago(3), closeAfterHours: 10, lateClosePenalty: 5 });
-    await save('shn', '3333', 'day_close', { day: ago(2), gkey: B + '|Night' });
-    const c = (await db.query('select closed_by, penalty, late_minutes, responsible from najm_day_closes where day=$1 and gkey=$2', [ago(2), B + '|Night'])).rows[0];
-    eq([c.closed_by, +c.penalty, c.responsible], ['shn', 5, ['shn']]); ok(c.late_minutes > 0);
-    eq(+(await db.query("select points from najm_mgr_ledger where username='shn' and id like 'late|' || $1 || '%'", [ago(2)])).rows[0].points, -5);
-  });
-  test('الأيام اللي محدش قفلها ← خصم تلقائي على المسؤول من غير التشغيل', async () => {
-    const r = (await db.query("select username, count(*)::int n, sum(points)::int p from najm_mgr_ledger where id like 'late|%' group by username order by username")).rows;
-    // صبح: 3 أيام فاتوا (ago3, ago2, ago1) · ليل: 3 (ago2 اتعلّم متأخر تلقائي وبعدين المدير قفله — الخصم مرة واحدة)
-    // آخر ميعاد لليل = بداية الشيفت + 10 ساعات (3 الفجر) — قبل 3 الفجر بتوقيت القاهرة يوم امبارح بالليل لسه ماعدّاش
-    const early = (await db.query("select extract(hour from now() at time zone 'Africa/Cairo') < 3 x")).rows[0].x, nn = early ? 2 : 3;
-    eq(r, [{ username: 'shm', n: 3, p: -15 }, { username: 'shn', n: nn, p: -5 * nn }]);
-    eq((await db.query("select count(*)::int n from najm_history where kind='day_late'")).rows[0].n, 3 + nn);
-  });
-  test('الخصم مبيتكررش لنفس اليوم', async () => {
-    await save('br', '1111', 'note', { id: 'n1', code: '125' }, { date: D, text: 'x' });
-    const early = (await db.query("select extract(hour from now() at time zone 'Africa/Cairo') < 3 x")).rows[0].x;
-    eq((await db.query("select count(*)::int n from najm_mgr_ledger where id like 'late|%'")).rows[0].n, early ? 5 : 6);
+    await save('br', '1111', 'note', { id: 'n1', code: '125' }, { date: D, text: 'x' });   // أي حفظ كان بيشغّل الخصم التلقائي
+    await save('ops', '0000', 'day_close', { day: ago(2), gkey: B + '|Night' });
+    const c = (await db.query('select closed_by, penalty from najm_day_closes where day=$1 and gkey=$2', [ago(2), B + '|Night'])).rows[0];
+    eq([c.closed_by, +c.penalty], ['ops', 0]); eq((await db.query("select count(*)::int n from najm_mgr_ledger where id like 'late|%'")).rows[0].n, 0);
+    eq((await db.query("select count(*)::int n from najm_history where kind='day_late'")).rows[0].n, 0);
+    await save('ops', '0000', 'settings', {}, st);
   });
 
   // ---------------- التصرف المثالي ½ فوق الـ 5 · رجل اليوم (سجل المرشحين + الحد) · تعديل التشغيل في يوم مغلق بسبب

@@ -30,7 +30,7 @@ begin
   if u.role = 'cameras' and p_kind not in ('pray', 'brk') then
     raise exception 'najm: cameras record prayer and break only' using errcode = '42501';
   end if;
-  if p_kind in ('winners','target','captain','base_sales','sales','complaint_decide','complaint_appeal_decide','att_bulk','employee','media','settings','private','user','card_approve','emp_pin','emp_pins_generate','medal','tgt_penalty','pray_review','alert_seen','leave_plan','att_appeal_decide')
+  if p_kind in ('winners','target','captain','day_close','base_sales','sales','complaint_decide','complaint_appeal_decide','att_bulk','employee','media','settings','private','user','card_approve','emp_pin','emp_pins_generate','medal','tgt_penalty','pray_review','alert_seen','leave_plan','att_appeal_decide')
      and u.role <> 'ops' then
     raise exception 'najm: operations manager only' using errcode = '42501';
   end if;
@@ -374,8 +374,7 @@ begin
       update najm_day_closes set closed_by = u.username, closed_at = now() where day = k_day and gkey = gk;  -- الخصم اتسجل قبل كده
     else
       select data into st from najm_settings where id = 1;
-      pen := case when now() > dl and nullif(st->>'closeStart', '') is not null and k_day >= (st->>'closeStart')::date
-                  then coalesce((st->>'lateClosePenalty')::numeric, 5) else 0 end;
+      pen := 0;   -- القفل لمدير التشغيل بس، فمفيش خصم تأخير على حد
       own := coalesce(public.najm_close_owners(gk), array[u.username]);
       insert into najm_day_closes(day, gkey, deadline, closed_by, closed_at, late_minutes, penalty, responsible)
         values (k_day, gk, dl, u.username, now(), greatest(0, (extract(epoch from now() - dl) / 60)::int), pen, case when pen > 0 then own end);
