@@ -20,7 +20,8 @@ function openEmp(code){
   const cal=Array(off).fill('<div style="border:0"></div>').concat(days.map(d=>{const s=score(d,code);const w=isWinner(d,code);const cs=S.cards.filter(c=>c.code===code&&c.date===d&&counted(c));return `<div class="${w?'w':''}"><div class="muted">${+d.slice(8)}</div>${s.st==='abs'?'<span style="color:var(--red)">غ</span>':s.total!=null?`<b>${fmt(s.total,2)}</b>`:''}${w?'🏆':''}${cs.map(c=>`<i class="fcard ${c.color}" style="width:8px;height:11px"></i>`).join('')}</div>`;})).join('');
   let crit='';
   if(mgr){
-    const rows=['br','sh','fr'].filter(f=>f!=='fr'||isFresh(e)).map(f=>{const sums=[0,0,0,0,0],cnt=[0,0,0,0,0];for(const d of days){const a=peekDay(d)[f][code];if(a)a.forEach((v,i)=>{if(v!=null){sums[i]+=v;cnt[i]++;}});}return {f,sums,cnt};});
+    const hasFr=days.some(d=>freshOn(e,d)),hasNon=days.some(d=>!freshOn(e,d));   // أقسام الفريش (البقاله والفاكهه): مدير الفرع + مدير الفريش بس — مدير الشيفت مالوش دعوة
+    const rows=['br','sh','fr'].filter(f=>f==='br'||(f==='fr'?hasFr:hasNon)).map(f=>{const sums=[0,0,0,0,0],cnt=[0,0,0,0,0];for(const d of days){const a=peekDay(d)[f][code];if(a)a.forEach((v,i)=>{if(v!=null){sums[i]+=v;cnt[i]++;}});}return {f,sums,cnt};});
     const nm={br:'مدير الفرع',sh:'مدير الشيفت',fr:'الفريش فود'};   // مدير التشغيل مبقاش بيقيّم موظفين
     crit=`<div class="card"><h3>تفاصيل البنود (للمديرين فقط)</h3><table><thead><tr><th>البند</th>${rows.map(r=>`<th>${nm[r.f]}</th>`).join('')}</tr></thead><tbody>${CRITERIA.map((c,i)=>`<tr><td class="small">${c}</td>${rows.map(r=>`<td>${r.cnt[i]?fmt(r.sums[i]/r.cnt[i],1):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }

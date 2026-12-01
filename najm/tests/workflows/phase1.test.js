@@ -370,6 +370,13 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     const t = await p.evaluate(() => { const e = activeEmps().find(x => x.dept !== 'قسم البقاله'); openEmp(e.code); const m = document.querySelector('#modal, .modal, #modalBody') || document.body; return m.innerText; });
     ok(t.includes('تفاصيل البنود') && t.includes('مدير الفرع') && t.includes('مدير الشيفت') && !/\sالتشغيل\s/.test(t.split('تفاصيل البنود')[1]?.slice(0, 200) || ''), 'ops column still shown');
   });
+  test('تفاصيل البنود: البقاله (فريش) مدير الفرع + الفريش بس، وباقي الأقسام مدير الفرع + الشيفت', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const get = e => { openEmp(e.code); const t = document.body.innerText; return (t.split('تفاصيل البنود')[1] || '').slice(0, 160); };
+      const g = get(activeEmps().find(x => x.dept === 'قسم البقاله')), o = get(activeEmps().find(x => x.dept !== 'قسم البقاله' && !isFresh(x)));
+      return { g: [g.includes('الفريش فود'), g.includes('مدير الشيفت')], o: [o.includes('مدير الشيفت'), o.includes('الفريش فود')] }; });
+    eq([r.g, r.o], [[true, false], [true, false]]);
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();
