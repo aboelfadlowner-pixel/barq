@@ -56,10 +56,10 @@ begin
     with r as (select * from _r where day <= lastd
                  and code in (select code from _r where day <= lastd and (public.najm_tmin(tin) is not null or leave is not null))
                  and code in (select code from najm_employees where active)),
-    c as (select r.*, case when leave is not null then 'leave'
-                           when public.najm_tmin(tin) is not null and public.najm_tmin(shift) is not null then
+    c as (select r.*, case when public.najm_tmin(tin) is not null and public.najm_tmin(shift) is not null then   -- بصمة ← حاضر حتى لو مكتوب له إجازة
                              (select case when dd <= grace then 'on' when dd <= latemax then 'late' when dd <= vlatemax then 'vlate' else 'xlate' end
                               from (select (public.najm_tmin(tin) - public.najm_tmin(shift) + 2160) % 1440 - 720 dd) z)
+                           when leave is not null then 'leave'
                            when tin is not null then null              -- وقت مش مقروء: بيتساب (مش غياب)
                            when (day >= today and not done_today) or (partial and day = lastd) then null   -- النهارده لسه شغال (أو آخر يوم في الشيت ناقص): اللي مابصمش لسه مبيتحسبش غياب ولا راحة
                            else 'noshow' end s,

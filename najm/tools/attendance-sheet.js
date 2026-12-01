@@ -82,7 +82,7 @@ if (flag === '--compact' && compactFile) {
     const toks = []; let any = false;
     for (let d = 1; d <= nDays; d++) {
       const r = D[d]; let t = '.';
-      if (r) { if (r.leave) { t = 'L'; any = true; } else if (tmin(r.in) != null) { const a = tmin(r.shift), b = tmin(r.in); if (a == null) t = 'x'; else { let x = b - a; if (x < -720) x += 1440; if (x > 720) x -= 1440; /* فرق أكتر من 4 ساعات = ميعاد الوردية مش مظبوط في الشيت (مش تأخير) ← بيتساب للمراجعة */ t = Math.abs(x) > 240 ? 'x' : String(Math.max(0, x)); } any = true; /* الساعات الفعلية (دقايق من نص الليل) للـ HR: «@دخول-خروج» */ const ti = tmin(r.in), to = tmin(r.out); if (withTimes) t += '@' + ti + (to != null ? '-' + to : ''); } else if (r.in) t = 'x'; else t = '-'; }
+      if (r) { if (r.leave && tmin(r.in) == null) { t = 'L'; any = true; } /* بصمة ← حاضر حتى لو مكتوب له إجازة */ else if (tmin(r.in) != null) { const a = tmin(r.shift), b = tmin(r.in); if (a == null) t = 'x'; else { let x = b - a; if (x < -720) x += 1440; if (x > 720) x -= 1440; /* فرق أكتر من 4 ساعات = ميعاد الوردية مش مظبوط في الشيت (مش تأخير) ← بيتساب للمراجعة */ t = Math.abs(x) > 240 ? 'x' : String(Math.max(0, x)); } any = true; /* الساعات الفعلية (دقايق من نص الليل) للـ HR: «@دخول-خروج» */ const ti = tmin(r.in), to = tmin(r.out); if (withTimes) t += '@' + ti + (to != null ? '-' + to : ''); } else if (r.in) t = 'x'; else t = '-'; }
       toks.push(t);
     }
     if (!any) continue;

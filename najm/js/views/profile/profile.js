@@ -24,7 +24,7 @@ function empProfileHTML(e){
         <div class="muted">${esc(e.name)} · كود ${esc(e.code)}</div>
         <div class="muted small">${esc(e.job||'')} · ${esc(e.dept)} · ${esc(e.branch)} · شيفت ${esc(e.shift)}</div>
         <div class="row" style="margin-top:8px;gap:6px">${R.branch[e.code]?`<span class="badge b-blue">#${fmt(R.branch[e.code])} في الفرع</span>`:''}${R.company[e.code]?`<span class="badge b-blue">#${fmt(R.company[e.code])} في المؤسسة</span>`:''}<span class="badge b-gold">🏆 ${fmt(ms.wins||0)} مرة رجل اليوم</span></div>
-        <div class="row" style="margin-top:10px;gap:6px"><button class="btn sm pri" onclick="go('vote')">🗳️ صوّت لمديرك</button><button class="btn sm" onclick="go('target')">🎯 تارجت قسمي</button><button class="btn sm" onclick="openCareer('${e.code}')">📜 ملفي الكامل</button>${ME_HASPIN?`<button class="btn sm" onclick="meChangePin()">🔑 تغيير الرقم السري</button>`:''}<button class="btn sm" onclick="meLogout()">خروج</button></div>
+        <div class="row" style="margin-top:10px;gap:6px"><button class="btn sm gold" onclick="shareCard('${esc(e.name.split(' ').slice(0,2).join(' '))}',${futStats(e).ovr??'null'})">📤 شارك كارتي</button><button class="btn sm pri" onclick="go('vote')">🗳️ صوّت لمديرك</button><button class="btn sm" onclick="go('target')">🎯 تارجت قسمي</button><button class="btn sm" onclick="openCareer('${e.code}')">📜 ملفي الكامل</button>${ME_HASPIN?`<button class="btn sm" onclick="meChangePin()">🔑 تغيير الرقم السري</button>`:''}<button class="btn sm" onclick="meLogout()">خروج</button></div>
       </div></div></div>
     <div class="grid g-2" style="margin-bottom:12px">
       <div class="card"><h3>⭐ نجومك النهارده (${esc(DATE)})</h3>${todayStarsHTML(e.code)}</div>
@@ -55,7 +55,7 @@ function mgrProfileHTML(u,self){
    :`<div class="card" style="margin-bottom:12px"><div class="row" style="gap:16px;align-items:flex-start">${mgrFutCard(u,'sm')}
       <div style="flex:1;min-width:220px">${hdr}
         <div class="row" style="margin-top:8px;gap:6px">${ri>=0?`<span class="badge b-blue">#${fmt(ri+1)} في دوري المديرين</span>`:''}${mgrMonth(u,m,DATE).wins?`<span class="badge b-gold">🏆 ${fmt(mgrMonth(u,m,DATE).wins)} رجل يوم من فريقك</span>`:''}</div>
-        ${self?`<div class="row" style="margin-top:10px;gap:6px"><button class="btn sm pri" onclick="go('rate')">📝 تقييم اليوم</button><button class="btn sm" onclick="mgrChangePin()">🔑 تغيير الرقم السري</button><button class="btn sm" onclick="openLogin()">خروج</button></div>`:''}
+        ${self?`<div class="row" style="margin-top:10px;gap:6px"><button class="btn sm pri" onclick="go('rate')">📝 تقييم اليوم</button><button class="btn sm gold" onclick="shareCard('${esc((u.name||'').split(' ').slice(0,2).join(' '))}',${mgrCardStats(u).ovr??'null'})">📤 شارك كارتي</button><button class="btn sm" onclick="mgrChangePin()">🔑 تغيير الرقم السري</button><button class="btn sm" onclick="openLogin()">خروج</button></div>`:''}
       </div></div></div>`;
   let tasks='',closeBar='';
   if(self){const r=rateLeft(u);
