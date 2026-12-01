@@ -27,7 +27,7 @@ function deptInScope(branch,dept){
   return true;
 }
 // ---------- Rating (managers) ----------
-const todayC=()=>ymd(new Date());
+const todayC=()=>bizToday();
 // اليوم بيتقفل للمديرين: لو اتعلن رجل اليوم، أو اتقفل اليوم، أو الشهر بقى نهائي، أو اليوم لسه ماجاش. الأيام القديمة في الشهر مفتوحة (تجربة أول شهر)
 const closeOf=(d,gk)=>S.closes?.[d]?.[gk]||null;
 function dayLocked(e){if(isOps())return false;const t=todayC();const W=peekDay(DATE).winners||{};const gk=groupKey(e);

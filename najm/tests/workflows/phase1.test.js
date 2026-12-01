@@ -421,6 +421,10 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     eq(r, [true, true, true, true, true, true]);
     eq(await p.evaluate(() => mgrProfileHTML(S.users.find(x => x.role === 'ops'), true).includes('كارتك وصل فين')), false);   // مدير التشغيل مالوش كارت
   });
+  test('يوم الشغل: بعد 12 بالليل وقبل 6 الصبح لسه يوم امبارح (تقييم شيفت الليل)، ومن 6 اليوم الجديد', async () => {
+    const at = iso => p.evaluate(iso => { const n = Date.now; Date.now = () => new Date(iso).getTime(); const r = bizToday(); Date.now = n; return r; }, iso);
+    eq([await at('2026-11-19T00:40:00+02:00'), await at('2026-11-19T05:59:00+02:00'), await at('2026-11-19T06:05:00+02:00'), await at('2026-11-18T22:00:00+02:00')], ['2026-11-18', '2026-11-18', '2026-11-19', '2026-11-18']);
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();

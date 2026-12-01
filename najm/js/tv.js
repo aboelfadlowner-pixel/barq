@@ -41,7 +41,7 @@ function tvInit(branch){
   addEventListener('resize',fit);fit();
   const tick=()=>{const n=new Date();$('#tvTime').textContent=n.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});$('#tvDate').textContent=n.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});};
   tick();setInterval(tick,1000);
-  setInterval(()=>{const today=ymd(new Date());if(DATE!==today){DATE=today;RANK_CACHE=null;LIVE?refresh(true):tvUpdate();}},60000);
+  setInterval(()=>{const today=bizToday();if(DATE!==today){DATE=today;RANK_CACHE=null;LIVE?refresh(true):tvUpdate();}},60000);
 }
 // the most recent day (today or up to 3 days back) whose man of the day was announced for this branch
 function tvWinnerDay(){for(let i=0;i<4;i++){const d=new Date(DATE);d.setDate(d.getDate()-i);const k=ymd(d);const W=Object.entries(peekDay(k).winners||{}).filter(([g])=>g.startsWith(TVB+'|'));if(W.length)return {day:k,list:W.flatMap(([g,codes])=>codes.map(c=>({e:emp(c),sh:g.split('|')[1]}))).filter(x=>x.e)};}return null;}
