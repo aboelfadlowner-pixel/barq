@@ -21,8 +21,9 @@ function openEmp(code){
   let crit='';
   if(mgr){
     const hasFr=days.some(d=>freshOn(e,d)),hasNon=days.some(d=>!freshOn(e,d));   // أقسام الفريش (البقاله والفاكهه): مدير الفرع + مدير الفريش بس — مدير الشيفت مالوش دعوة
-    const rows=['br','sh','fr'].filter(f=>f==='br'||(f==='fr'?hasFr:hasNon)).map(f=>{const sums=[0,0,0,0,0],cnt=[0,0,0,0,0];for(const d of days){const a=peekDay(d)[f][code];if(a)a.forEach((v,i)=>{if(v!=null){sums[i]+=v;cnt[i]++;}});}return {f,sums,cnt};});
-    const nm={br:'مدير الفرع',sh:'مدير الشيفت',fr:'الفريش فود'};   // مدير التشغيل مبقاش بيقيّم موظفين
+    const hasOps=days.some(d=>peekDay(d).ops?.[code]);   // تقييم مدير التشغيل (بدل مدير ناقص) لو اتسجّل
+    const rows=['br','sh','fr','ops'].filter(f=>f==='br'||(f==='ops'?hasOps:f==='fr'?hasFr:hasNon)).map(f=>{const sums=[0,0,0,0,0],cnt=[0,0,0,0,0];for(const d of days){const a=peekDay(d)[f][code];if(a)a.forEach((v,i)=>{if(v!=null){sums[i]+=v;cnt[i]++;}});}return {f,sums,cnt};});
+    const nm={br:'مدير الفرع',sh:'مدير الشيفت',fr:'الفريش فود',ops:'التشغيل (بدل)'};   // مدير التشغيل مبقاش بيقيّم موظفين
     crit=`<div class="card"><h3>تفاصيل البنود (للمديرين فقط)</h3><table><thead><tr><th>البند</th>${rows.map(r=>`<th>${nm[r.f]}</th>`).join('')}</tr></thead><tbody>${CRITERIA.map((c,i)=>`<tr><td class="small">${c}</td>${rows.map(r=>`<td>${r.cnt[i]?fmt(r.sums[i]/r.cnt[i],1):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
   const media=`${e.video?`<video src="${e.video}" controls playsinline style="width:100%;max-height:320px;margin-bottom:12px"></video>`:''}`;

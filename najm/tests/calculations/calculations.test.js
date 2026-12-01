@@ -239,6 +239,16 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const a = deptProgress(m, SH, D, DATE)?.pct, b = deptProgress(m, B, D, DATE)?.pct, c = deptProgress(m, B, 'قسم الجبن', DATE);
       window.salesAgg = orig; if (keep) S.targets[m][key] = keep; else delete S.targets[m][key]; return [a, b, c === null || c?.items?.every?.(i => i.key !== 'zz1')]; }), [40, 40, true]);
   });
+  test('مدير التشغيل بيقيّم بدل المدير الناقص (الواجهة): النص الناقص من تقييمه، والفريش من الفرع + الفريش', async () => {
+    eq(await ev(() => { const d = '2026-11-10', c = 'tst1', keep = S.days[d]; const e = { code: c, dept: 'قسم عادي' }, g = { code: c, dept: 'قسم البقاله' };
+      const mk = o => { S.days[d] = { ...EMPTY_DAY, att: { [c]: 'on' }, carry: {}, br: {}, sh: {}, fr: {}, ops: {}, ...o }; RANK_CACHE = null; };
+      const A = [2, 2, 2, 2];
+      mk({ br: { [c]: A } }); const a = mgrStar(d, c, e).mgr;                          // فرع بس
+      mk({ br: { [c]: A }, ops: { [c]: A } }); const b = mgrStar(d, c, e).mgr;         // + تشغيل عوّض الشيفت
+      mk({ br: { [c]: A }, sh: { [c]: [0, 0, 0, 0] }, ops: { [c]: A } }); const k = mgrStar(d, c, e).mgr;   // الاتنين قيّموا: التشغيل مبيتحسبش
+      mk({ br: { [c]: A }, sh: { [c]: [0, 0, 0, 0] }, ops: { [c]: A } }); const f = mgrStar(d, c, g).mgr;   // فريش: الشيفت مالوش دعوة، فالتشغيل عوّض الفريش
+      if (keep) S.days[d] = keep; else delete S.days[d]; RANK_CACHE = null; return [a, b, k, f]; }), [0.5, 1, 0.5, 1]);
+  });
   test('الترتيب: المؤهلين الأول، والجوايز للمؤهلين بس', async () => {
     const r = await ev(() => { const R = ranks(); const firstNot = R.rows.findIndex(x => !x.q.ok); return { okBefore: R.rows.slice(0, firstNot < 0 ? R.rows.length : firstNot).every(x => x.q.ok), prizeOnlyQualified: R.rows.every(x => !cupOf(prizeRank(x.e.code)) || x.q.ok) }; });
     ok(r.okBefore, 'non-qualified ranked before qualified'); ok(r.prizeOnlyQualified, 'prize for non-qualified');

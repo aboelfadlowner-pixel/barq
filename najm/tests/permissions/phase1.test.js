@@ -458,7 +458,8 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     const sc = async d => (await db.query("select public.najm_score(r, 'قسم الكاشير', (select data from najm_settings where id=1)) s from najm_ratings r where code=$1 and day=$2", [c, d])).rows[0].s;
     // الغياب: مفيش نجوم مديرين ولا صلاة — والتقييم المكمّل بيتحسب (بيقطع ← ربع نجمة صلاة على يوم 4)
     eq([(await sc('2025-03-03')).parts.br, (await sc('2025-03-03')).pray_star, (await sc('2025-03-04')).parts.br, (await sc('2025-03-04')).carry], [null, null, 0, ['br']]);
-    await fails(save('ops', '0000', 'rate', { day: D, code: c }, [2, 2, 2, 2]), /rates managers only/);
+    await save('ops', '0000', 'rate', { day: D, code: c, reason: 'x' }, [2, 2, 2, 2, 2]);   // مدير التشغيل بيقيّم بدل المدير الناقص
+    await save('ops', '0000', 'rate', { day: D, code: c, reason: 'x' }, null);
     const n = (await db.query("select code from najm_employees where branch=$1 and active and shift='Night' order by code limit 1 offset 8", [B])).rows[0].code;
     await fails(save('br', '1111', 'rate', { day: D, code: n }, [3, 2, 2, 2, 2]), /bad rating/);
     await save('br', '1111', 'rate', { day: D, code: n }, [2, 2, 2, 2, 1]);   // 5 بنود: الخامس الصلاة (بيقطع)
@@ -738,6 +739,18 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     eq((await rpc('select najm_my_history_days($1,$2,$3) r', [c, '', 'x'])).r, []);
   });
 
+  test('مدير التشغيل بيقيّم بدل المدير الناقص: النص الناقص من تقييمه، ولو الاتنين قيّموا تقييم التشغيل مبيتحسبش', async () => {
+    const c = (await db.query("select code from najm_employees where branch=$1 and dept<>'قسم البقاله' and shift='Night' and active and code not in (select emp_code from najm_users where coalesce(emp_code,'')<>'') limit 1 offset 9", [B])).rows[0].code;
+    await save('ops', '0000', 'att', { day: D, code: c, reason: 'x' }, { st: 'on' });
+    const star = async () => (await db.query("select (najm_score(r, e.dept, (select data from najm_settings where id=1))->>'mgr_star')::numeric s from najm_ratings r join najm_employees e on e.code=r.code where r.day=$1 and r.code=$2", [D, c])).rows[0].s;
+    await save('br', '1111', 'rate', { day: D, code: c }, [2, 2, 2, 2, 2]);
+    eq(+(await star()), 0.5);                                                                          // مدير الفرع بس: النص التاني صفر
+    await save('ops', '0000', 'rate', { day: D, code: c, reason: 'x' }, [2, 2, 2, 2, 2]);
+    eq(+(await star()), 1);                                                                            // التشغيل عوّض نص مدير الشيفت
+    await save('shn', '3333', 'rate', { day: D, code: c }, [0, 0, 0, 0, 0]);
+    eq(+(await star()), 0.5);                                                                          // الاتنين قيّموا: التشغيل مبيتحسبش
+    await db.query("delete from najm_ratings where day=$1 and code=$2", [D, c]);
+  });
   test('تقييم التشغيل للمديرين كل 4 أيام: بيكمّل على الأيام اللي بعده لحد ما يتغيّر، ومن غير ما يتقيّم مفيش نقط', async () => {
     const mr = (day, crit) => rpc("select najm_market_save($1,$2,'mgr_rate',$3::jsonb,$4::jsonb) r", ['ops', '0000', JSON.stringify({ day, username: 'br' }), JSON.stringify(crit)]);
     await db.query("delete from najm_mgr_ratings where username='br' and day between '2031-03-01' and '2031-03-31'");
