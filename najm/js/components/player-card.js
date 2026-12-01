@@ -37,3 +37,19 @@ function photoEditorReset(){PE.x=0;PE.y=0;PE.z=1;const img=$('#pe_card .fc-ph im
 function photoEditorClose(){PE=null;closeModal();}
 async function photoEditorSave(){if(!PE)return;const e=emp(PE.code);const v=(PE.x===0&&PE.y===0&&PE.z===1)?'':photoPosStr();e.photoPos=v;if(typeof noteMedia==='function')noteMedia(PE.code,'photoPos',v);save();
   const code=PE.code;PE=null;closeModal();render();if(await push('media',{code},{photo_pos:v})!==false)toast('✔ اتحفظ ضبط الصورة');}
+
+// كارت المدير: نفس شكل كارت الموظف، بأرقام دوري المديرين
+function mgrFutCard(u,cls=''){
+  const f=mgrCardStats(u),me=mgrEmp(u),first=mgrRanks()[0]?.u.username===u.username&&f.ovr!=null;const ed=first?'icon':f.tier;
+  const nm=(u.name||'').split(' ').slice(0,2).join(' ');const pp=me?photoPosOf(me):{x:0,y:0,z:1};
+  const ph=me?.photo?`<img src="${me.photo}" alt="" style="transform:translate(${pp.x}%,${pp.y}%) scale(${pp.z})" draggable="false">`:`<div class="fc-ini">${esc((u.name||'?').trim()[0])}</div>`;
+  const B=[];if(f.winsN)B.push({i:'👑',n:f.winsN,t:'رجال يوم من فريقك'});if(f.votesN)B.push({i:'🗳️',n:f.votesN,t:'أصوات الموظفين'});
+  return `<div class="fc ${ed} ${cls}"><div class="fc-frame"></div><div class="fc-body">
+    <div class="fc-ovr"><b>${f.ovr??'—'}</b><span>${esc((ROLES[u.role]||'').replace('مدير ','').replace('مسؤول ',''))}</span></div>
+    <div class="fc-bdg">${B.map(x=>`<i title="${esc(x.t)}">${x.i}<sub>${x.n}</sub></i>`).join('')}</div>
+    <div class="fc-halo"></div><div class="fc-ph${me?.photo?' has':''}">${ph}</div>
+    <div class="fc-low"><div class="fc-name">${esc(nm)}</div>
+      <div class="fc-icons"><span>🏪 ${esc((userBranches(u)[0]||'').replace('الرئيسي','').trim())}</span><i></i><img src="${LOGO_HEAD}" alt=""><i></i><span>${esc(me?.code||u.username)}</span></div>
+      <div class="fc-stats">${MC_LBL.map(([k,l])=>`<div><b>${f[k]??'—'}</b><span>${l}</span></div>`).join('')}</div>
+    </div><div class="fc-gem"></div></div><div class="fc-wing l"></div><div class="fc-wing r"></div></div>`;
+}

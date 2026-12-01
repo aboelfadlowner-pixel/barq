@@ -48,7 +48,7 @@ function rateLeft(u){
 }
 function mgrProfileHTML(u,self){
   const m=monthOf(DATE);const me=mgrEmp(u);const ops=u.role==='ops';
-  const head=`<div class="card" style="margin-bottom:12px"><div class="row" style="gap:14px">${me?ava(me,'xl'):`<div class="ava xl">${esc((u.name||'?')[0])}</div>`}
+  const head=`<div class="card" style="margin-bottom:12px"><div class="row" style="gap:14px;align-items:flex-start">${ops?(me?ava(me,'xl'):`<div class="ava xl">${esc((u.name||'?')[0])}</div>`):mgrFutCard(u,'sm')}
     <div style="flex:1;min-width:200px"><h2 style="margin:0">${self?'👋 أهلاً ':''}${esc(u.name)}</h2><div class="muted">${ROLES[u.role]||''}${userBranches(u).length?' · '+esc(userBranches(u).join('، ')):''}${userShifts(u).length?' · شيفت '+esc([...new Set(userShifts(u).map(s=>GROUP_NAME[shiftGroup(s)]||s))].join(' + ')):''}</div></div></div></div>`;
   let tasks='';
   if(self){const r=rateLeft(u);
@@ -56,6 +56,7 @@ function mgrProfileHTML(u,self){
       ${r?`<div class="kv"><span>📝 التقييم</span><b>${r.left?`فاضل <span style="color:var(--red)">${fmt(r.left)}</span> من ${fmt(r.total)} موظف`:`<span style="color:var(--green)">✔ خلّصت (${fmt(r.total)})</span>`}</b></div>${r.left?'<button class="btn sm pri" onclick="go(\'rate\')">كمّل التقييم ←</button>':''}`:''}
     </div>${closeBarHTML()}`;}
   const pend=ops&&self?opsPendingHTML():'';
+  const where=ops?'':mgrCardProgressHTML(u);
   let league='',team='',given='',mgrs='';
   if(!ops&&u.role!=='hygiene'){
     const sc=mgrScore(u,m,DATE),mm=mgrMonth(u,m,DATE);
@@ -82,7 +83,7 @@ function mgrProfileHTML(u,self){
       ${L.map(x=>`<tr style="cursor:pointer" onclick="openMgrProfile('${esc(x.u.username)}')"><td><b>${esc(x.u.name)}</b><div class="small muted">${ROLES[x.u.role]||''}</div></td><td class="small">${esc(x.u.branch||'')}</td><td>${fmt(x.score)}/100</td><td>${fmt(x.bal)}</td></tr>`).join('')}
       </tbody></table></div><div class="small muted" style="margin-top:6px">وبروفايل أي موظف من «🗂️ ملفات الموظفين» أو بالضغط على اسمه في أي مكان.</div></div>`;
   }
-  return `<div style="max-width:980px;margin:0 auto">${head}${tasks}${pend}<div class="grid g-2">${league}${team}${given}${mgrs}</div>
+  return `<div style="max-width:980px;margin:0 auto">${head}${where}${tasks}${pend}<div class="grid g-2">${league}${team}${given}${mgrs}</div>
     ${self?`<div class="row" style="margin-top:10px"><button class="btn sm" onclick="mgrChangePin()">🔑 تغيير الرقم السري</button><button class="btn sm" onclick="openLogin()">خروج</button></div>`:''}</div>`;
 }
 function openMgrProfile(un){const u=(S.mgrs||S.users||[]).find(x=>x.username===un);if(!u)return;openModal(`<button class="x" onclick="closeModal()">✕</button>${mgrProfileHTML(u,false)}`);}
@@ -221,3 +222,16 @@ async function careerMonth(code,m){const box=$('#cd');if(!box)return;box.innerHT
   box.innerHTML=`<h3 style="margin:6px 0 4px">⭐ نجوم ${esc(monthName(m))} يوم بيوم</h3><div class="tbl-wrap" style="max-height:340px;overflow:auto"><table><thead><tr><th>اليوم</th><th>البصمة</th><th>المدير</th><th>هايجين</th><th>صلاة</th><th>كاميرات</th><th>مثالي</th><th>الإجمالي</th><th></th></tr></thead><tbody>
     ${L.map(x=>`<tr><td>${esc(String(x.day).slice(8,10))}</td><td class="small">${esc(ATT[x.att]||'—')}${x.att_star!=null?' <b>'+f(x.att_star)+'</b>':''}</td><td>${f(x.mgr)}</td><td>${f(x.hy)}</td><td>${f(x.pray)}</td><td>${f(x.cam)}</td><td>${+x.bonus?'+'+f(x.bonus):'—'}</td><td><b>${f(x.total)}</b></td><td class="small">${x.win?'🏆 ':''}${x.green?'🟩'+x.green+' ':''}${x.yellow?'🟨'+x.yellow+' ':''}${x.red?'🟥'+x.red:''}</td></tr>`).join('')||'<tr><td colspan="9" class="muted">مفيش أيام متسجلة في الشهر ده</td></tr>'}</tbody></table></div>`;
   box.scrollIntoView?.({block:'nearest'});}
+
+// «كارتك وصل فين»: كل رقم من أرقام الكارت بنسبته، وترتيبك في دوري المديرين، والباقي للدرجة الجاية
+function mgrCardProgressHTML(u){
+  const f=mgrCardStats(u),R=mgrRanks(),i=R.findIndex(x=>x.u.username===u.username);
+  const next=f.ovr==null?null:f.ovr>=85?null:f.ovr>=70?85-f.ovr:70-f.ovr,nextName=f.ovr!=null&&f.ovr<70?'فضي':'ذهبي';
+  const what={ops:'تقييم مدير التشغيل ليك',team:'مستوى أداء فريقك',votes:'أصوات الموظفين لك',wins:'رجال اليوم من فريقك',disc:'الالتزام (من غير خصومات)'};
+  return `<div class="card" style="margin-bottom:12px"><h3>🃏 كارتك وصل فين — ${monthName(monthOf(DATE))}</h3>
+    <div class="kv"><span>التقييم الإجمالي</span><b>${f.ovr==null?'<span class="muted">لسه (محتاج رقمين على الأقل)</span>':f.ovr}</b></div>
+    ${i>=0&&f.ovr!=null?`<div class="kv"><span>ترتيبك في دوري المديرين</span><b>#${fmt(i+1)} من ${fmt(R.length)}</b></div>`:''}
+    ${next!=null?`<div class="kv"><span>باقي للكارت ال${nextName}</span><b>${fmt(next)} نقطة</b></div>`:f.ovr!=null?'<div class="kv"><span>الكارت</span><b>🥇 ذهبي</b></div>':''}
+    ${MC_LBL.map(([k,l])=>`<div class="kv"><span>${what[k]}</span><span style="min-width:55%;display:flex;align-items:center;gap:6px"><span style="flex:1;height:8px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${f[k]??0}%;background:var(--green)"></i></span><b>${f[k]??'—'}</b></span></div>`).join('')}
+    <div class="small muted" style="margin-top:6px">الأرقام من 30 لـ 99. اللي مفيهوش رقم (—) لسه مفيش بيانات عنه الشهر ده.</div></div>`;
+}
