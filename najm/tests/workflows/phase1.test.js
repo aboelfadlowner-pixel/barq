@@ -389,6 +389,10 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const full = document.querySelector('#ban .ban-scene').querySelectorAll('.person').length; peekDay(DATE).winners = keep; go('dash'); return { empty, full }; });
     ok(r.empty.title.includes('رجل النهارده') && r.empty.persons === 0 && !/ماتعلنش|بيظهر/.test(r.empty.txt) && r.full >= 1, JSON.stringify(r).slice(0, 300));
   });
+  test('لوحة الفروع: كروت الفروع (الموظفين / الحضور / متوسط التارجت) اتشالت', async () => {
+    await as(OPS); const t = await p.evaluate(() => { go('dash'); return document.querySelector('#main').innerText; });
+    ok(!t.includes('متوسط تارجت الأقسام') && !t.includes('حضور النهارده'), 'branch cards still shown');
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();
