@@ -71,32 +71,28 @@ declare
   fresh boolean := p_dept = any (array(select jsonb_array_elements_text(coalesce(p_settings->'freshDepts','["قسم البقاله"]'::jsonb))))
     and (nullif(p_settings->'freshFrom'->>p_dept, '') is null or r.day >= (p_settings->'freshFrom'->>p_dept)::date);   -- قسم اتضاف للفريش من تاريخ معيّن: قبله بيتحسب زي الأول
   a numeric; b numeric := public.najm_crit(r.br); s numeric := public.najm_crit(r.sh);
-  f numeric := public.najm_crit(r.fr); h numeric := public.najm_hy(r.hy);
+  f numeric := public.najm_crit(r.fr); h numeric := public.najm_hy(r.hy); o numeric := public.najm_crit(r.ops); h1 numeric; h2 numeric;
   m numeric; mc boolean; tot numeric; anyv boolean; lv smallint; pl numeric; cm numeric; off boolean := r.att in ('abs', 'off', 'leave');
 begin
   -- يوم غياب أو راحة: مفيش نجوم مديرين ولا صلاة ولا كاميرات
-  if off then b := null; s := null; f := null; end if;
+  if off then b := null; s := null; f := null; o := null; end if;
   -- صلاة المدير (البند الخامس عند مدير الشيفت، ولو مفيش ← مدير الفرع): 2 ملتزم ½ · 1 بيقطع ¼ · 0 مبيصليش
   -- ولو مدير التشغيل اعتمد رأي الكاميرات في الدورة دي (تعارض) ← قراره هو اللي بيتحسب
   select v.level into lv from najm_pray_reviews v
     where v.code = r.code and v.decision = 'cams' and v.cycle = r.day - ((extract(day from r.day)::int - 1) % 4);
-  lv := coalesce(lv, r.sh[5], r.br[5]);
+  lv := coalesce(lv, r.sh[5], r.br[5], r.ops[5]);
   pl := case when off or lv is null then null else lv * 0.25 end;
   -- الكاميرات: صلّى ¼ + التزم بالبريك ¼
   cm := case when off or (r.pray is null and r.brk is null) then null else coalesce(r.pray, 0) * 0.25 + coalesce(r.brk, 0) * 0.25 end;
   a := case when r.att is null or r.att in ('off', 'leave') then null
             else coalesce((p_settings->'att'->>r.att)::numeric,
                           case r.att when 'on' then 2 when 'late' then 1.2 when 'vlate' then 0.4 else 0 end) end;   -- xlate (فوق الحد) = 0 إلا لو اتغيّر من الإعدادات
-  if fresh then
-    -- البقاله: مدير الفرع + مدير الفريش بس (مدير الشيفت مالوش دعوة)
-    m := case when b is null and f is null then null
-              else round((coalesce(b,0) + coalesce(f,0)) / 2 * 4) / 4 end;
-    mc := b is not null and f is not null;
-  else
-    m := case when b is null and s is null then null
-              else round((coalesce(b,0) + coalesce(s,0)) / 2 * 4) / 4 end;
-    mc := b is not null and s is not null;
-  end if;
+  -- نجمة المدير المباشر: نص من مدير الفرع ونص من مدير الشيفت (أو الفريش فود في أقسام الفريش — مدير الشيفت مالوش دعوة).
+  -- مدير التشغيل بيقيّم بدل أي مدير ناقص: النص الناقص بيتاخد من تقييمه (ولو الاتنين قيّموا تقييم التشغيل مبيتحسبش)
+  h1 := coalesce(b, o);
+  h2 := case when fresh then coalesce(f, o) else coalesce(s, o) end;
+  m := case when h1 is null and h2 is null then null else round((coalesce(h1,0) + coalesce(h2,0)) / 2 * 4) / 4 end;
+  mc := h1 is not null and h2 is not null;
   anyv := a is not null or m is not null or h is not null or pl is not null or cm is not null or coalesce(r.bonus,0) > 0;
   -- الأساسي من 5، والتصرف المثالي (½) Bonus منفصل فوقه
   tot := case when anyv then least(5, coalesce(a,0) + coalesce(m,0) + coalesce(h,0) + coalesce(pl,0) + coalesce(cm,0)) + coalesce(r.bonus,0) end;
@@ -104,7 +100,7 @@ begin
     'total', tot, 'base', case when anyv then least(5, coalesce(a,0) + coalesce(m,0) + coalesce(h,0) + coalesce(pl,0) + coalesce(cm,0)) end,
     'complete', a is not null and mc and pl is not null and r.pray is not null and r.brk is not null,
     'pray_lvl', lv, 'pray_star', pl, 'pray', r.pray, 'brk', r.brk, 'cam_star', cm,
-    'parts', jsonb_build_object('br', b, 'sh', s, 'fr', f), 'fresh', fresh, 'carry', to_jsonb(coalesce(r.carry, '{}')));
+    'parts', jsonb_build_object('br', b, 'sh', s, 'fr', f, 'ops', o), 'fresh', fresh, 'carry', to_jsonb(coalesce(r.carry, '{}')));
 end $$;
 
 revoke all on function public.najm_score(public.najm_ratings, text, jsonb) from public, anon, authenticated;

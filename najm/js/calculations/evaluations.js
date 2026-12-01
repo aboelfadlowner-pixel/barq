@@ -34,9 +34,10 @@ const rateDone=(d,f,code)=>{const a=f==='hy'?peekDay(d).hy?.[code]:rateOf(d,f,co
 const rateStale=(d,f,code)=>{if(!CARRY_FIELDS.includes(f))return false;const r=rateOf(d,f,code,true);return !!r.arr&&r.carried&&(r.from==null||r.from<cycleStart(d));};
 function mgrStar(d,code,e){
   const st=peekDay(d).att[code];if(st==='abs'||isOffSt(st))return {mgr:null,mc:false,parts:{br:null,sh:null,fr:null}};   // يوم غياب أو راحة: مفيش نجوم مديرين
-  const b=crit(rateArr(d,'br',code)),s=crit(rateArr(d,'sh',code)),f=crit(rateArr(d,'fr',code));
+  const b=crit(rateArr(d,'br',code)),s=crit(rateArr(d,'sh',code)),f=crit(rateArr(d,'fr',code)),o=crit(rateArr(d,'ops',code));
   let mgr,mc;
-  if(freshOn(e,d)){mgr=b==null&&f==null?null:q25(((b||0)+(f||0))/2);mc=b!=null&&f!=null;}   // البقاله: مدير الفرع + مدير الفريش بس (مدير الشيفت مالوش دعوة)
-  else{mgr=b==null&&s==null?null:q25(((b||0)+(s||0))/2);mc=b!=null&&s!=null;}
-  return {mgr,mc,parts:{br:b,sh:s,fr:f}};
+  // مدير التشغيل بيقيّم بدل أي مدير ناقص: نصه بيتاخد من تقييمه (ولو الاتنين قيّموا تقييم التشغيل مبيتحسبش)
+  const h1=b??o,h2=(freshOn(e,d)?f:s)??o;   // أقسام الفريش: مدير الفرع + مدير الفريش بس (مدير الشيفت مالوش دعوة)
+  mgr=h1==null&&h2==null?null:q25(((h1||0)+(h2||0))/2);mc=h1!=null&&h2!=null;
+  return {mgr,mc,parts:{br:b,sh:s,fr:f,ops:o}};
 }

@@ -25,4 +25,4 @@ function score(d,code){
 
 // صلاة المدير في اليوم ده: قرار مدير التشغيل لو في تعارض اتراجع (رأي الكاميرات)، وإلا البند الخامس عند مدير الشيفت ثم الفرع
 function prayLevel(d,code){const rv=(S.prayReviews||{})[code+'|'+cycleStart(d)];if(rv?.decision==='cams'&&rv.level!=null)return +rv.level;
-  const sh=rateArr(d,'sh',code),br=rateArr(d,'br',code);return sh?.[4]??br?.[4]??null;}
+  const sh=rateArr(d,'sh',code),br=rateArr(d,'br',code);return sh?.[4]??br?.[4]??rateArr(d,'ops',code)?.[4]??null;}
