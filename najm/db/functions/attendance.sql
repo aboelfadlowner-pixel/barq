@@ -298,3 +298,33 @@ begin
         from najm_att_times t where t.day >= a and t.day < b), '[]'));
 end $$;
 grant execute on function public.najm_hr_month(text, text, text) to anon, authenticated;
+
+-- مين من المقيّمين (مدير فرع / شيفت / فريش-ليدر / هايجين / كاميرات) لسه ماقيّمش موظفين بصّموا في اليوم ده — للتنبيه (التقرير بتاع المزامنة بيبعته على الموبايل)
+-- الشرط: الموظف بصم اليوم ده. التقييم المكمّل (من الدورة اللي فاتت) بيتحسب متقيّم. الموظف اللي ليه حساب مدير مبيتحسبش إلا للهايجين.
+create or replace function public.najm_unrated(p_day date)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare res jsonb;
+begin
+  with pun as (
+    select r.code, e.name, r.br, r.sh, r.fr, r.hy, r.pray, r.brk
+    from najm_ratings r join najm_employees e on e.code = r.code and e.active
+    where r.day = p_day and r.att in ('on', 'late', 'vlate', 'xlate')),
+  raters as (select u.* from najm_users u where u.active and u.role in ('branch', 'shift', 'fresh', 'hygiene', 'cameras')),
+  m as (
+    select u.username, p.code, p.name ename
+    from raters u join pun p on public.najm_in_scope(u, p.code)
+    where case u.role
+      when 'hygiene' then p.hy is null
+      else not exists (select 1 from najm_users x where x.active and x.emp_code = p.code) and
+        case u.role when 'branch' then p.br is null when 'shift' then p.sh is null when 'fresh' then p.fr is null
+                    when 'cameras' then (p.pray is null or p.brk is null) end
+    end),
+  c as (select username, count(*) n, jsonb_agg(jsonb_build_object('code', code, 'name', ename) order by code) list from m group by username)
+  select jsonb_build_object('day', p_day, 'punched', (select count(*) from pun),
+    'raters', coalesce((select jsonb_agg(jsonb_build_object('username', u.username, 'name', u.name, 'role', u.role, 'branch', u.branch, 'n', coalesce(c.n, 0), 'missing', coalesce(c.list, '[]'::jsonb)) order by u.role, u.username)
+                        from raters u left join c using (username)), '[]'::jsonb))
+  into res;
+  return res;
+end $$;
+revoke all on function public.najm_unrated(date) from public, anon, authenticated;
+grant execute on function public.najm_unrated(date) to service_role;
