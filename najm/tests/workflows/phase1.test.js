@@ -462,6 +462,15 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       return [a, b, c, html.includes('خلّص')]; });
     eq(r, [true, false, false, true]);
   });
+  test('لوحة الشرف: زرار «شارك لوحة الشرف» بيظهر لما يتعلن رجل يوم، وبيطلّع صورة واحدة فيها كل الفايزين', async () => {
+    await as(OPS);
+    const r = await p.evaluate(async () => { const D = day(DATE); const save = D.winners; D.winners = {}; go('day'); const before = document.body.innerText.includes('شارك لوحة الشرف');
+      const b = branches()[0]; D.winners[`${b}|Morning`] = activeEmps().filter(e => e.branch === b && e.shift === 'Morning').slice(0, 2).map(e => e.code); go('day');
+      const after = document.body.innerText.includes('شارك لوحة الشرف'); let html = '';
+      window.html2canvas = async el => { html = el.outerHTML; const c = document.createElement('canvas'); c.width = 10; c.height = 10; return c; };
+      const dl = new Promise(res => setTimeout(res, 50)); await shareHonorBoard(); await dl; D.winners = save; return [before, after, (html.match(/class="fc /g) || []).length, html.includes('لوحة الشرف')]; });
+    eq(r, [false, true, 2, true]);
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();
