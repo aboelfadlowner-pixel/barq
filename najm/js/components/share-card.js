@@ -7,11 +7,34 @@ async function shareCard(name,ovr){
   let blob;
   try{const h2c=await loadH2C();const cv=await h2c(el,{backgroundColor:null,scale:3,useCORS:true,logging:false});blob=await new Promise(r=>cv.toBlob(r,'image/png'));}
   catch(e){toast('⚠️ '+(e.message||'مقدرناش نجهّز الصورة'));return;}
+  await shareBlob(blob,ovr?`⭐ كارتي في نجم أبو الفضل — تقييم ${ovr}`:'⭐ كارتي في نجم أبو الفضل');
+}
+async function shareBlob(blob,text){
   if(!blob){toast('⚠️ مقدرناش نجهّز الصورة');return;}
-  const file=new File([blob],`najm-card.png`,{type:'image/png'});
-  const text=`⭐ كارتي في نجم أبو الفضل${ovr?` — تقييم ${ovr}`:''}`;
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'كارتي',text});return;}}
+  const file=new File([blob],'najm-card.png',{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'نجم أبو الفضل',text});return;}}
   catch(e){if(e&&e.name==='AbortError')return;}   // المستخدم قفل نافذة المشاركة
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   toast('📥 الصورة نزلت على جهازك — انشرها على حساباتك');
+}
+// ---------- لوحة الشرف: كل رجال اليوم المعلنين (كل الفروع والشيفتات) في صورة واحدة ----------
+function honorBoardList(d=DATE){
+  const W=peekDay(d).winners||{};const out=[];
+  for(const b of branches())for(const g of SHIFT_GROUPS){const codes=(W[`${b}|${g}`]||[]).map(emp).filter(Boolean);if(codes.length)out.push({b,g,list:codes});}
+  return out;
+}
+async function shareHonorBoard(){
+  const L=honorBoardList(DATE);if(!L.length){toast('لسه مفيش رجل يوم معلن النهارده');return;}
+  toast('⏳ بنجهّز لوحة الشرف…');
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;z-index:-1';
+  host.innerHTML=`<div id="hb" dir="rtl" style="width:900px;padding:34px 30px;border-radius:26px;background:linear-gradient(160deg,#0c4a34,#0f6b4b 55%,#0a3b2a);color:#fff;font-family:inherit;text-align:center">
+    <div style="font-size:34px;font-weight:900">🏆 لوحة الشرف — رجال اليوم</div><div style="opacity:.85;margin:4px 0 18px;font-size:18px">${esc(DATE)} · نجم أبو الفضل</div>
+    ${L.map(x=>`<div style="margin:16px 0 6px;font-size:20px;font-weight:800;color:#ffd451">${esc(x.b)} — شيفت ${esc(GROUP_NAME[x.g]||x.g)}</div><div style="display:flex;flex-wrap:wrap;gap:18px;justify-content:center">${x.list.map(e=>futCard(e,'sm')).join('')}</div>`).join('')}
+    <div style="margin-top:20px;opacity:.7;font-size:14px">⭐ نجم أبو الفضل</div></div>`;
+  document.body.appendChild(host);
+  let blob;
+  try{const h2c=await loadH2C();const cv=await h2c(host.firstElementChild,{backgroundColor:null,scale:2,useCORS:true,logging:false});blob=await new Promise(r=>cv.toBlob(r,'image/png'));}
+  catch(e){host.remove();toast('⚠️ '+(e.message||'مقدرناش نجهّز الصورة'));return;}
+  host.remove();
+  await shareBlob(blob,`🏆 لوحة الشرف — رجال اليوم ${DATE} · نجم أبو الفضل`);
 }
