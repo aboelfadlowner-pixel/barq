@@ -20,7 +20,7 @@ function todayStarsHTML(code){
   if(s.total==null)return '<div class="small muted">لسه متقيّمتش النهارده.</div>';
   if(s.pub)return `<div class="kv"><span>المجموع</span><span>${starsHTML(s.total)} <b>${fmt(s.total,2)}</b></span></div>`;
   const row=(t,v,max)=>`<div class="kv"><span>${t}</span><b>${v==null?'<span class="muted">لسه</span>':fmt(v,2)+' / '+max}</b></div>`;
-  return `${row('🖐️ البصمة',s.att,fmt(S.settings.att?.on??2))}${row('🧑‍💼 مديرك المباشر',s.mgr,fmt(mgrK(DATE)))}${mgrItemsHTML(code)}${row('🧼 الهايجين',s.hy,1)}${v2(DATE)?'':row('🕌 الصلاة (المدير)',s.pray,'½')}${row('📹 الكاميرات (صلاة + بريك)',s.cam,'½')}
+  return `${row('🖐️ البصمة',s.att,fmt(S.settings.att?.on??2))}${row('🧑‍💼 مديرك المباشر',s.mgr,fmt(mgrK(DATE)))}${mgrItemsHTML(code)}${row('🧼 الهايجين',s.hy,1)}${v2(DATE)?'':row('🕌 الصلاة (المدير)',s.pray,'½')}${row('📹 الكاميرات (صلاة + بريك)',s.cam,v2(DATE)?'1':'½')}
     ${s.bonus?`<div class="kv"><span>⭐ تصرف مثالي (Bonus)</span><b style="color:var(--green)">+${fmt(s.bonus)}</b></div>`:''}
     <div class="kv" style="border-top:1px solid var(--line);padding-top:6px"><span><b>المجموع</b></span><span>${starsHTML(s.total)} <b>${fmt(s.total,2)}</b></span></div>`;
 }

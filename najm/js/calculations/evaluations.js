@@ -13,10 +13,11 @@ const freshOn=(e,d)=>isFresh(e)&&!(S.settings.freshFrom?.[e.dept]&&String(d)<Str
 // تقييم المديرين كل 4 أيام (1، 5، 9، … 29): التقييم بيكمّل لوحده على الأيام اللي بعده لحد ما المدير يعدّله
 // (نفس najm_carry_fill / najm_carry_forward في الداتابيز). البصمة والهايجين والبونص كل يوم.
 const RATE_EVERY=4,CARRY_FIELDS=['br','sh','fr','ops'];
-// النظام الجديد (من scoreV2From): صلاة المدير اتشالت (بتفضل عند الكاميرات بس) ونصها (½) اتوزع على بنود المدير المباشر الأربعة → المدير المباشر من 1.5 بدل 1
+// النظام الجديد (من scoreV2From): صلاة المدير اتشالت ونصها (½) راح للكاميرات → الكاميرات من 1 (صلاة ½ + بريك ½) بدل ½
 const SCORE_V2_FROM=()=>S.settings.scoreV2From||'2026-12-03';
 const v2=d=>String(d)>=SCORE_V2_FROM();
-const mgrK=d=>v2(d)?1.5:1;
+const mgrK=d=>1;   // المدير المباشر من 1 دايمًا (النص نجمة اللي اتشالت من الصلاة راحت للكاميرات)
+const camQ=d=>v2(d)?.5:CAM_Q;   // الكاميرات من 3/12: الصلاة ½ + البريك ½ (قبلها ¼ + ¼)
 const shiftDay=(d,n)=>{const t=new Date(`${d}T12:00:00`);t.setDate(t.getDate()+n);return ymd(t);};
 const cycleStart=d=>{const n=+d.slice(8);return d.slice(0,8)+pad(n-(n-1)%RATE_EVERY);};
 const cycleEnd=d=>{const s=+cycleStart(d).slice(8);const last=new Date(+d.slice(0,4),+d.slice(5,7),0).getDate();return d.slice(0,8)+pad(Math.min(last,s+RATE_EVERY-1));};

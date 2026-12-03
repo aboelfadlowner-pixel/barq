@@ -63,7 +63,7 @@ begin
 end $$;
 revoke all on function public.najm_carry_forward(text, date, text) from public, anon, authenticated;
 
--- stars (max 5): البصمة 2 + المدير المباشر 1.5 (قبل scoreV2From: 1) + الهايجين 1 + [صلاة المدير ½ قبل scoreV2From بس] + الكاميرات ½ (الصلاة ¼ + البريك ¼ كل يوم)
+-- stars (max 5): البصمة 2 + المدير المباشر 1 + الهايجين 1 + الكاميرات 1 (صلاة ½ + بريك ½) من scoreV2From؛ قبله: صلاة المدير ½ + الكاميرات ½ (الصلاة ¼ + البريك ¼ كل يوم)
 -- + التصرف المثالي ½ Bonus فوق الـ 5. مدير التشغيل مبقاش بيقيّم الموظفين (بيدي «وسام برق» +100 نقطة في الشهر)
 create or replace function public.najm_score(r public.najm_ratings, p_dept text, p_settings jsonb)
 returns jsonb language plpgsql stable set search_path = public as $$
@@ -73,7 +73,7 @@ declare
   a numeric; b numeric := public.najm_crit(r.br); s numeric := public.najm_crit(r.sh);
   f numeric := public.najm_crit(r.fr); h numeric := public.najm_hy(r.hy); o numeric := public.najm_crit(r.ops); h1 numeric; h2 numeric;
   m numeric; mc boolean; tot numeric; anyv boolean; lv smallint; pl numeric; cm numeric; off boolean := r.att in ('abs', 'off', 'leave');
-  -- النظام الجديد (من scoreV2From): صلاة المدير اتشالت ونصها اتوزع على بنود المدير المباشر → المدير المباشر من 1.5
+  -- النظام الجديد (من scoreV2From): صلاة المدير اتشالت ونصها راح للكاميرات → الكاميرات من 1
   v2 boolean := r.day >= coalesce(nullif(p_settings->>'scoreV2From', '')::date, date '2026-12-03');
 begin
   -- يوم غياب أو راحة: مفيش نجوم مديرين ولا صلاة ولا كاميرات
@@ -85,7 +85,7 @@ begin
   lv := coalesce(lv, r.sh[5], r.br[5], r.ops[5]);
   pl := case when off or lv is null or v2 then null else lv * 0.25 end;
   -- الكاميرات: صلّى ¼ + التزم بالبريك ¼
-  cm := case when off or (r.pray is null and r.brk is null) then null else coalesce(r.pray, 0) * 0.25 + coalesce(r.brk, 0) * 0.25 end;
+  cm := case when off or (r.pray is null and r.brk is null) then null else (coalesce(r.pray, 0) + coalesce(r.brk, 0)) * (case when v2 then 0.5 else 0.25 end) end;
   a := case when r.att is null or r.att in ('off', 'leave') then null
             else coalesce((p_settings->'att'->>r.att)::numeric,
                           case r.att when 'on' then 2 when 'late' then 1.2 when 'vlate' then 0.4 else 0 end) end;   -- xlate (فوق الحد) = 0 إلا لو اتغيّر من الإعدادات
@@ -93,7 +93,7 @@ begin
   -- مدير التشغيل بيقيّم بدل أي مدير ناقص: النص الناقص بيتاخد من تقييمه (ولو الاتنين قيّموا تقييم التشغيل مبيتحسبش)
   h1 := coalesce(b, o);
   h2 := case when fresh then coalesce(f, o) else coalesce(s, o) end;
-  m := case when h1 is null and h2 is null then null else round((coalesce(h1,0) + coalesce(h2,0)) / 2 * (case when v2 then 1.5 else 1 end) * 4) / 4 end;
+  m := case when h1 is null and h2 is null then null else round((coalesce(h1,0) + coalesce(h2,0)) / 2 * 4) / 4 end;
   mc := h1 is not null and h2 is not null;
   anyv := a is not null or m is not null or h is not null or pl is not null or cm is not null or coalesce(r.bonus,0) > 0;
   -- الأساسي من 5، والتصرف المثالي (½) Bonus منفصل فوقه

@@ -847,7 +847,7 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     eq((await rpc('select najm_my_history_days($1,$2,$3) r', [c, '', 'x'])).r, []);
   });
 
-  test('النظام الجديد (scoreV2From): المدير المباشر من 1.5 وصلاة المدير اتشالت (والكاميرات بتفضل)، وقبل التاريخ القواعد القديمة', async () => {
+  test('النظام الجديد (scoreV2From): الكاميرات من 1 (صلاة ½ + بريك ½) وصلاة المدير اتشالت، وقبل التاريخ القواعد القديمة', async () => {
     const c = (await db.query("select code from najm_employees where branch=$1 and dept<>'قسم البقاله' and shift='Night' and active and code not in (select emp_code from najm_users where coalesce(emp_code,'')<>'') order by code limit 1 offset 3", [B])).rows[0].code;
     const set = v => db.query("update najm_settings set data = jsonb_set(data, '{scoreV2From}', to_jsonb($1::text)) where id = 1", [v]);
     const score = async () => (await db.query("select najm_score(r, e.dept, (select data from najm_settings where id=1)) s from najm_ratings r join najm_employees e on e.code=r.code where r.day=$1 and r.code=$2", [D, c])).rows[0].s;
@@ -855,13 +855,16 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
       await save('ops', '0000', 'att', { day: D, code: c, reason: 'x' }, { st: 'on' });
       await save('br', '1111', 'rate', { day: D, code: c }, [2, 2, 2, 2]);       // 4 بنود من غير صلاة
       await save('shn', '3333', 'rate', { day: D, code: c }, [2, 2, 2, 2]);
+      await save('ops', '0000', 'att', { day: D, code: c, reason: 'x' }, { st: 'on' });
       await set('2000-01-01');
       let s = await score();
-      eq([+s.mgr_star, s.pray_star, s.complete], [1.5, null, false]);             // المدير 1.5 · مفيش صلاة مدير · ناقص الكاميرات بس
+      eq([+s.mgr_star, s.pray_star, s.complete], [1, null, false]);               // المدير 1 · مفيش صلاة مدير · ناقص الكاميرات بس
       await save('shn', '3333', 'rate', { day: D, code: c }, [2, 2, 2, 0]);       // نص من الشيفت: (1+0.75)/2×1.5
-      s = await score(); eq(+s.mgr_star, 1.25);
+      s = await score(); eq(+s.mgr_star, 1);
+      for (const k of ['pray', 'brk']) await save('ops', '0000', k, { day: D, code: c, reason: 'x' }, { v: 1 });
+      s = await score(); eq([+s.cam_star, s.complete], [1, true]);                  // الكاميرات صلاة ½ + بريك ½ = 1 ← مكتمل من غير صلاة المدير
       await set('2100-01-01');
-      s = await score(); eq(+s.mgr_star, 1);                                       // قبل التاريخ: المدير من 1 (نفس الأرقام القديمة)
+      s = await score(); eq([+s.mgr_star, +s.cam_star], [1, 0.5]);                                       // قبل التاريخ: المدير من 1 (نفس الأرقام القديمة)
     } finally { await set('2100-01-01'); await db.query("delete from najm_ratings where day=$1 and code=$2", [D, c]); }
   });
   test('مدير التشغيل بيقيّم بدل المدير الناقص: النص الناقص من تقييمه، ولو الاتنين قيّموا تقييم التشغيل مبيتحسبش', async () => {

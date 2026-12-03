@@ -1,4 +1,4 @@
-// نجم أبو الفضل — نجوم اليوم: الأساسي من 5 (البصمة 2 + المدير المباشر 1.5 + الهايجين 1 + الكاميرات ½؛ قبل scoreV2From: المدير 1 + صلاة المدير ½) + التصرف المثالي ½ Bonus منفصل فوقه
+// نجم أبو الفضل — نجوم اليوم: الأساسي من 5 (البصمة 2 + المدير المباشر 1 + الهايجين 1 + الكاميرات 1؛ قبل scoreV2From: الكاميرات ½ + صلاة المدير ½) + التصرف المثالي ½ Bonus منفصل فوقه
 // (نفس قواعد najm_score في الداتابيز)
 // ---------- scoring (same rules as the database function najm_score) ----------
 function day(d){const D=S.days[d]||(S.days[d]={att:{},attTime:{},br:{},sh:{},fr:{},ops:{},hy:{},pray:{},brk:{},bonus:{},winners:{},pub:{},full:{}});D.carry||(D.carry={});D.pray||(D.pray={});D.brk||(D.brk={});return D;}
@@ -14,7 +14,7 @@ function score(d,code){
   const {mgr,mc,parts}=mgrStar(d,code,e);                  // المدير المباشر (مكمّل من آخر تقييم)
   const off=st==='abs'||isOffSt(st);const o=null;   // مدير التشغيل مبقاش بيقيّم الموظفين (بيدي وسام برق)
   const lv=prayLevel(d,code);const pr=off||lv==null||v2(d)?null:lv*CAM_Q;   // صلاة المدير (كل 4 أيام): ملتزم ½ · بيقطع ¼ · مبيصليش 0
-  const pv=D.pray?.[code],bv=D.brk?.[code];const cm=off||(pv==null&&bv==null)?null:(pv||0)*CAM_Q+(bv||0)*CAM_Q;   // الكاميرات: الصلاة ¼ + البريك ¼
+  const pv=D.pray?.[code],bv=D.brk?.[code];const cm=off||(pv==null&&bv==null)?null:(pv||0)*camQ(d)+(bv||0)*camQ(d);   // الكاميرات: الصلاة + البريك (½ + ½ من 3/12، قبلها ¼ + ¼)
   const h=hyStar(D,code);                                  // الهايجين
   const bonus=D.bonus[code]?.v||0;                         // التصرف المثالي
   const any=att!=null||mgr!=null||h!=null||pr!=null||cm!=null||bonus>0;
