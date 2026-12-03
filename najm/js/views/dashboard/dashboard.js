@@ -1,4 +1,4 @@
-// نجم أبو الفضل — تاب لوحة الفروع
+// نجم أبو الفضل — تاب لوحة الفروع (بقت مشاهد التلفزيون جوه التاب؛ الدوال القديمة تحت لسه بتتستخدم في أماكن تانية)
 // ---------- captain ribbon ----------
 function ribbonHTML(bs,bySales){   // bySales: الفلتر بفرع المبيعات (المحل منفصل) بدل فرع الموظف
   const m=monthOf(DATE);const caps=captainsIn(m,DATE,e=>bs.includes(bySales?tgtBranchOf(e.branch,e.dept):e.branch));
@@ -35,11 +35,6 @@ function honorBoard(bs){
     <div><h3>👑 متصدرين ${monthName(monthOf(DATE))}</h3>${top.map((x,i)=>`<div class="row" style="margin:6px 0;cursor:pointer;flex-wrap:nowrap" onclick="openEmp('${x.e.code}')"><span style="font-size:20px">${['🥇','🥈','🥉'][i]}</span>${ava(x.e,'sm')}<div style="flex:1;min-width:0"><b>${esc(x.e.name)}</b><div class="small muted">${esc(x.e.branch)} · 🏆 ${fmt(x.ms.wins)} · ${kpiTxt(x.ms)}</div></div>${cardsHTML(x.ms.cards)}</div>`).join('')||'<div class="small muted">مفيش تقييمات لسه</div>'}</div>
   </div></div>`;
 }
-function vDash(){
-  const m=monthOf(DATE);const list=filtered(false);const bs=F.branch?[F.branch]:branches();
-  return `<div class="sec-title"><h2>لوحة الفروع والمصنع — ${esc(DATE)}</h2></div>
-    ${dashBannerHTML(bs)||`${ribbonHTML(bs)}${honorBoard(bs)}`}
-    ${filterBar()}
-    <div class="small muted" style="margin-bottom:8px">${fmt(list.length)} موظف</div>
-    <div class="grid g-emp">${list.map(empCard).join('')||'<div class="empty">مفيش موظفين بالفلتر ده</div>'}</div>`;
+function vDash(){   // لوحة الفروع: مشاهد التلفزيون بتتقلب لوحدها (نتايج الفرعين) — عامة، من غير تسجيل دخول
+  return tvEmbHTML();
 }

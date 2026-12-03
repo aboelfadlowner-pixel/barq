@@ -372,26 +372,18 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       return { g: [g.includes('الفريش فود'), g.includes('مدير الشيفت')], o: [o.includes('مدير الشيفت'), o.includes('الفريش فود')] }; });
     eq([r.g, r.o], [[true, false], [true, false]]);
   });
-  test('بانر لوحة الفروع: مشاهد بتتبدّل لوحدها، وبيقف ويكمل، ومكانه بيفضل بعد إعادة الرسم، ومفيش كميات', async () => {
-    await as(OPS);
-    const r = await p.evaluate(async () => { go('dash'); const el = () => document.getElementById('ban'); const n = el().querySelectorAll('.ban-scene').length;
-      const on = () => [...el().querySelectorAll('.ban-scene')].findIndex(s => s.classList.contains('on'));
-      const i0 = on(); banGo(1); const i1 = on(); render(); const i2 = on();   // إعادة رسم الصفحة ماترجّعش لأول مشهد
-      banToggle(); const paused = BAN.paused; banToggle(); const resumed = !BAN.paused; banGo(n - 1); banGo(n); const wrapped = on();
-      const txt = el().innerText; return { n, i0, i1, i2, paused, resumed, wrapped, noKg: !/كجم|كيلو/.test(txt), noAtt: !txt.includes('حضور النهارده') }; });
-    ok(r.n >= 2 && r.i0 === 0 && r.i1 === 1 && r.i2 === 1 && r.paused && r.resumed && r.wrapped === 0 && r.noKg && r.noAtt, JSON.stringify(r));
-  });
-  test('بانر لوحة الفروع: رجل النهارده أول مشهد دايمًا — فاضي لحد الاعتماد وبعدها بيظهروا', async () => {
-    await as(OPS);
-    const r = await p.evaluate(() => { const keep = peekDay(DATE).winners; peekDay(DATE).winners = {}; go('dash'); banGo(0);
-      const sc = document.querySelector('#ban .ban-scene'); const empty = { title: sc.querySelector('h2').innerText, persons: sc.querySelectorAll('.person').length, txt: sc.innerText };
-      const k = Object.keys(S.days[DATE]?.att || {})[0] || activeEmps()[0].code; peekDay(DATE).winners = { 'البيطاش الرئيسي|Morning': [activeEmps().find(e => e.branch === 'البيطاش الرئيسي').code] }; go('dash'); banGo(0);
-      const full = document.querySelector('#ban .ban-scene').querySelectorAll('.person').length; peekDay(DATE).winners = keep; go('dash'); return { empty, full }; });
-    ok(r.empty.title.includes('رجل النهارده') && r.empty.persons === 0 && !/ماتعلنش|بيظهر/.test(r.empty.txt) && r.full >= 1, JSON.stringify(r).slice(0, 300));
-  });
-  test('لوحة الفروع: كروت الفروع (الموظفين / الحضور / متوسط التارجت) اتشالت', async () => {
-    await as(OPS); const t = await p.evaluate(() => { go('dash'); return document.querySelector('#main').innerText; });
-    ok(!t.includes('متوسط تارجت الأقسام') && !t.includes('حضور النهارده'), 'branch cards still shown');
+  test('لوحة الفروع: مشاهد التلفزيون بتتقلب لوحدها (نتايج الفرعين + الكروت الخضرا)، من غير شبكة كروت الموظفين، وعامة من غير دخول', async () => {
+    for (const who of [OPS, null]) {
+      await as(who);
+      const r = await p.evaluate(async () => { go('dash'); const ids = () => !!document.getElementById('tvStage') && !!document.getElementById('tvScene');
+        const sc = tvScenes().map(e => e.f.name); const t0 = document.getElementById('tvScene').innerText; tvShow(TV_I + 1); const t1 = document.getElementById('tvScene').innerText;
+        const i1 = TV_I; render(); const kept = TV_I === i1;   // إعادة الرسم ماترجّعش لأول مشهد
+        const txt = document.querySelector('#main').innerText;
+        const cards = (() => { TV_I = tvScenes().findIndex(e => e.f === sceneCards); tvShow(TV_I, true); return document.getElementById('tvScene').innerText; })();
+        go('me'); const stopped = TV_TIMER === null; go('dash');
+        return { ids: ids(), first: sc[0], hasCards: sc.includes('sceneCards'), both: sc.filter(n => n === 'sceneDay').length >= 2, changed: t0 !== t1, kept, grid: !!document.querySelector('.g-emp') || /لم يُقيَّم/.test(txt), greens: cards.includes('الكروت الخضرا') && !/السبب|أصفر|أحمر/.test(cards), stopped }; });
+      ok(r.ids && r.first === 'sceneBranches' && r.hasCards && r.both && r.changed && r.kept && !r.grid && r.greens && r.stopped, JSON.stringify(r));
+    }
   });
   test('مستني قرارك (مدير التشغيل): من غير أيام المراجعة وقرارات الـ HR (بتتشاف من تابها)', async () => {
     await as(OPS); const t = await p.evaluate(() => { S.dayReview = { pending: [{ code: activeEmps()[0].code, day: '2026-11-04' }], done: [{ code: activeEmps()[0].code, day: '2026-11-04', kind: 'off', at: new Date().toISOString() }], plan: {} }; return opsPendingHTML(); });

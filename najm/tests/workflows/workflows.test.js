@@ -156,8 +156,14 @@ const MONEY = /جنيه|[\d٠-٩][\d٠-٩٬,]*\s*ج(?![؀-ۿ])/;
   });
   test('شاشة الفرع: كل المشاهد شغالة ومفيهاش أي مبالغ', async () => {
     const tv = await openApp(b, { query: '?tv=' + encodeURIComponent('البيطاش الرئيسي') + '&demo=1', viewport: { width: 1920, height: 1080 } });
-    const r = await tv.evaluate(src => { const re = new RegExp(src); return tvScenes().map(f => { const d = document.createElement('div'); d.innerHTML = f(); return re.test(d.innerText) ? f.name : null; }).filter(Boolean); }, MONEY.source);
+    const r = await tv.evaluate(src => { const re = new RegExp(src); return tvScenes().map(e => { const d = document.createElement('div'); d.innerHTML = e.f(); return re.test(d.innerText) ? e.f.name : null; }).filter(Boolean); }, MONEY.source);
     eq(r, []); eq(tv.errors, []);
+  });
+  test('لوحة الفروع (?tv=all): بتفتح من غير دخول، كل المشاهد شغالة للفرعين ومفيهاش مبالغ', async () => {
+    const tv = await openApp(b, { query: '?tv=all&demo=1', viewport: { width: 1920, height: 1080 } });
+    const r = await tv.evaluate(src => { const re = new RegExp(src); const L = tvScenes(); const bad = L.map(e => { TVB = e.b; const d = document.createElement('div'); d.innerHTML = e.f(); return re.test(d.innerText) ? e.f.name : null; }).filter(Boolean);
+      const t = document.getElementById('tvBranch').textContent; return { bad, n: L.length, multi: TV_MULTI, hasStage: !!document.getElementById('tvStage'), title: t.includes('البيطاش') && t.includes('عين شمس') }; }, MONEY.source);
+    eq(r.bad, []); ok(r.n >= 6 && r.multi && r.hasStage && r.title, JSON.stringify(r)); eq(tv.errors, []);
   });
   test('اللوجو بيتحمّل من assets', async () => {
     const r = await p.evaluate(async () => Promise.all([LOGO_WHITE, LOGO_HEAD].map(src => new Promise(res => { const i = new Image(); i.onload = () => res(i.width > 0); i.onerror = () => res(false); i.src = src; }))));

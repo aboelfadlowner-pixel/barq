@@ -24,7 +24,7 @@ const TABS=[
   ['cards','الكروت',()=>isMgr()&&!isHy()&&!isLimited()],
   ['emps','ملفات الموظفين',()=>isMgr()&&!isHy()&&!isLimited()],
   ['settings','الإعدادات',()=>isOps()],
-  ['screens','شاشة الفرع',()=>isMgr()],
+  ['screens','شاشات التلفزيون',()=>isMgr()],
 ];
 // الـ HR بتشوف تابين بس: أيام للمراجعة والبحث/التصدير
 const HR_TABS=['review','dayq','hr'];
@@ -39,11 +39,12 @@ function go(v){VIEW=v;render();window.scrollTo(0,0);}
 function frozenBanner(){const m=monthOf(DATE);return m<monthOf(ymd(new Date()))&&monthFinal(m)?`<div class="lock" style="margin-bottom:10px;border-color:var(--gold)">🔒 <b>${monthName(m)} شهر نهائي</b> — للمراجعة بس. تحديثات الشيت مبتغيّرش فيه، وأي تعديل بيتسجل بسبب.</div>`:'';}
 function shiftMonth(n){const d=new Date(DATE+'T00:00:00');const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));DATE=ymd(d);$('#dayPick').value=DATE;RANK_CACHE=null;LIVE?refresh():render();}
 function render(){
-  if(TVB){tvUpdate();return;}
+  if(TV_FULL){tvUpdate();return;}
   if(!TABS.find(t=>t[0]===VIEW&&tabOn(t)))VIEW=isHR()?'review':'dash';
   renderNav();
-  $('#main').innerHTML=frozenBanner()+{screens:()=>`<h2>📺 شاشة الفرع</h2><div class="card" style="max-width:520px"><div class="small muted" style="margin-bottom:8px">افتح رابط الفرع على التلفزيون وسيبه شغال — بيعرض رجل اليوم ودوري الأقسام والكابتن والكؤوس، وبيتحدث كل دقيقة.</div>${tvLinks()}</div>`,dash:vDash,me:vMe,league:vLeague,progress:vProgress,vote:vVote,players:vPlayers,rate:vRate,day:vDay,month:vMonth,target:vTarget,cards:vCards,review:vReview,dayq:vDayq,hr:vHr,emps:vEmps,settings:vSettings}[VIEW]();
-  if(typeof banAfterRender==='function')banAfterRender();   // بانر لوحة الفروع بيتشغّل لو ظاهر
+  $('#main').innerHTML=frozenBanner()+{screens:()=>`<h2>📺 شاشات التلفزيون</h2><div class="card" style="max-width:560px"><div class="small muted" style="margin-bottom:8px">الروابط دي عامة (من غير تسجيل دخول) — افتحها على التلفزيون وسيبها شغالة: بتعرض رجل اليوم ودوري الأقسام والكابتن والكروت الخضرا والكؤوس، وبتتحدث كل دقيقة. «لوحة الفروع» بتعرض الفرعين مع بعض.</div>${tvLinks()}</div>`,dash:vDash,me:vMe,league:vLeague,progress:vProgress,vote:vVote,players:vPlayers,rate:vRate,day:vDay,month:vMonth,target:vTarget,cards:vCards,review:vReview,dayq:vDayq,hr:vHr,emps:vEmps,settings:vSettings}[VIEW]();
+  if(typeof banAfterRender==='function')banAfterRender();
+  tvEmbAfter();   // مشاهد لوحة الفروع بتتقلب لوحدها   // بانر لوحة الفروع بيتشغّل لو ظاهر
   notifyUnrated();   // تنبيه المقيّم لو في موظف بصم ولسه ماتقيّمش
 }
 // فروع الناس (الشاشات والتقييم والترتيب) — من غير «المحلات» اللي ليها مبيعات وتارجت لوحدها (الباريستا والايس كريم) وناسها لسه مع فرعهم (البيطاش)
@@ -62,12 +63,12 @@ const deptsOf=(b,withShops)=>{const sh=shopOf(b);if(sh)return [...(sh.depts||[])
   if(TVQ!==null){saved=null;tvInit(TVQ);}
   const dp=$('#dayPick');dp.value=DATE;dp.onchange=()=>{if(dp.value){DATE=dp.value;RANK_CACHE=null;LIVE?refresh():render();}};
   render();
-  if(DEMO){LIVE=false;const f=$('#demoFlag');f.innerHTML='🧪 نسخة تجريبية بأرقام وهمية — مفيش حاجة بتتحفظ · الدخول بكود البصمة: التشغيل <b>ops / 0000</b> · مدير البيطاش <b>278 / 1111</b> · مدير الصبح <b>189 / 2222</b> · مدير الليل <b>65 / 3333</b> · الهايجين <b>62 / 7777</b> · الكاميرات <b>20 / 4444</b> · هيد الكاشير <b>21 / 4545</b> · أي موظف تاني <b>كوده / 1234</b> · كود اللاعب في السوق <b>123456</b>';render();if(TVB){TV_READY=true;}return;}
+  if(DEMO){LIVE=false;const f=$('#demoFlag');f.innerHTML='🧪 نسخة تجريبية بأرقام وهمية — مفيش حاجة بتتحفظ · الدخول بكود البصمة: التشغيل <b>ops / 0000</b> · مدير البيطاش <b>278 / 1111</b> · مدير الصبح <b>189 / 2222</b> · مدير الليل <b>65 / 3333</b> · الهايجين <b>62 / 7777</b> · الكاميرات <b>20 / 4444</b> · هيد الكاشير <b>21 / 4545</b> · أي موظف تاني <b>كوده / 1234</b> · كود اللاعب في السوق <b>123456</b>';render();if(TV_FULL){TV_READY=true;}return;}
   try{
     if(saved?.pin){const u=await sbRpc('najm_login',{p_user:saved.username,p_pin:saved.pin});if(u){USER={username:u.username,name:u.name,role:u.role,emp_code:u.emp_code||'',branch:u.branch||'',branches:u.branches||[],shifts:u.shifts||[],shift:u.shift||'',depts:u.depts||[]};PIN=saved.pin;}}
     await pull();LIVE=true;
   }catch(e){LIVE=false;if(saved&&!saved.pin&&S.users.some(x=>x.username===saved.username))USER=saved;}
   liveFlag();render();
-  if(TVB){TV_READY=true;tvCelebrateCheck();}
+  if(TV_FULL){TV_READY=true;tvCelebrateCheck();}
   setInterval(()=>{if(document.visibilityState==='visible')refresh(true);},60000);
 })();
