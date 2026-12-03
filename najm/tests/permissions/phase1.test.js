@@ -309,6 +309,15 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
       await db.query("update najm_settings set data=$1::jsonb where id=1", [JSON.stringify(st)]); await db.query("delete from najm_ratings where code = any($1) and day between '2026-02-01' and '2026-02-28'", [[x, y]]);
     }
   });
+  test('ميعاد الوردية في الشيت مش مظبوط (x@دقيقة الدخول): الحالة بتتحسب من شيفت الموظف عندنا بدل ما تتساب فاضية', async () => {
+    const x = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept<>'قسم البقاله' order by code limit 1 offset 6", [B])).rows[0].code;
+    const px = `2026-02|${x}:x@530,x@590,x@700,0`;   // الصبح بيبدأ 9:00 (540): 8:50 في ميعاده · 9:50 تأخير كبير · 11:40 فوق الحد · والرابع 0 (ميعاده الصح)
+    await db.query("delete from najm_ratings where code=$1 and day between '2026-02-01' and '2026-02-28'", [x]);
+    await db.query('select najm_att_sync_compact($1,$2,$3)', [px, require('crypto').createHash('md5').update(px).digest('hex'), 'f']);
+    const st = Object.fromEntries((await db.query("select to_char(day,'DD') d, att from najm_ratings where code=$1 and day between '2026-02-01' and '2026-02-28'", [x])).rows.map(r => [r.d, r.att]));
+    eq([st['01'], st['02'], st['03'], st['04']], ['on', 'vlate', 'xlate', 'on']);
+    await db.query("delete from najm_ratings where code=$1 and day between '2026-02-01' and '2026-02-28'", [x]);
+  });
   test('اللي بيبصم بيتحسب حاضر حتى لو مكتوب له إجازة أو راحة في الشيت', async () => {
     const x = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept<>'قسم البقاله' order by code limit 1 offset 12", [B])).rows[0].code;
     const rows = [{ code: x, day: '2026-02-03', shift: '8:00 AM', in: '8:02 AM', leave: 'مرضي' }, { code: x, day: '2026-02-04', shift: '8:00 AM', in: '8:00 AM', leave: '' }, { code: x, day: '2026-02-05', shift: '8:00 AM', in: '', leave: 'مرضي' }];
@@ -472,12 +481,12 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     const d = Object.fromEntries(r.days.filter(q => q.code === x).map(q => [q.day.slice(8, 10), [q.att, q.in, q.out, q.late]]));
     eq(d, { '01': ['late', '08:17', '17:03', 17], '02': ['on', '07:50', '16:40', 0], '03': ['vlate', '09:00', null, 45] });
     eq(r.emps.some(e => e.code === x), true);
-    // يوم ميعاد وردية الشيت فيه بعيد (x): من غير حالة بس الساعة بتتخزن وبترجع في «times» (تقرير الالتزام بالشيفت)
+    // يوم ميعاد وردية الشيت فيه بعيد (x): الساعة بتتخزن وبترجع في «times»، والحالة بتتحسب من شيفت الموظف عندنا (مش بتتساب فاضية)
     const px2 = `2026-02|${x}:17@497-1023,x@1100-1300,45@540`;
     await db.query('select najm_att_sync_compact($1,$2,$3)', [px2, md(px2), 'f']);
     const r2 = await hm('hr2', '3232', '2026-02');
     eq(r2.times.filter(t => t.code === x).map(t => [t.day.slice(8, 10), t.in, t.out]), [['01', '08:17', '17:03'], ['02', '18:20', '21:40'], ['03', '09:00', null]]);
-    eq(r2.days.some(d => d.code === x && d.day.slice(8, 10) === '02' && d.att), false);   // اليوم ده من غير حالة (ميعاد وردية مختلف) بس ساعته موجودة
+    eq(r2.days.some(d => d.code === x && d.day.slice(8, 10) === '02' && d.att), true);   // اليوم ده بقى ليه حالة (محسوبة من شيفت الموظف) وساعته موجودة
     eq((await hm('ops', '0000', '2026-02')).days.length > 0, true);
     eq((await hm('br', '1111', '2026-02')).error, 'najm: HR or operations only');
     eq((await hm('hr2', '3232', 'bad')).error, 'najm: bad month');
