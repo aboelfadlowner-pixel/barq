@@ -54,16 +54,16 @@ begin
                 where r.day = today and e.shift = 'Night' and public.najm_tmin(r.tin) is not null);
   create temp table _s on commit drop as
     with r as (select * from _r where day <= lastd
-                 and code in (select code from _r where day <= lastd and (public.najm_tmin(tin) is not null or leave is not null))
+                 and code in (select code from _r where day <= lastd and (public.najm_tmin(tin) is not null or tin = 'x' or leave is not null))
                  and code in (select code from najm_employees where active)
                union all
-               -- موظف ليه جدول راحات الشهر ده ومفيش ليه ولا بصمة في الشيت لحد دلوقتي: أيامه الفاضية بتتحسب (راحة مخططة / غياب) مش بتتساب فاضية
-               select e.code, g::date, null::text, null::text, null::text, null::text, null::int, null::int
+               -- موظف ليه جدول راحات الشهر ده: أي يوم ماليهوش صف في الشيت بيتحسب (راحة مخططة / غياب) مش بيتساب فاضي
+               select e.code, g::date, null::text, null::text, null::text, '-'::text, null::int, null::int
                from najm_employees e
                cross join generate_series(date_trunc('month', lastd)::date, lastd, interval '1 day') g
                where e.active
                  and exists (select 1 from najm_leave_plan lp where lp.code = e.code and to_char(lp.day, 'YYYY-MM') = to_char(lastd, 'YYYY-MM'))
-                 and e.code not in (select code from _r where day <= lastd and (public.najm_tmin(tin) is not null or leave is not null))),
+                 and not exists (select 1 from _r x where x.code = e.code and x.day = g::date)),   -- أي يوم ماليهوش صف في الشيت (مفيش بصمة ولا علامة) لموظف ليه جدول: راحة مخططة أو غياب
     c as (select r.*, case when public.najm_tmin(tin) is not null and public.najm_tmin(shift) is not null then   -- بصمة ← حاضر حتى لو مكتوب له إجازة
                              (select case when dd <= grace then 'on' when dd <= latemax then 'late' when dd <= vlatemax then 'vlate' else 'xlate' end
                               from (select (public.najm_tmin(tin) - public.najm_tmin(shift) + 2160) % 1440 - 720 dd) z)
