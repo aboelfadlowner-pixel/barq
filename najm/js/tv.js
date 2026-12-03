@@ -30,7 +30,10 @@ let TV_FULL=false, TV_MULTI=false, TV_EMB=false;   // FULL: صفحة التلف�
 const TV_SEC=15;
 const tvBranches=()=>branches().filter(b=>!(S.settings.leaderBranches||['المصنع']).includes(b));
 const tvMany=()=>TV_MULTI||TV_EMB;
+<<<<<<< HEAD
 const tvTgt=()=>!!S.settings.tvShowTarget;   // دوري الأقسام والتارجت مخفيين لحد ما جزء التارجت يشتغل (الإعدادات: tvShowTarget)
+=======
+>>>>>>> origin/main
 function tvStageHTML(){return `<div class="tv-stage" id="tvStage"><div class="tv-beams"><i></i><i></i><i></i><i></i></div>
     <div class="tv-top"><img class="tv-logo" src="${LOGO_WHITE}" alt="أبو الفضل"><div class="tv-title"><b>دوري نجوم أبو الفضل</b><span id="tvBranch"></span></div>
       <div class="tv-kpis" id="tvKpis"></div><div class="tv-clock"><b id="tvTime">--:--</b><span id="tvDate"></span></div></div>
@@ -69,7 +72,11 @@ function tvScenes(){   // كل مشهد: {f: الدالة, b: الفرع بتا�
   const m=monthOf(DATE);
   if(!tvMany()){
     const L=[sceneDay];
+<<<<<<< HEAD
     if(tvTgt()&&tgtUnits(TVB,m,true).some(d=>deptProgress(m,TVB,d,DATE)?.pct!=null))L.push(sceneLeague);
+=======
+    if(tgtUnits(TVB,m,true).some(d=>deptProgress(m,TVB,d,DATE)?.pct!=null))L.push(sceneLeague);
+>>>>>>> origin/main
     if(captainsIn(m,DATE,e=>e.branch===TVB).length)L.push(sceneCaptain);
     if(tvBranches().includes(TVB))L.push(sceneCards);
     if(ranks().rows.length)L.push(sceneCups,scenePlayer);
@@ -79,7 +86,11 @@ function tvScenes(){   // كل مشهد: {f: الدالة, b: الفرع بتا�
   }
   const bs=tvBranches();const L=[{f:sceneBranches,b:null}];
   for(const b of bs){L.push({f:sceneDay,b});
+<<<<<<< HEAD
     if(tvTgt()&&tgtUnits(b,m,true).some(d=>deptProgress(m,b,d,DATE)?.pct!=null))L.push({f:sceneLeague,b});
+=======
+    if(tgtUnits(b,m,true).some(d=>deptProgress(m,b,d,DATE)?.pct!=null))L.push({f:sceneLeague,b});
+>>>>>>> origin/main
     if(captainsIn(m,DATE,e=>e.branch===b).length)L.push({f:sceneCaptain,b});}
   L.push({f:sceneCards,b:null});
   if(ranks().rows.length){L.push({f:sceneCups,b:null});for(const b of bs)L.push({f:scenePlayer,b});}
@@ -101,7 +112,11 @@ function tvChrome(b){
   $('#tvBranch').textContent=`${bs.join(' · ')} · ${monthName(monthOf(DATE))}`;
   $('#tvKpis').innerHTML=`<div class="tv-kpi"><b>${fmt(st.pres)}<small style="font-size:24px;color:var(--muted)"> / ${fmt(st.L.length)}</small></b><span>حضور النهارده</span></div>
     <div class="tv-kpi gold"><b>${st.avg!=null?fmt(st.avg,1)+' ★':'—'}</b><span>متوسط نجوم ${b?'الفرع':'الفروع'}</span></div>
+<<<<<<< HEAD
     ${tvTgt()?`<div class="tv-kpi"><b>${st.tp!=null?fmt(st.tp)+'%':'—'}</b><span>متوسط تارجت الأقسام</span></div>`:''}
+=======
+    <div class="tv-kpi"><b>${st.tp!=null?fmt(st.tp)+'%':'—'}</b><span>متوسط تارجت الأقسام</span></div>
+>>>>>>> origin/main
     <div class="tv-kpi green"><b>🟩 ${fmt(st.greens)}</b><span>كروت خضرا الشهر</span></div>`;
 }
 function tvUpdate(){
@@ -126,7 +141,11 @@ function sceneBranches(){
     const kp=(v,t,c)=>`<div style="background:rgba(255,255,255,.08);border-radius:18px;padding:12px 8px;text-align:center"><div style="font-size:44px;font-weight:900;color:${c||'#fff'}">${v}</div><div style="font-size:20px;color:var(--muted);font-weight:800">${t}</div></div>`;
     return `<div class="tv-glass" style="padding:22px 26px;display:flex;flex-direction:column;gap:14px;min-width:0">
       <div class="tv-h" style="font-size:46px;margin:0">🏬 ${esc(b)}</div>
+<<<<<<< HEAD
       <div style="display:grid;grid-template-columns:repeat(${tvTgt()?4:3},1fr);gap:12px">${kp(`${fmt(st.pres)}<small style="font-size:22px"> / ${fmt(st.L.length)}</small>`,'حضور النهارده')}${kp(st.avg!=null?fmt(st.avg,1)+' ★':'—','متوسط النجوم','var(--g2)')}${tvTgt()?kp(st.tp!=null?fmt(st.tp)+'%':'—','تارجت الأقسام'):''}${kp('🟩 '+fmt(st.greens),'كروت خضرا','#5fe0a1')}</div>
+=======
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">${kp(`${fmt(st.pres)}<small style="font-size:22px"> / ${fmt(st.L.length)}</small>`,'حضور النهارده')}${kp(st.avg!=null?fmt(st.avg,1)+' ★':'—','متوسط النجوم','var(--g2)')}${kp(st.tp!=null?fmt(st.tp)+'%':'—','تارجت الأقسام')}${kp('🟩 '+fmt(st.greens),'كروت خضرا','#5fe0a1')}</div>
+>>>>>>> origin/main
       <div style="font-size:26px;font-weight:900;color:var(--g2)">🏆 رجل اليوم${W&&W.day!==DATE?' <small style="color:var(--muted)">— آخر إعلان</small>':''}</div>
       <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;min-height:140px;align-items:center">${W?W.list.map(x=>`<div style="text-align:center">${tvPh(x.e,96,true)}<div style="font-size:22px;font-weight:900;margin-top:6px;max-width:190px">${esc(x.e.name.split(' ').slice(0,2).join(' '))}</div><div style="font-size:17px;color:var(--muted)">شيفت ${esc(x.sh)}</div></div>`).join(''):'<div class="tv-empty" style="font-size:24px">بيتعلن بعد تقييم المديرين</div>'}</div>
       <div style="font-size:26px;font-weight:900;color:var(--g2)">⭐ أحسن 3 النهارده</div>
@@ -219,7 +238,11 @@ function tvTicker(){
     activeEmps().filter(e=>e.branch===b).map(e=>({e,g:cardCount(e.code,m,DATE).g||0})).filter(x=>x.g).sort((a,c)=>c.g-a.g).slice(0,5).forEach(x=>items.push(`🟩 ${x.e.name}: ${fmt(x.g)} كارت أخضر الشهر ده`));
     captainsIn(m,DATE,e=>e.branch===b).sort((a,c)=>(c.pct||0)-(a.pct||0)).slice(0,4).forEach(c=>items.push(`🎗️ ${c.name} وصل ${fmt(c.pct)}% من تارجت الكابتن`));
     const best=tgtUnits(b,m,true).map(d=>({d,p:deptProgress(m,b,d,DATE)})).filter(x=>x.p?.pct!=null).sort((a,c)=>c.p.pct-a.p.pct)[0];
+<<<<<<< HEAD
     if(tvTgt()&&best)items.push(`📊 ${best.d} متصدر دوري الأقسام${bs.length>1?' في '+b:''} بـ ${fmt(best.p.pct)}%`);
+=======
+    if(best)items.push(`📊 ${best.d} متصدر دوري الأقسام${bs.length>1?' في '+b:''} بـ ${fmt(best.p.pct)}%`);
+>>>>>>> origin/main
   }
   if(!items.length)items.push('⭐ دوري نجوم أبو الفضل — كل يوم فرصة تبقى رجل اليوم');
   const run=$('#tvRun');if(!run)return;const html=items.map(t=>`<span>${esc(t)}</span>`).join('<span style="color:var(--g2)">◆</span>');
