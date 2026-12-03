@@ -48,7 +48,7 @@ function render(){
   notifyUnrated();   // تنبيه المقيّم لو في موظف بصم ولسه ماتقيّمش
 }
 // فروع الناس (الشاشات والتقييم والترتيب) — من غير «المحلات» اللي ليها مبيعات وتارجت لوحدها (الباريستا والايس كريم) وناسها لسه مع فرعهم (البيطاش)
-const branches=()=>S.branches.filter(b=>b.kind!=='shop').map(b=>b.name);
+const branches=()=>S.branches.filter(b=>b.kind!=='shop'&&!(factoryOff()&&isFactoryBr(b.name))).map(b=>b.name);
 // فروع المبيعات والتارجت: الفروع + المحلات (محل = قسم أو أكتر من فرع، بمبيعاته وتارجته لوحده)
 const salesBranches=()=>S.branches.map(b=>b.name);
 const shopOf=b=>S.branches.find(x=>x.kind==='shop'&&x.name===b)||null;

@@ -395,7 +395,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
   });
   test('مجموعات المصنع: التشغيل يعملها من الإعدادات، والليدر بيشوف مجموعته بس مع فلتر المجموعات', async () => {
     await as(OPS);
-    const f = await p.evaluate(() => { const es = activeEmps().filter(e => e.branch === 'المصنع').slice(0, 3); return es.map(e => e.code); });
+    const f = await p.evaluate(() => { S.settings.hideFactory = false; const es = activeEmps().filter(e => e.branch === 'المصنع').slice(0, 3); return es.map(e => e.code); });
     ok(f.length === 3, 'factory employees in demo');
     await p.evaluate(codes => { S.settings.ratingGroups = [{ id: 'g1', name: 'التعبئة', leader: 'ldr', members: [codes[0], codes[1]] }, { id: 'g2', name: 'التغليف', leader: '', members: [codes[2]] }]; go('settings'); }, f);
     ok((await main()).includes('التعبئة') && (await main()).includes('مجموعات المصنع'), 'settings card lists groups');
@@ -403,6 +403,12 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     await as({ username: 'ldr', name: 'ليدر', role: 'fresh', branch: 'المصنع', shift: '', depts: [] });
     eq(await p.evaluate(codes => codes.map(c => inScope(emp(c))), f), [true, true, false]);
     await p.evaluate(() => { S.settings.ratingGroups = []; });
+  });
+  test('المصنع مخفي مؤقتًا: موظفينه مش في أي قايمة ولا فروع ولا لوحة، ويرجع بإعداد hideFactory=false', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const keep = S.settings.hideFactory; delete S.settings.hideFactory; const hid = [activeEmps().some(e => e.branch === 'المصنع'), branches().includes('المصنع'), S.employees.some(e => e.branch === 'المصنع')];
+      S.settings.hideFactory = false; const shown = [activeEmps().some(e => e.branch === 'المصنع'), branches().includes('المصنع')]; delete S.settings.hideFactory; if (keep !== undefined) S.settings.hideFactory = keep; return { hid, shown }; });
+    eq(r, { hid: [false, false, true], shown: [true, true] });
   });
   test('صفحتي للمديرين: كارت المدير + «كارتك وصل فين» لكل اللي بيقيّم (شيفت · فرع · فريش · كاميرات · هيد كاشير · هايجين)', async () => {
     await as(OPS);

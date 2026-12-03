@@ -22,7 +22,10 @@ const fmt=(n,d=0)=>n==null||isNaN(n)?'—':(_NF[d]||(_NF[d]=new Intl.NumberForma
 const uid=()=>Math.random().toString(36).slice(2,10);
 let _EM=null,_EA=null,_EN=-1;   // فهرس الموظفين بالكود (بدل البحث في القايمة كل مرة) — بيتبني تاني لو القايمة اتغيرت
 const emp=code=>{if(_EA!==S.employees||_EN!==S.employees.length){_EA=S.employees;_EN=_EA.length;_EM=new Map();for(const e of _EA)if(!_EM.has(e.code))_EM.set(e.code,e);}return _EM.get(String(code));};
-const activeEmps=()=>S.employees.filter(e=>e.active);
+// المصنع مخفي مؤقتًا (settings.hideFactory، الافتراضي مخفي): موظفينه ومديرينه مبيظهروش في أي حتة، من غير ما حاجة تتمسح من الداتابيز
+const isFactoryBr=b=>(S.settings.leaderBranches||['المصنع']).includes(b);
+const factoryOff=()=>S.settings.hideFactory!==false;
+const activeEmps=()=>S.employees.filter(e=>e.active&&!(factoryOff()&&isFactoryBr(e.branch)));
 const deptKey=(b,d)=>`${b}|${d}`;
 
 // «عرض المزيد»: القوايم الطويلة بتتعرض 30 30 بدل ما الصفحة تطوّل. المفتاح فيه الفلتر عشان أي فلتر جديد يبدأ من الأول

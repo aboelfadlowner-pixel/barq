@@ -329,11 +329,15 @@ create or replace function public.najm_unrated(p_day date)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare res jsonb;
 begin
-  with pun as (
+  with fac as (select jsonb_array_elements_text(coalesce(data->'leaderBranches', '["المصنع"]'::jsonb)) b from najm_settings
+               where id = 1 and coalesce(data->>'hideFactory', 'true') <> 'false'),
+  pun as (
     select r.code, e.name, r.br, r.sh, r.fr, r.hy, r.pray, r.brk
     from najm_ratings r join najm_employees e on e.code = r.code and e.active
-    where r.day = p_day and r.att in ('on', 'late', 'vlate', 'xlate')),
-  raters as (select u.* from najm_users u where u.active and u.role in ('branch', 'shift', 'fresh', 'hygiene', 'cameras')),
+    where r.day = p_day and r.att in ('on', 'late', 'vlate', 'xlate')
+      and not (coalesce(e.branch, '') = any (select b from fac))),   -- المصنع مخفي مؤقتًا (settings.hideFactory)
+  raters as (select u.* from najm_users u where u.active and u.role in ('branch', 'shift', 'fresh', 'hygiene', 'cameras')
+      and not (coalesce(u.branch, '') = any (select b from fac))),
   m as (
     select u.username, p.code, p.name ename
     from raters u join pun p on public.najm_in_scope(u, p.code)

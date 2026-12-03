@@ -160,7 +160,8 @@ async function pull(){
     N.notes=(files.notes||[]).map(n=>({id:n.id,date:n.day,code:n.code,text:n.body,by:n.by_user}));
     if(files.users)N.users=files.users.map(u=>({...u,branch:u.branch||'',branches:u.branches||[],shift:u.shift||'',shifts:u.shifts||[],depts:u.depts||[],emp_code:(mgrs||[]).find(x=>x.username===u.username)?.emp_code||''}));
   } else N.users=[];
-  N.mgrs=(mgrs||[]).map(u=>({...u,branch:u.branch||'',branches:u.branches||[],shift:u.shift||'',shifts:u.shifts||[],depts:u.depts||[],emp_code:u.emp_code||'',active:true}));
+  const fOff=N.settings.hideFactory!==false,lb=N.settings.leaderBranches||['المصنع'];const inFac=u=>fOff&&(lb.includes(u.branch)||((u.branches||[]).length>0&&u.branches.every(b=>lb.includes(b))));   // مديرين المصنع مخفيين كمان
+  N.mgrs=(mgrs||[]).filter(u=>!inFac(u)).map(u=>({...u,branch:u.branch||'',branches:u.branches||[],shift:u.shift||'',shifts:u.shifts||[],depts:u.depts||[],emp_code:u.emp_code||'',active:true}));
   N.voteCounts={};for(const v of votes||[])N.voteCounts[v.username]={votes:v.votes,ips:v.ips};
   N.mgrDaily={};for(const r of mgrPtsRows||[])(N.mgrDaily[r.day]||(N.mgrDaily[r.day]={}))[r.username]=r.pts;
   N.mgrCrit={};for(const r of mgrFull||[])(N.mgrCrit[r.day]||(N.mgrCrit[r.day]={}))[r.username]=r.crit;
