@@ -1,7 +1,7 @@
 // نجم أبو الفضل — أيام محتاجة مراجعة: الأيام اللي الموظف كان فاضي فيها (من غير بصمة) وخارج جدول راحته
 // مدير الفرع (وتشغيل) يقرر: راحة (بدّل راحته) · إجازة · غياب. القرار بيتثبّت، والسبب اختياري، ومدير التشغيل بيشوف مين قرر وإمتى
 let REV={shift:'all'};
-const REV_KIND={off:'راحة',leave:'إجازة',abs:'غياب',forgot:'نسي يبصم'};
+const REV_KIND={off:'راحة',leave:'إجازة',abs:'غياب',forgot:'نسي يبصم',worked:'اشتغل في راحته',swap:'بدّل راحته'};
 const dayRev=()=>S.dayReview||(S.dayReview={pending:[],done:[],plan:{}});
 const canReview=()=>!!USER&&(isOps()||isHR());
 const reviewPending=()=>canReview()?dayRev().pending.filter(p=>emp(p.code)).length:0;
@@ -14,20 +14,22 @@ function revCardHTML(g,R){
   const planOf=g=>((R.plan||{})?.[g.e.code]||[]).filter(d=>revDay(d).slice(0,7)===g.days[0].slice(0,7)).map(d=>+revDay(d).slice(8,10));
   return `<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;gap:10px"><div class="row" style="flex-wrap:nowrap;gap:10px">${ava(g.e,'sm')}<div><b>${esc(g.e.name)}</b><div class="small muted">كود ${esc(g.e.code)} · ${esc(g.e.job||'')} · ${esc(g.e.dept||'')} · ${esc(g.e.shift)}</div></div></div>
       <div class="small muted">${planOf(g).length?`راحته المكتوبة: ${planOf(g).map(d=>`<span class="badge b-gray">${d}</span>`).join(' ')}`:`مفيش جدول راحات له — أيام فاضية في الشهر: <b>${fmt(blankDays(g.e.code,g.days[0].slice(0,7)))}</b> (المسموح ${fmt(allowedOff(g.days[0].slice(0,7)))})`}</div></div>
-    ${g.days.map(d=>`<div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px"><div class="row" style="justify-content:space-between;gap:8px"><div><b>${revDow(d)} ${revDM(d)}</b> <span class="badge b-red">متحسب غياب</span></div>
-      <div class="row" style="gap:6px"><input class="inp" id="rv-${esc(g.e.code)}-${d}" placeholder="السبب (اختياري)" style="width:150px">
-        <button class="btn sm" onclick="reviewDo('${esc(g.e.code)}','${d}','off')">راحة (بدّل راحته)</button><button class="btn sm" onclick="reviewDo('${esc(g.e.code)}','${d}','leave')">إجازة</button><button class="btn sm" onclick="reviewForgotToggle('${esc(g.e.code)}','${d}')">نسي يبصم</button><button class="btn sm red" onclick="reviewDo('${esc(g.e.code)}','${d}','abs')">غياب</button></div></div>
+    ${g.days.map(d=>`<div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px"><div class="row" style="justify-content:space-between;gap:8px"><div><b>${revDow(d)} ${revDM(d)}</b> ${g.tp?.[d]==='worked'?'<span class="badge b-green">بصم في يوم راحته</span>':'<span class="badge b-red">متحسب غياب</span>'}</div>
+      ${g.tp?.[d]==='worked'?`<div class="row" style="gap:6px;flex-wrap:wrap"><input class="inp" id="rv-${esc(g.e.code)}-${d}" placeholder="السبب (اختياري)" style="width:150px"><label class="small">بدّل راحته ليوم <input class="inp" type="date" id="rs-${esc(g.e.code)}-${d}" min="${d.slice(0,7)}-01" max="${d.slice(0,7)}-31" style="width:140px"></label>
+        <button class="btn sm pri" onclick="reviewSwap('${esc(g.e.code)}','${d}')">🔁 بدّل راحته</button><button class="btn sm" onclick="reviewDo('${esc(g.e.code)}','${d}','worked')">✔ اشتغل عادي</button></div></div>`:
+      `<div class="row" style="gap:6px"><input class="inp" id="rv-${esc(g.e.code)}-${d}" placeholder="السبب (اختياري)" style="width:150px">
+        <button class="btn sm" onclick="reviewDo('${esc(g.e.code)}','${d}','off')">راحة (بدّل راحته)</button><button class="btn sm" onclick="reviewDo('${esc(g.e.code)}','${d}','leave')">إجازة</button><button class="btn sm" onclick="reviewForgotToggle('${esc(g.e.code)}','${d}')">نسي يبصم</button><button class="btn sm red" onclick="reviewDo('${esc(g.e.code)}','${d}','abs')">غياب</button></div></div>`}
       <div class="row" id="rvf-${esc(g.e.code)}-${d}" style="display:none;gap:8px;margin-top:8px;padding:8px;background:var(--bg);border-radius:8px"><span class="small muted">بعد مراجعة الكاميرات:</span><label class="small">س الدخول <input class="inp" type="time" id="rvi-${esc(g.e.code)}-${d}" style="width:110px"></label><label class="small">س الخروج (اختياري) <input class="inp" type="time" id="rvo-${esc(g.e.code)}-${d}" style="width:110px"></label><button class="btn sm pri" onclick="reviewForgot('${esc(g.e.code)}','${d}')">تسجيل</button></div></div>`).join('')}</div>`;
 }
 function vReview(){
   const R=dayRev();const ops=isOps();
-  const groups={};for(const p of R.pending){const e=emp(p.code);if(!e)continue;(groups[p.code]||(groups[p.code]={e,days:[]})).days.push(revDay(p.day));}
+  const groups={};for(const p of R.pending){const e=emp(p.code);if(!e)continue;{const g=groups[p.code]||(groups[p.code]={e,days:[],tp:{}});g.days.push(revDay(p.day));g.tp[revDay(p.day)]=p.type||'blank';}}
   const all=Object.values(groups).sort((a,b)=>b.days.length-a.days.length||a.e.name.localeCompare(b.e.name));
   const list=all.filter(g=>REV.shift==='all'||g.e.shift===REV.shift);
   const doneL=R.done.filter(d=>emp(d.code)&&revDay(d.day)>='2026-12-01');const nDone=doneL.length;
   const pg=pageList('review'+REV.shift,list);
   const card=g=>revCardHTML(g,R);
-  const doneRow=d=>{const e=emp(d.code);if(!e)return '';return `<tr><td>${revDM(d.day)}</td><td><b>${esc(e.name)}</b></td><td><span class="badge ${d.kind==='abs'?'b-red':d.kind==='leave'?'b-gold':'b-green'}">${REV_KIND[d.kind]}</span>${d.in?`<div class="small muted">دخول ${esc(d.in)}${d.out?' · خروج '+esc(d.out):''}</div>`:''}</td><td class="small">${esc(mgrName(d.by))}</td><td class="small muted">${new Date(d.at).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})}</td><td class="small">${esc(d.reason||'')}</td><td><button class="btn sm" onclick="reviewUndo('${esc(d.code)}','${revDay(d.day)}')">تراجع</button></td></tr>`;};
+  const doneRow=d=>{const e=emp(d.code);if(!e)return '';return `<tr><td>${revDM(d.day)}</td><td><b>${esc(e.name)}</b></td><td><span class="badge ${d.kind==='abs'?'b-red':d.kind==='leave'?'b-gold':'b-green'}">${REV_KIND[d.kind]}</span>${d.swap?` <span class="small muted">← ${revDM(d.swap)}</span>`:''}${d.in?`<div class="small muted">دخول ${esc(d.in)}${d.out?' · خروج '+esc(d.out):''}</div>`:''}</td><td class="small">${esc(mgrName(d.by))}</td><td class="small muted">${new Date(d.at).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})}</td><td class="small">${esc(d.reason||'')}</td><td><button class="btn sm" onclick="reviewUndo('${esc(d.code)}','${revDay(d.day)}')">تراجع</button></td></tr>`;};
   return `<div class="sec-title"><h2>🗓️ أيام محتاجة مراجعة</h2><span class="badge b-gold">⏳ فاضل ${fmt(all.reduce((a,g)=>a+g.days.length,0))} يوم</span></div>
     <div class="lock" style="margin-bottom:10px">الأيام دي الموظف كان فاضي فيها (من غير بصمة) ومش من أيام راحته المكتوبة في الجدول، فاتحسبت <b>غياب</b> لحد ما تراجعها. لو مش غياب اختار <b>راحة</b> (بدّل راحته) أو <b>إجازة</b>، والقرار بيتثبّت ومش بيتغيّر بتحديث الشيت. السبب اختياري. بتتقفل لما الشهر يبقى نهائي.${ops?' <b>انت بتشوف كل الفروع، وقرارات الـ HR بتظهر تحت.</b>':''}</div>
     <div class="chips" style="margin-bottom:12px">${[['all','الكل'],['Night','ليل'],['Morning','صبح'],['Between','Between']].map(([k,t])=>`<button class="chip ${REV.shift===k?'on':''}" onclick="REV.shift='${k}';render()">${t}</button>`).join('')}</div>
@@ -54,11 +56,26 @@ async function reviewDo(code,day,kind){
   applyReviewLocal(day,code,kind);save();render();
   if(await push('day_review',{day,code},{kind,reason})!==false){toast(`✔ اتسجل ${REV_KIND[kind]}`);if(LIVE)refresh(true);}
 }
+// بصم في يوم راحته المكتوبة: «بدّل راحته» ← الراحة بتتنقل لليوم اللي بتختاره (واليوم اللي بصم فيه بيفضل حاضر)
+async function reviewSwap(code,day){
+  const v=(document.getElementById(`rs-${code}-${day}`)?.value||'').trim();
+  if(!v){toast('اختار اليوم البديل لراحته');return;}
+  if(v===day||v.slice(0,7)!==day.slice(0,7)){toast('اليوم البديل لازم يكون في نفس الشهر ومختلف عن يوم البصمة');return;}
+  const reason=(document.getElementById(`rv-${code}-${day}`)?.value||'').trim();const R=dayRev();
+  R.pending=R.pending.filter(p=>!(p.code===code&&revDay(p.day)===day));
+  R.done=[{code,day,kind:'swap',reason,by:USER.username,at:new Date().toISOString(),swap:v},...R.done.filter(d=>!(d.code===code&&revDay(d.day)===day))];
+  const pl=R.plan||(R.plan={});pl[code]=(pl[code]||[]).filter(x=>revDay(x)!==day).concat([v]).sort();
+  const D=day_local(v);if(D&&D.att&&D.att[code]!=null&&!WORK_ST.includes(D.att[code]))D.att[code]='off';RANK_CACHE=null;save();render();
+  if(await push('day_review',{day,code},{kind:'swap',swap:v,reason})!==false){toast(`✔ راحته اتنقلت لـ ${revDM(v)}`);if(LIVE)refresh(true);}
+}
 // نسخة التجربة: نفس أثر القرار على اليوم نفسه
-function applyReviewLocal(d,code,kind){const D=(typeof day==='function')?day(d):null;if(D&&D.att)D.att[code]=kind==='abs'?'abs':kind==='leave'?'leave':'off';RANK_CACHE=null;}
+function applyReviewLocal(d,code,kind){if(kind==='worked'||kind==='swap')return;const D=(typeof day==='function')?day(d):null;if(D&&D.att)D.att[code]=kind==='abs'?'abs':kind==='leave'?'leave':'off';RANK_CACHE=null;}
 async function reviewUndo(code,dayS){
-  const R=dayRev();R.done=R.done.filter(d=>!(d.code===code&&revDay(d.day)===dayS));R.pending.push({code,day:dayS});
-  const D=day(dayS);if(D&&D.att)D.att[code]='abs';RANK_CACHE=null;save();render();
+  const R=dayRev();const was=R.done.find(d=>d.code===code&&revDay(d.day)===dayS);const worked=was&&(was.kind==='worked'||was.kind==='swap');
+  R.done=R.done.filter(d=>!(d.code===code&&revDay(d.day)===dayS));R.pending.push(worked?{code,day:dayS,type:'worked'}:{code,day:dayS});
+  if(worked){if(was.kind==='swap'&&was.swap){const pl=R.plan||(R.plan={});pl[code]=(pl[code]||[]).filter(x=>revDay(x)!==revDay(was.swap)).concat([dayS]).sort();const Ds=day(revDay(was.swap));if(Ds&&Ds.att&&Ds.att[code]==='off')Ds.att[code]='abs';}}
+  else{const D=day(dayS);if(D&&D.att)D.att[code]='abs';}
+  RANK_CACHE=null;save();render();
   if(await push('day_review',{day:dayS,code},null)!==false){toast('↩️ رجع غياب (مستني قرار)');if(LIVE)refresh(true);}
 }
 
