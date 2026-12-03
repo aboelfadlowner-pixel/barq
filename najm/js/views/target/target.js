@@ -63,21 +63,38 @@ function captainPanel(m){
   const team=L.filter(e=>inScope(e));const can=isOps()&&team.length>0;   // الكابتن بيحطه مدير التشغيل بس
   return `<div class="card" style="margin-top:10px;border-color:#cfc4ff;background:#faf8ff"><div class="sec-title" style="margin:0 0 6px"><h3>🎗️ الكابتن الشخصي</h3><span class="small muted">كل موظف ليه صنف أو أكتر — بيتحسب من كميات الفرع في شيت فوديكس</span></div>
     ${rows.length?`<table><thead><tr><th>الموظف</th><th>المنتج</th><th>التارجت (كلي)</th><th>المتباع</th><th>الإنجاز</th><th>النقاط</th>${can?'<th></th>':''}</tr></thead><tbody>${rows.map(x=>x.caps.map((c,i)=>`<tr style="${c.active===false?'opacity:.5':''}">${i===0?`<td rowspan="${x.caps.length}"><div class="row" style="flex-wrap:nowrap;gap:6px">${ava(x.e,'sm')}<b>${esc(x.e.name)}</b></div></td>`:''}<td><span class="cap-c" style="width:18px;height:18px;font-size:11px">C</span> ${esc(c.name)} <span class="small muted">${esc(c.sku)}</span></td><td>${fmt(c.target,1)}<div class="small muted">الشهر اللي فات ${fmt(c.base,1)} · الزيادة المطلوبة ${fmt(c.need,1)}</div></td><td>${fmt(c.sold,1)}<div class="small muted">+${fmt(c.extra,1)} عن الشهر اللي فات</div></td><td style="min-width:110px">${barHTML(c.pct,null,'cap')}<span class="small">${fmt(c.pct)}%</span></td><td><b>${fmt(c.points)}</b> <span class="small muted">/ ${fmt(c.max)}</span></td>${can?`<td class="row" style="gap:4px">${inScope(x.e)?`<button class="btn sm" onclick="toggleCap('${x.e.code}','${esc(c.sku)}')">${c.active===false?'تفعيل':'إيقاف'}</button><button class="btn sm red" onclick="delCap('${x.e.code}','${esc(c.sku)}')">حذف</button>`:''}</td>`:''}</tr>`).join('')).join('')}</tbody></table>`:'<div class="small muted">لسه محدش واخد كابتن في القسم ده</div>'}
-    ${can?`<div class="row" style="margin-top:8px"><select class="inp" id="capEmp">${team.map(e=>`<option value="${e.code}">${esc(e.name)}</option>`).join('')}</select><input class="inp" id="capCode" placeholder="كود المنتج (sk-…)" style="width:140px" oninput="capLookup()"><span id="capName" class="small muted">اكتب الكود يطلع المنتج</span><input class="inp" id="capTarget" type="number" placeholder="التارجت (كيلو أو وحدة حسب صنفه)" style="width:110px">${isOps()?'<input class="inp" id="capPts" type="number" placeholder="نقط الكابتن" style="width:110px">':''}<button class="btn pri sm" onclick="addCap()">+ كابتن</button></div>`:''}
+    ${can?capFormHTML(team):''}
   </div>`;
 }
-function capLookup(){
-  const code=$('#capCode').value.trim().toLowerCase();const cat=catalog();const k=Object.keys(cat).find(x=>x.toLowerCase()===code);
-  $('#capName').innerHTML=k?`<b style="color:var(--purple)">${esc(cat[k])}</b>`:(code?'<span style="color:var(--red)">مش موجود</span>':'اكتب الكود يطلع المنتج');
-  if(k&&!$('#capTarget').value){const q=lastMonthQty(monthOf(DATE),TG.branch,k);if(q)$('#capTarget').value=Math.round(q*S.settings.defaultMultiplier);}
+// فورم الكابتن: المسودة محفوظة في CAPD فمتضيعش لو الصفحة اتعادت، والمنتج بيتختار بالبحث بالاسم أو الكود (مش لازم تعرف الكود)
+let CAPD={emp:'',sku:'',target:'',pts:'',q:''};
+function capFormHTML(team){
+  if(!team.some(e=>e.code===CAPD.emp))CAPD.emp=team[0]?.code||'';
+  const cat=catalog();const nm=CAPD.sku&&cat[CAPD.sku];
+  return `<div class="row" style="margin-top:8px;align-items:flex-start"><select class="inp" id="capEmp" onchange="CAPD.emp=this.value">${team.map(e=>`<option value="${e.code}" ${e.code===CAPD.emp?'selected':''}>${esc(e.name)}</option>`).join('')}</select>
+    <div style="flex:1;min-width:220px"><input class="inp" id="capQ" style="width:100%" placeholder="ابحث عن المنتج بالاسم أو الكود — ${SEARCH_HINT}" value="${esc(CAPD.q)}" oninput="capSearch(this.value)">
+    <div id="capPick" class="tbl-wrap" style="max-height:220px;margin-top:4px;${CAPD.q&&!nm?'':'display:none'}">${capPickHTML()}</div>
+    <div id="capName" class="small" style="margin-top:4px">${nm?`✔ <b style="color:var(--purple)">${esc(nm)}</b> <span class="muted">${esc(CAPD.sku)}</span>`:'<span class="muted">اختار المنتج من القايمة</span>'}</div></div>
+    <input class="inp" id="capTarget" type="number" placeholder="التارجت (كيلو أو وحدة)" style="width:130px" value="${CAPD.target}" oninput="CAPD.target=this.value">${isOps()?`<input class="inp" id="capPts" type="number" placeholder="نقط الكابتن" style="width:110px" value="${CAPD.pts}" oninput="CAPD.pts=this.value">`:''}<button class="btn pri sm" onclick="addCap()">+ كابتن</button></div>`;
 }
+function capPickHTML(){
+  const q=CAPD.q;if(!q)return '';const cat=catalog();
+  const list=Object.entries(cat).filter(([k,n])=>starMatch(q,n)||starMatch(q,k)).sort((a,b)=>a[1].length-b[1].length).slice(0,40);
+  return list.length?`<table><tbody>${list.map(([k,n])=>`<tr style="cursor:pointer" onclick="capChoose('${esc(k).replace(/'/g,"\\'")}')"><td class="small">${esc(n)} <span class="muted" style="font-size:11px">${esc(k)}</span></td><td><button class="btn sm">اختار</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty small">مفيش منتج بالاسم ده — جرّب كلمة أقصر أو استخدم *</div>';
+}
+function capSearch(v){CAPD.q=v;CAPD.sku='';const el=$('#capPick');if(el){el.style.display=v?'':'none';el.innerHTML=capPickHTML();}const n=$('#capName');if(n)n.innerHTML='<span class="muted">اختار المنتج من القايمة</span>';}
+function capChoose(k){const cat=catalog();if(!cat[k])return;CAPD.sku=k;CAPD.q=cat[k];
+  const q=lastMonthQty(monthOf(DATE),TG.branch,k);if(!CAPD.target&&q)CAPD.target=String(Math.round(q*S.settings.defaultMultiplier));
+  const t=$('#capTarget');if(t)t.value=CAPD.target;const i=$('#capQ');if(i)i.value=CAPD.q;const el=$('#capPick');if(el)el.style.display='none';
+  const n=$('#capName');if(n)n.innerHTML=`✔ <b style="color:var(--purple)">${esc(cat[k])}</b> <span class="muted">${esc(k)}</span>`;}
 function addCap(){
-  const code=$('#capCode').value.trim();const cat=catalog();const k=Object.keys(cat).find(x=>x.toLowerCase()===code.toLowerCase());
-  const ec=$('#capEmp').value;const e=emp(ec);if(!e||!inScope(e)){toast('اختار موظف من فريقك');return;}
-  if(!k){toast('الكود مش موجود');return;}const t=+$('#capTarget').value;if(!(t>0)){toast('حط تارجت للكابتن');return;}
+  const cat=catalog();const k=CAPD.sku;
+  const ec=CAPD.emp;const e=emp(ec);if(!e||!inScope(e)){toast('اختار موظف من فريقك');return;}
+  if(!k||!cat[k]){toast('اختار المنتج من القايمة');return;}const t=+CAPD.target;if(!(t>0)){toast('حط تارجت للكابتن');return;}
   const m=monthOf(DATE);const M=S.captains[m]||(S.captains[m]={});const L=M[ec]||(M[ec]=[]);
-  const ex=L.find(c=>c.sku===k);const cp=isOps()?(+$('#capPts')?.value||null):(ex?.pts??null);
+  const ex=L.find(c=>c.sku===k);const cp=isOps()?(+CAPD.pts||null):(ex?.pts??null);
   if(ex){ex.target=t;ex.active=true;ex.pts=cp;}else L.push({sku:k,name:cat[k],target:t,pts:cp,active:true,by:USER.username});
+  CAPD={emp:ec,sku:'',target:'',pts:CAPD.pts,q:''};
   save();render();push('captain',{month:m,code:ec,sku:k},{name:cat[k],target:t,pts:cp,active:true});toast('🎗️ اتفعّل الكابتن لـ '+e.name);
 }
 function toggleCap(code,sku){const c=(S.captains[monthOf(DATE)]?.[code]||[]).find(x=>x.sku===sku);if(!c)return;c.active=c.active===false;save();render();push('captain',{month:monthOf(DATE),code,sku},{name:c.name,target:c.target,pts:c.pts??null,active:c.active});}

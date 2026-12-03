@@ -101,6 +101,17 @@ const MONEY = /جنيه|[\d٠-٩][\d٠-٩٬,]*\s*ج(?![؀-ۿ])/;
     ok(!(await p.$('#capPts')), 'branch manager sees captain points');
     ok(!(await p.$('#capEmp')), 'branch manager sees the add-captain form');
   });
+  test('الكابتن: البحث بالاسم بيجيب المنتج، والمسودة متضيعش لو الصفحة اتعادت', async () => {
+    const r = await p.evaluate(() => {
+      USER = { username: 'ops', role: 'ops', name: 'x', branch: '', shift: '', depts: [] }; TG.branch = 'البيطاش الرئيسي'; TG.dept = 'قسم البقاله'; TG.mode = 'view'; go('target');
+      const cat = catalog(), k = Object.keys(cat)[0], w = cat[k].split(' ')[0];
+      capSearch(w); const found = document.querySelectorAll('#capPick tr').length;
+      capChoose(k); document.querySelector('#capTarget').value = '77'; CAPD.target = '77';
+      render();
+      return [found > 0, CAPD.sku === k, document.querySelector('#capTarget').value, document.querySelector('#capName').innerText.includes(cat[k])];
+    });
+    eq(r, [true, true, '77', true]);
+  });
   test('الموظف يدخل بكوده ويشوف تقريره بالمربعين (KPI ونقط التارجت)', async () => {
     const txt = await p.evaluate(() => { USER = null; ME = ranks().rows[0].e.code; MEPIN = '1234'; go('me'); return document.querySelector('#main').innerText; });
     ok(txt.includes('الـ KPI بتاعك') && txt.includes('نقط التارجت'), txt.slice(0, 120));
