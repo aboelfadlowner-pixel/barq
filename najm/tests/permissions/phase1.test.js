@@ -294,6 +294,21 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     eq([await plan(x), (await db.query("select att from najm_ratings where code=$1 and day=$2", [x, other])).rows[0].att], [[td], 'abs']);
     await db.query("delete from najm_leave_plan where code = any($1)", [[x, y]]); await db.query("delete from najm_day_reviews where code = any($1)", [[x, y]]); await db.query("delete from najm_ratings where code = any($1) and day = any($2)", [[x, y], [td, other]]);
   });
+  test('موظف مبياخدش إجازات (settings.noAutoOff): أي يوم فاضي غياب للمراجعة بدل ما يتحسب راحة تلقائي', async () => {
+    const [x, y] = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept<>'قسم البقاله' order by code limit 2 offset 3", [B])).rows.map(r => r.code);
+    const st = (await db.query('select data from najm_settings where id=1')).rows[0].data;
+    try {
+      await db.query("delete from najm_leave_plan where code = any($1)", [[x, y]]); await db.query("delete from najm_ratings where code = any($1) and day between '2026-02-01' and '2026-02-28'", [[x, y]]);
+      await db.query("update najm_settings set data = data || jsonb_build_object('monthlyOffFrom','2026-02-01','noAutoOff',jsonb_build_array($1::text)) where id=1", [x]);
+      // x و y من غير جدول وبصموا يوم 5 و7 وفاضيين يوم 6: y أول يوم فاضي راحة (القاعدة) · x غياب (مبياخدش إجازات)
+      const rows = [x, y].flatMap(c => [{ code: c, day: '2026-02-05', shift: '8:00 AM', in: '8:00 AM', leave: '' }, { code: c, day: '2026-02-06', shift: '8:00 AM', in: '', leave: '' }, { code: c, day: '2026-02-07', shift: '8:00 AM', in: '8:00 AM', leave: '' }]);
+      await db.query('select najm_att_sync($1,$2)', [JSON.stringify(rows), 'x']);
+      const at = async c => (await db.query("select att from najm_ratings where code=$1 and day='2026-02-06'", [c])).rows[0]?.att;
+      eq([await at(x), await at(y)], ['abs', 'off']);
+    } finally {
+      await db.query("update najm_settings set data=$1::jsonb where id=1", [JSON.stringify(st)]); await db.query("delete from najm_ratings where code = any($1) and day between '2026-02-01' and '2026-02-28'", [[x, y]]);
+    }
+  });
   test('اللي بيبصم بيتحسب حاضر حتى لو مكتوب له إجازة أو راحة في الشيت', async () => {
     const x = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept<>'قسم البقاله' order by code limit 1 offset 12", [B])).rows[0].code;
     const rows = [{ code: x, day: '2026-02-03', shift: '8:00 AM', in: '8:02 AM', leave: 'مرضي' }, { code: x, day: '2026-02-04', shift: '8:00 AM', in: '8:00 AM', leave: '' }, { code: x, day: '2026-02-05', shift: '8:00 AM', in: '', leave: 'مرضي' }];

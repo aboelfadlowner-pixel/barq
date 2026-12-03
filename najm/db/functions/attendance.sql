@@ -78,7 +78,7 @@ begin
     select code, day, case when s = 'noshow' then
              case when exists (select 1 from najm_leave_plan lp where lp.code = c.code and lp.day = c.day) then 'off'      -- راحة مخططة في شيت الإجازات
                   when exists (select 1 from najm_leave_plan lp where lp.code = c.code and to_char(lp.day, 'YYYY-MM') = to_char(c.day, 'YYYY-MM')) then 'abs'   -- ليه جدول والنهارده مش فيه ← غياب
-                  when day >= mfrom then case when rm <= moff then 'off' else 'abs' end   -- من غير جدول: أول 4 أيام فاضية راحة، والزيادة غياب يراجعه الـ HR
+                  when day >= mfrom then case when rm <= moff and c.code <> all (array(select jsonb_array_elements_text(coalesce(cfg->'noAutoOff', '[]'::jsonb)))) then 'off' else 'abs' end   -- من غير جدول: أول 4 أيام فاضية راحة، والزيادة غياب يراجعه الـ HR (settings.noAutoOff: اللي مبياخدش إجازات — أي يوم فاضي غياب للمراجعة)
                   when rn <= woff then 'off' else 'abs' end
            else s end st,
            case when p_keep_time and public.najm_tmin(tin) is not null then tin end tin, raw
