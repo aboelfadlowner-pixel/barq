@@ -30,8 +30,8 @@ const votesOf=un=>(LIVE?S.voteCounts?.[un]?.votes:(S.votes||[]).filter(v=>v.mont
 // أداء المدير نفسه كموظف: البصمة + الهايجين + الكاميرات (من اللي بيقيّموه) كنسبة من الممكن في الأيام اللي اتسجلت
 function mgrOwnPct(u,month,upto){
   const me=mgrEmp(u);if(!me)return null;const am=+(S.settings.att?.on??2);let num=0,den=0;
-  for(const d of monthDays(month,upto)){const s=score(d,me.code);if(s.st==='abs'){den+=am+1+CAM_Q*2;continue;}if(!WORK_ST.includes(s.st))continue;
-    num+=(s.att||0)+(s.hy||0)+(s.cam||0);den+=am+(s.hy!=null?1:0)+(s.cam!=null?CAM_Q*2:0);}
+  for(const d of monthDays(month,upto)){const s=score(d,me.code);if(s.st==='abs'){den+=am+1+camQ(d)*2;continue;}if(!WORK_ST.includes(s.st))continue;
+    num+=(s.att||0)+(s.hy||0)+(s.cam||0);den+=am+(s.hy!=null?1:0)+(s.cam!=null?camQ(d)*2:0);}
   return den?num/den*100:null;
 }
 function mgrScore(u,month,upto){

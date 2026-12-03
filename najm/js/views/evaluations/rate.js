@@ -40,7 +40,7 @@ function vRate(){
         ${myC.map(c=>`<span class="badge ${c.color==='red'?'b-red':c.color==='green'?'b-green':'b-gold'}" title="${esc(c.reason)}">${cardStatus(c)==='approved'?'':'⏳ '}<i class="fcard ${c.color}"></i></span>`).join('')}</div>`}
     </div>`;}).join('')+moreBtn(PG))(pageList('rate',list))||'<div class="empty">مفيش موظفين في نطاقك</div>'}</div>`;
 }
-const STARS_TXT=()=>`البصمة ${S.settings.att.on} نجمة · المدير المباشر ${v2(DATE)?'نجمة ونص':'نجمة'} (50% مدير الفرع + 50% مدير الشيفت${S.settings.freshDepts.length?` — وفي ${esc(S.settings.freshDepts.join('، '))}: مدير الفرع + مدير الفريش فود (نص ونص)`:''} — والمصنع: مدير المصنع + ليدر القسم (نص ونص)) · الهايجين نجمة · ${v2(DATE)?'':`الصلاة عند المدير ½ (كل ${RATE_EVERY} أيام) · `}الكاميرات ½ (الصلاة ¼ + البريك ¼ كل يوم) · 🏅 وسام برق +${fmt(medalPts())} نقطة.`;
+const STARS_TXT=()=>`البصمة ${S.settings.att.on} نجمة · المدير المباشر نجمة (50% مدير الفرع + 50% مدير الشيفت${S.settings.freshDepts.length?` — وفي ${esc(S.settings.freshDepts.join('، '))}: مدير الفرع + مدير الفريش فود (نص ونص)`:''} — والمصنع: مدير المصنع + ليدر القسم (نص ونص)) · الهايجين نجمة · ${v2(DATE)?'':`الصلاة عند المدير ½ (كل ${RATE_EVERY} أيام) · `}الكاميرات ${v2(DATE)?'نجمة (الصلاة ½ + البريك ½':'½ (الصلاة ¼ + البريك ¼'} كل يوم) · 🏅 وسام برق +${fmt(medalPts())} نقطة.`;
 // مدير الفرع / الشيفت: البند الخامس = الصلاة (2 ملتزم · 1 بيقطع · 0 مبيصليش) — بيكمّل كل 4 أيام زي باقي التقييم
 const hasPrayItem=()=>['branch','shift','ops'].includes(USER?.role)&&!v2(DATE);
 const critLen=()=>isHy()?5:CRITERIA.length+(hasPrayItem()?1:0);
@@ -49,8 +49,8 @@ const critLen=()=>isHy()?5:CRITERIA.length+(hasPrayItem()?1:0);
 const CAM_NOTE='يجب مراعاة الدقة في التقييم، لأنه بيتراجع. إذا اتضح وجود تلاعب في النتائج، بيتخصم 50% من تارجت موظف الكاميرات. ولو فيه موظف حاضر ماتقيّمش، بيتخصم من نقاط تارجتك.';
 const camPresent=e=>{const st=peekDay(DATE).att[e.code];return st!=='abs'&&!isOffSt(st);};
 function camRowsHTML(e,D){const pv=D.pray?.[e.code],bv=D.brk?.[e.code];
-  return `<div class="crit"><span class="small">🕌 الصلاة <span class="muted">(كاميرات · ¼)</span></span><span class="seg">${[[1,'صلّى'],[0,'ماصلّاش']].map(([v,t])=>`<button class="${pv===v?'on':''}" onclick="setCam('pray','${e.code}',${v})">${t}</button>`).join('')}</span></div>
-  <div class="crit"><span class="small">☕ البريك <span class="muted">(كاميرات · ¼)</span></span><span class="seg">${[[1,'التزم'],[0,'كسر البريك']].map(([v,t])=>`<button class="${bv===v?'on':''}" onclick="setCam('brk','${e.code}',${v})">${t}</button>`).join('')}</span></div>`;}
+  return `<div class="crit"><span class="small">🕌 الصلاة <span class="muted">(كاميرات · ${v2(DATE)?'½':'¼'})</span></span><span class="seg">${[[1,'صلّى'],[0,'ماصلّاش']].map(([v,t])=>`<button class="${pv===v?'on':''}" onclick="setCam('pray','${e.code}',${v})">${t}</button>`).join('')}</span></div>
+  <div class="crit"><span class="small">☕ البريك <span class="muted">(كاميرات · ${v2(DATE)?'½':'¼'})</span></span><span class="seg">${[[1,'التزم'],[0,'كسر البريك']].map(([v,t])=>`<button class="${bv===v?'on':''}" onclick="setCam('brk','${e.code}',${v})">${t}</button>`).join('')}</span></div>`;}
 // مدير التشغيل بيشوف اللي الكاميرات سجلته بس (مش بيقيّم)
 function camSummaryHTML(e,D){const pv=D.pray?.[e.code],bv=D.brk?.[e.code];if(pv==null&&bv==null)return '<div class="small muted">📹 الكاميرات: لسه ماتقيّمش</div>';
   return `<div class="small">📹 الكاميرات: الصلاة <b>${pv==null?'—':pv?'صلّى':'ماصلّاش'}</b> · البريك <b>${bv==null?'—':bv?'التزم':'كسر البريك'}</b></div>`;}
@@ -65,7 +65,7 @@ function vRateCams(){
   return `<div class="sec-title"><h2>الكاميرات — يوم ${esc(DATE)}</h2><div class="row"><button class="btn" onclick="showGuide()">📘 الدليل</button></div></div>
   <div class="card" style="margin-bottom:10px;border-color:var(--red);background:var(--red-soft)"><b>⚠️ تنبيه</b><div class="small" style="margin-top:4px">${CAM_NOTE}</div></div>
   ${left.length?`<div class="card" style="margin-bottom:10px;border-color:#f3c3be"><b>⏰ فاضل ${fmt(left.length)} موظف حاضر ماتقيّمش النهارده:</b> <span class="small">${left.slice(0,15).map(e=>esc(e.name.split(' ').slice(0,2).join(' '))).join('، ')}${left.length>15?' …':''}</span></div>`:list.length?'<div class="card" style="margin-bottom:10px;border-color:#bfe3d6;background:var(--green-soft)"><b>✔ قيّمت كل الحاضرين النهارده</b></div>':''}
-  <div class="lock" style="margin-bottom:10px">كل يوم لكل موظف حاضر: الصلاة (صلّى ¼ نجمة · ماصلّاش 0) والبريك (التزم ¼ نجمة · كسر البريك 0). اللي غايب أو في إجازة مبيظهرش هنا.</div>
+  <div class="lock" style="margin-bottom:10px">كل يوم لكل موظف حاضر: الصلاة (صلّى ${v2(DATE)?'½':'¼'} نجمة · ماصلّاش 0) والبريك (التزم ${v2(DATE)?'½':'¼'} نجمة · كسر البريك 0). اللي غايب أو في إجازة مبيظهرش هنا.</div>
   ${filterBar({scoped:true})}
   <div class="grid g-emp">${(PG=>PG.items.map(e=>{const lk=dayLocked(e);const st=D.att[e.code];
     return `<div class="card" style="${lk?'opacity:.6;pointer-events:none':''}">${lk?'<div class="small" style="color:var(--red);font-weight:800">🔒 مقفول</div>':''}

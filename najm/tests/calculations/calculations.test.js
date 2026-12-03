@@ -169,14 +169,14 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       return [s.att, s.mgr, s.ops, s.hy, s.pray, s.cam, s.base, s.total, s.complete, s0.base, s1.pray];
     }), [2, 1, null, 1, 0.5, 0.5, 5, 5.5, true, 4.75, 0.25]);   // صلاة المدير ½ (ملتزم) · الكاميرات ¼ + ¼ · التشغيل مبيقيّمش · بيقطع = ¼
   });
-  test('النظام الجديد: المدير المباشر من 1.5 (نص الصلاة اتوزع على البنود)، مفيش صلاة مدير، والمجموع يفضل 5، والموظف يشوف بنوده', async () => {
+  test('النظام الجديد: الكاميرات من 1 (صلاة ½ + بريك ½)، المدير المباشر 1، مفيش صلاة مدير، والمجموع يفضل 5، والموظف يشوف بنوده', async () => {
     eq(await ev(() => {
       const code = activeEmps().find(e => !isFresh(e)).code, d = '2099-01-01', D = day(d), full = [2, 2, 2, 2];
       D.full[code] = 1; D.att[code] = 'on'; D.br[code] = full; D.sh[code] = full; D.hy[code] = [2, 2, 2, 2, 2]; D.pray[code] = 1; D.brk[code] = 1;
       const s = score(d, code); D.sh[code] = [2, 2, 2, 0]; const s1 = score(d, code);
       const old = S.settings.scoreV2From; S.settings.scoreV2From = '2100-01-01'; const s2 = score(d, code); S.settings.scoreV2From = old; delete S.days[d];
-      return [s.att, s.mgr, s.hy, s.pray, s.cam, s.base, s.complete, s1.mgr, s2.mgr, mgrK(d), v2('2026-12-02'), v2('2026-12-03')];
-    }), [2, 1.5, 1, null, 0.5, 5, true, 1.25, 1, 1.5, false, true]);
+      return [s.att, s.mgr, s.hy, s.pray, s.cam, s.base, s.complete, s1.mgr, s2.mgr, mgrK(d), v2('2026-12-02'), v2('2026-12-03'), s2.cam];
+    }), [2, 1, 1, null, 1, 5, true, 1, 1, 1, false, true, 0.5]);
   });
   test('صفحة الموظف: بنود المدير المباشر بدرجات مدير الفرع ومدير الشيفت، من غير سطر صلاة المدير (النظام الجديد)', async () => {
     const r = await ev(() => {
@@ -185,7 +185,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const old = S.settings.scoreV2From; S.settings.scoreV2From = '2000-01-01'; const a = todayStarsHTML(code);
       S.settings.scoreV2From = '2100-01-01'; const b = todayStarsHTML(code); S.settings.scoreV2From = old;
       [D.full[code], D.att[code], D.br[code], D.sh[code]] = keep;
-      return [a.includes(fmt(1.5)) && a.includes('مدير الفرع') && a.includes('مدير الشيفت') && !a.includes('الصلاة (المدير)'), a.includes(CRITERIA[1]), b.includes('الصلاة (المدير)') && b.includes('مدير الشيفت')];
+      return [a.includes('مدير الفرع') && a.includes('مدير الشيفت') && !a.includes('الصلاة (المدير)'), a.includes(CRITERIA[1]), b.includes('الصلاة (المدير)') && b.includes('مدير الشيفت')];
     });
     eq(r, [true, true, true]);
   });
