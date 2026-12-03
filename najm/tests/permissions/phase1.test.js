@@ -4,6 +4,7 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
 (async () => {
   const db = await freshDb('najm_test_p1', { employees: true });
   await db.query("update najm_settings set data = jsonb_set(coalesce(data, '{}'::jsonb), '{monthFinalDay}', '100000') where id = 1");   // شهور الاختبار قديمة: نقفل تجميد الشهر النهائي (واختبار التجميد تحت بيرجّعه)
+  await db.query("update najm_settings set data = jsonb_set(coalesce(data, '{}'::jsonb), '{scoreV2From}', '\"2100-01-01\"') where id = 1");   // الاختبارات القديمة على قواعد النجوم القديمة (المدير 1 + صلاة ½)؛ النظام الجديد له اختبار لوحده
   const B = 'البيطاش الرئيسي', D = today();
   const ago = n => { const d = new Date(D); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
   const rpc = async (sql, params) => (await asAnon(db, sql, params))[0];
@@ -846,6 +847,23 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     eq((await rpc('select najm_my_history_days($1,$2,$3) r', [c, '', 'x'])).r, []);
   });
 
+  test('النظام الجديد (scoreV2From): المدير المباشر من 1.5 وصلاة المدير اتشالت (والكاميرات بتفضل)، وقبل التاريخ القواعد القديمة', async () => {
+    const c = (await db.query("select code from najm_employees where branch=$1 and dept<>'قسم البقاله' and shift='Night' and active and code not in (select emp_code from najm_users where coalesce(emp_code,'')<>'') order by code limit 1 offset 3", [B])).rows[0].code;
+    const set = v => db.query("update najm_settings set data = jsonb_set(data, '{scoreV2From}', to_jsonb($1::text)) where id = 1", [v]);
+    const score = async () => (await db.query("select najm_score(r, e.dept, (select data from najm_settings where id=1)) s from najm_ratings r join najm_employees e on e.code=r.code where r.day=$1 and r.code=$2", [D, c])).rows[0].s;
+    try {
+      await save('ops', '0000', 'att', { day: D, code: c, reason: 'x' }, { st: 'on' });
+      await save('br', '1111', 'rate', { day: D, code: c }, [2, 2, 2, 2]);       // 4 بنود من غير صلاة
+      await save('shn', '3333', 'rate', { day: D, code: c }, [2, 2, 2, 2]);
+      await set('2000-01-01');
+      let s = await score();
+      eq([+s.mgr_star, s.pray_star, s.complete], [1.5, null, false]);             // المدير 1.5 · مفيش صلاة مدير · ناقص الكاميرات بس
+      await save('shn', '3333', 'rate', { day: D, code: c }, [2, 2, 2, 0]);       // نص من الشيفت: (1+0.75)/2×1.5
+      s = await score(); eq(+s.mgr_star, 1.25);
+      await set('2100-01-01');
+      s = await score(); eq(+s.mgr_star, 1);                                       // قبل التاريخ: المدير من 1 (نفس الأرقام القديمة)
+    } finally { await set('2100-01-01'); await db.query("delete from najm_ratings where day=$1 and code=$2", [D, c]); }
+  });
   test('مدير التشغيل بيقيّم بدل المدير الناقص: النص الناقص من تقييمه، ولو الاتنين قيّموا تقييم التشغيل مبيتحسبش', async () => {
     const c = (await db.query("select code from najm_employees where branch=$1 and dept<>'قسم البقاله' and shift='Night' and active and code not in (select emp_code from najm_users where coalesce(emp_code,'')<>'') limit 1 offset 9", [B])).rows[0].code;
     await save('ops', '0000', 'att', { day: D, code: c, reason: 'x' }, { st: 'on' });

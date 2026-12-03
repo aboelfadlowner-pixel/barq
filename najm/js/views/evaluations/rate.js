@@ -40,9 +40,9 @@ function vRate(){
         ${myC.map(c=>`<span class="badge ${c.color==='red'?'b-red':c.color==='green'?'b-green':'b-gold'}" title="${esc(c.reason)}">${cardStatus(c)==='approved'?'':'⏳ '}<i class="fcard ${c.color}"></i></span>`).join('')}</div>`}
     </div>`;}).join('')+moreBtn(PG))(pageList('rate',list))||'<div class="empty">مفيش موظفين في نطاقك</div>'}</div>`;
 }
-const STARS_TXT=()=>`البصمة ${S.settings.att.on} نجمة · المدير المباشر نجمة (50% مدير الفرع + 50% مدير الشيفت${S.settings.freshDepts.length?` — وفي ${esc(S.settings.freshDepts.join('، '))}: مدير الفرع + مدير الفريش فود (نص ونص)`:''} — والمصنع: مدير المصنع + ليدر القسم (نص ونص)) · الهايجين نجمة · الصلاة عند المدير ½ (كل ${RATE_EVERY} أيام) · الكاميرات ½ (الصلاة ¼ + البريك ¼ كل يوم) · 🏅 وسام برق +${fmt(medalPts())} نقطة.`;
+const STARS_TXT=()=>`البصمة ${S.settings.att.on} نجمة · المدير المباشر ${v2(DATE)?'نجمة ونص':'نجمة'} (50% مدير الفرع + 50% مدير الشيفت${S.settings.freshDepts.length?` — وفي ${esc(S.settings.freshDepts.join('، '))}: مدير الفرع + مدير الفريش فود (نص ونص)`:''} — والمصنع: مدير المصنع + ليدر القسم (نص ونص)) · الهايجين نجمة · ${v2(DATE)?'':`الصلاة عند المدير ½ (كل ${RATE_EVERY} أيام) · `}الكاميرات ½ (الصلاة ¼ + البريك ¼ كل يوم) · 🏅 وسام برق +${fmt(medalPts())} نقطة.`;
 // مدير الفرع / الشيفت: البند الخامس = الصلاة (2 ملتزم · 1 بيقطع · 0 مبيصليش) — بيكمّل كل 4 أيام زي باقي التقييم
-const hasPrayItem=()=>['branch','shift','ops'].includes(USER?.role);
+const hasPrayItem=()=>['branch','shift','ops'].includes(USER?.role)&&!v2(DATE);
 const critLen=()=>isHy()?5:CRITERIA.length+(hasPrayItem()?1:0);
 
 // ---------- الكاميرات: كل يوم لكل موظف حاضر — الصلاة والبريك ----------

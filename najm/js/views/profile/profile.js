@@ -6,14 +6,36 @@ function vMe(){
 }
 
 // ---------- بروفايل الموظف ----------
+// تفصيل بنود المدير المباشر: درجتك (من 2) عند كل مدير في كل بند
+function mgrItemsHTML(code){
+  const e=emp(code);if(!e)return '';const d=DATE;const st=peekDay(d).att[code];if(st==='abs'||isOffSt(st))return '';
+  const a1=rateArr(d,'br',code),fresh=freshOn(e,d),a2=rateArr(d,fresh?'fr':'sh',code);
+  if(!(a1||[]).some(v=>v!=null)&&!(a2||[]).some(v=>v!=null))return '';
+  const c=v=>v==null?'<span class="muted">—</span>':fmt(v,1);
+  const h1=isLeaderBr(e)?'مدير المصنع':'مدير الفرع',h2=isLeaderBr(e)?'ليدر القسم':fresh?'مدير الفريش':'مدير الشيفت';
+  return `<div class="tbl-wrap" style="margin:4px 0 8px"><table style="font-size:12px"><thead><tr><th>البند (من 2)</th><th>${h1}</th><th>${h2}</th></tr></thead><tbody>${CRITERIA.map((t,i)=>`<tr><td>${esc(t)}</td><td>${c(a1?.[i])}</td><td>${c(a2?.[i])}</td></tr>`).join('')}</tbody></table></div>`;
+}
 function todayStarsHTML(code){
   const s=score(DATE,code);
   if(s.total==null)return '<div class="small muted">لسه متقيّمتش النهارده.</div>';
   if(s.pub)return `<div class="kv"><span>المجموع</span><span>${starsHTML(s.total)} <b>${fmt(s.total,2)}</b></span></div>`;
   const row=(t,v,max)=>`<div class="kv"><span>${t}</span><b>${v==null?'<span class="muted">لسه</span>':fmt(v,2)+' / '+max}</b></div>`;
-  return `${row('🖐️ البصمة',s.att,fmt(S.settings.att?.on??2))}${row('🧑‍💼 مديرك المباشر',s.mgr,1)}${row('🧼 الهايجين',s.hy,1)}${row('🕌 الصلاة (المدير)',s.pray,'½')}${row('📹 الكاميرات (صلاة + بريك)',s.cam,'½')}
+  return `${row('🖐️ البصمة',s.att,fmt(S.settings.att?.on??2))}${row('🧑‍💼 مديرك المباشر',s.mgr,fmt(mgrK(DATE)))}${mgrItemsHTML(code)}${row('🧼 الهايجين',s.hy,1)}${v2(DATE)?'':row('🕌 الصلاة (المدير)',s.pray,'½')}${row('📹 الكاميرات (صلاة + بريك)',s.cam,'½')}
     ${s.bonus?`<div class="kv"><span>⭐ تصرف مثالي (Bonus)</span><b style="color:var(--green)">+${fmt(s.bonus)}</b></div>`:''}
     <div class="kv" style="border-top:1px solid var(--line);padding-top:6px"><span><b>المجموع</b></span><span>${starsHTML(s.total)} <b>${fmt(s.total,2)}</b></span></div>`;
+}
+// كروت «نجومك النهارده» + الشهر — بتتعرض للموظف في صفحته، ولهيد الكاشير في صفحته (هو موظف كمان)
+function empCardsHTML(e){
+  const m=monthOf(DATE);const ms=msOf(e);const t=ms.target;
+  return `    <div class="grid g-2" style="margin-bottom:12px">
+      <div class="card"><h3>⭐ نجومك النهارده (${esc(DATE)})</h3>${todayStarsHTML(e.code)}</div>
+      <div class="card"><h3>📅 ${monthName(m)}</h3>
+        <div class="kv"><span>متوسط النجوم</span><span>${ms.avg!=null?`${starsHTML(ms.avg)} <b>${fmt(ms.avg,2)}</b>`:'—'}</span></div>
+        <div class="kv"><span>🧑‍💼 الـ KPI</span><b>${kpiTxt(ms)} من ${fmt(ms.kpiMax||500)}</b></div>${isCashierEmp(e)&&cashierPts(e.code,m)?`<div class="kv"><span>🧾 باندات الكاشير</span><b style="color:${cashierPts(e.code,m)>0?'var(--green)':'var(--red)'}">${cashierPts(e.code,m)>0?'+':''}${fmt(cashierPts(e.code,m))} نقطة</b></div>`:''}${ms.medal?`<div class="kv"><span>🏅 وسام برق</span><b style="color:var(--green)">+${fmt(ms.medal)} نقطة</b></div>`:''}
+        <div class="kv"><span>🎯 نقط التارجت</span><b>${t?.empPoints!=null?fmt(t.empPoints)+' نقطة':'—'}</b></div>
+        <div class="kv"><span>الكروت</span><span>${cardsHTML(cardCount(e.code,m,DATE))||'<span class="muted">مفيش</span>'}</span></div>
+        <div class="kv"><span>غياب / تأخير</span><b>${fmt(ms.abs||0)} / ${fmt(ms.late||0)}</b></div></div>
+    </div>`;
 }
 function empProfileHTML(e){
   const m=monthOf(DATE);const R=ranks();const ms=msOf(e);const t=ms.target;const cp=checkpointOf(DATE);
@@ -26,15 +48,7 @@ function empProfileHTML(e){
         <div class="row" style="margin-top:8px;gap:6px">${R.branch[e.code]?`<span class="badge b-blue">#${fmt(R.branch[e.code])} في الفرع</span>`:''}${R.company[e.code]?`<span class="badge b-blue">#${fmt(R.company[e.code])} في المؤسسة</span>`:''}<span class="badge b-gold">🏆 ${fmt(ms.wins||0)} مرة رجل اليوم</span></div>
         <div class="row" style="margin-top:10px;gap:6px"><button class="btn sm gold" onclick="shareCard('${esc(e.name.split(' ').slice(0,2).join(' '))}',${futStats(e).ovr??'null'})">📤 شارك كارتي</button><button class="btn sm pri" onclick="go('vote')">🗳️ صوّت لمديرك</button><button class="btn sm" onclick="go('target')">🎯 تارجت قسمي</button><button class="btn sm" onclick="openCareer('${e.code}')">📜 ملفي الكامل</button>${ME_HASPIN?`<button class="btn sm" onclick="meChangePin()">🔑 تغيير الرقم السري</button>`:''}<button class="btn sm" onclick="meLogout()">خروج</button></div>
       </div></div></div>
-    <div class="grid g-2" style="margin-bottom:12px">
-      <div class="card"><h3>⭐ نجومك النهارده (${esc(DATE)})</h3>${todayStarsHTML(e.code)}</div>
-      <div class="card"><h3>📅 ${monthName(m)}</h3>
-        <div class="kv"><span>متوسط النجوم</span><span>${ms.avg!=null?`${starsHTML(ms.avg)} <b>${fmt(ms.avg,2)}</b>`:'—'}</span></div>
-        <div class="kv"><span>🧑‍💼 الـ KPI</span><b>${kpiTxt(ms)} من ${fmt(ms.kpiMax||500)}</b></div>${isCashierEmp(e)&&cashierPts(e.code,m)?`<div class="kv"><span>🧾 باندات الكاشير</span><b style="color:${cashierPts(e.code,m)>0?'var(--green)':'var(--red)'}">${cashierPts(e.code,m)>0?'+':''}${fmt(cashierPts(e.code,m))} نقطة</b></div>`:''}${ms.medal?`<div class="kv"><span>🏅 وسام برق</span><b style="color:var(--green)">+${fmt(ms.medal)} نقطة</b></div>`:''}
-        <div class="kv"><span>🎯 نقط التارجت</span><b>${t?.empPoints!=null?fmt(t.empPoints)+' نقطة':'—'}</b></div>
-        <div class="kv"><span>الكروت</span><span>${cardsHTML(cardCount(e.code,m,DATE))||'<span class="muted">مفيش</span>'}</span></div>
-        <div class="kv"><span>غياب / تأخير</span><b>${fmt(ms.abs||0)} / ${fmt(ms.late||0)}</b></div></div>
-    </div>
+    ${empCardsHTML(e)}
     ${report}${myCardsHTML()}${myAbsHTML()}${myComplaintsHTML()}</div>`;
 }
 
@@ -91,7 +105,8 @@ function mgrProfileHTML(u,self){
       ${L.map(x=>`<tr style="cursor:pointer" onclick="openMgrProfile('${esc(x.u.username)}')"><td><b>${esc(x.u.name)}</b><div class="small muted">${ROLES[x.u.role]||''}</div></td><td class="small">${esc(x.u.branch||'')}</td><td>${fmt(x.score)}/100</td><td>${fmt(x.bal)}</td></tr>`).join('')}
       </tbody></table></div><div class="small muted" style="margin-top:6px">وبروفايل أي موظف من «🗂️ ملفات الموظفين» أو بالضغط على اسمه في أي مكان.</div></div>`;
   }
-  return `<div style="max-width:980px;margin:0 auto">${head}${ops?`${tasks}${closeBar}${pend}`:`<div class="grid g-2" style="margin-bottom:12px">${tasks||''}${league}</div>${closeBar}${where}`}<div class="grid g-2">${team}${given}${hist}${mgrs}</div>
+  const hc=(u.role==='headcashier'&&self&&me)?empCardsHTML(me):'';   // هيد الكاشير موظف كمان: نجومه وشهره زي باقي الموظفين
+  return `<div style="max-width:980px;margin:0 auto">${head}${hc?`<div style="margin-bottom:12px">${hc}</div>`:''}${ops?`${tasks}${closeBar}${pend}`:`<div class="grid g-2" style="margin-bottom:12px">${tasks||''}${league}</div>${closeBar}${where}`}<div class="grid g-2">${team}${given}${hist}${mgrs}</div>
     ${self&&ops?`<div class="row" style="margin-top:10px"><button class="btn sm" onclick="mgrChangePin()">🔑 تغيير الرقم السري</button><button class="btn sm" onclick="openLogin()">خروج</button></div>`:''}</div>`;
 }
 function openMgrProfile(un){const u=(S.mgrs||S.users||[]).find(x=>x.username===un);if(!u)return;openModal(`<button class="x" onclick="closeModal()">✕</button>${mgrProfileHTML(u,false)}`);}
@@ -149,7 +164,7 @@ function needPin(){return true;}   // الاعتراض والتصويت بكود
 // «بيقطع» عند المدير مش تعارض (المدير شايف أكتر من الكاميرات)
 function prayConflicts(){const out=[];const m=monthOf(DATE);const T=DATE;
   for(const e of activeEmps()){for(let st=m+'-01';st<=T&&st.startsWith(m);st=shiftDay(cycleStart(st),RATE_EVERY)){
-      const cs=cycleStart(st),ce=cycleEnd(st);const days=[];for(let d=cs;d<=ce&&d<=T;d=shiftDay(d,1))days.push(d);
+      const cs=cycleStart(st),ce=cycleEnd(st);if(v2(ce))continue;const days=[];for(let d=cs;d<=ce&&d<=T;d=shiftDay(d,1))days.push(d);
       const P=days.map(d=>peekDay(d).pray?.[e.code]).filter(v=>v!=null);if(P.length<2)continue;
       const lv=prayLevelRaw(days[days.length-1],e.code);if(lv==null)continue;
       const ones=P.filter(v=>v===1).length;const cam=ones===P.length?2:ones===0?0:1;
