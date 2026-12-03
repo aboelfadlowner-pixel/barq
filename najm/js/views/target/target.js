@@ -121,7 +121,7 @@ function targetEditor(m){
   return `<div class="card">${head}
     <div class="lock" style="margin-bottom:8px">لكل صنف وحدته (كيلو أو وحدة). تحت الأصناف تارجت للكيلو وتارجت للوحدات (المقترح = إجمالي مبيعات ${monthName(prevMonth(m))} × المُضاعِف) وتقدر تعدّلهم. نسبة القسم = متوسط نسبة الكيلو ونسبة الوحدات.</div>
     <div class="grid g-2"><div><h3>أصناف القسم (${fmt(chosen.size)})</h3><div class="tbl-wrap" style="max-height:50vh"><table><thead><tr><th>الصنف</th><th>الوحدة</th><th>الشهر اللي فات</th><th></th></tr></thead><tbody>
-      ${DRAFT.items.map((it,i)=>`<tr><td class="small">${esc(it.name)}</td><td><select class="inp" style="width:84px" onchange="DRAFT.items[${i}].u=this.value;suggestTotal();render()"><option value="kg" ${itemUnit(it)==='kg'?'selected':''}>كيلو</option><option value="unit" ${itemUnit(it)==='unit'?'selected':''}>وحدة</option></select></td><td class="small">${fmt(base[it.key]?.qty,1)}</td><td><button class="btn sm red" onclick="DRAFT.items.splice(${i},1);suggestTotal();render()">✕</button></td></tr>`).join('')||'<tr><td colspan="4" class="empty small">اختار أصناف</td></tr>'}
+      ${DRAFT.items.map((it,i)=>`<tr><td class="small">${esc(it.name)}</td><td><select class="inp" style="width:84px" onchange="DRAFT.items[${i}].u=this.value;suggestTotal();keepScroll(render)"><option value="kg" ${itemUnit(it)==='kg'?'selected':''}>كيلو</option><option value="unit" ${itemUnit(it)==='unit'?'selected':''}>وحدة</option></select></td><td class="small">${fmt(base[it.key]?.qty,1)}</td><td><button class="btn sm red" onclick="DRAFT.items.splice(${i},1);suggestTotal();keepScroll(render)">✕</button></td></tr>`).join('')||'<tr><td colspan="4" class="empty small">اختار أصناف</td></tr>'}
       ${[['kg','كيلو'],['unit','وحدات']].filter(([u])=>DRAFT.items.some(i=>itemUnit(i)===u)).map(([u,l])=>`<tr><td colspan="2"><b>إجمالي ${l} الشهر اللي فات</b></td><td><b>${fmt(DRAFT.items.filter(i=>itemUnit(i)===u).reduce((a,i)=>a+(base[i.key]?.qty||0),0),1)}</b></td><td></td></tr>`).join('')}</tbody></table></div>
       ${(!DRAFT.items.length||DRAFT.items.some(i=>itemUnit(i)==='kg'))?`<label class="small" style="display:block;margin-top:8px"><b>🎯 تارجت الكيلو (إجمالي الأصناف اللي بالكيلو)</b><br><input class="inp" id="deptTotal" type="number" style="width:140px" value="${DRAFT.total??''}" onchange="DRAFT.total=+this.value||null;DRAFT.totalTouched=true"></label>`:''}
       ${DRAFT.items.some(i=>itemUnit(i)==='unit')?`<label class="small" style="display:block;margin-top:8px"><b>🎯 تارجت الوحدات (إجمالي الأصناف اللي بالوحدة)</b><br><input class="inp" id="deptTotalUnits" type="number" style="width:140px" value="${DRAFT.totalUnits??''}" onchange="DRAFT.totalUnits=+this.value||null;DRAFT.unitsTouched=true"></label>`:''}
@@ -142,7 +142,9 @@ function suggestTotal(){   // المقترح لكل وحدة = إجمالي ال
   const base=baseFor(monthOf(DATE));const sum=u=>DRAFT.items.filter(i=>itemUnit(i)===u).reduce((a,i)=>a+(base[i.key]?.qty||0),0);
   if(!DRAFT.totalTouched){const t=sum('kg');DRAFT.total=t>0?Math.round(t*(DRAFT.mult||1)*10)/10:null;}
   if(!DRAFT.unitsTouched){const t=sum('unit');DRAFT.totalUnits=t>0?Math.round(t*(DRAFT.mult||1)*10)/10:null;}}
-function addItem(key){const b=baseFor(monthOf(DATE))[key];if(!b)return;DRAFT.items.push({key,name:b.name,u:'kg'});suggestTotal();render();}
+// إعادة الرسم من غير ما القوايم ترجع لأولها: بنحفظ مكان التمرير (الصفحة + كل جدول) ونرجّعه
+function keepScroll(fn){const ws=[...document.querySelectorAll('.tbl-wrap')].map(w=>w.scrollTop),y=window.scrollY;fn();[...document.querySelectorAll('.tbl-wrap')].forEach((w,i)=>{if(ws[i])w.scrollTop=ws[i];});window.scrollTo(0,y);}
+function addItem(key){const b=baseFor(monthOf(DATE))[key];if(!b)return;DRAFT.items.push({key,name:b.name,u:'kg'});suggestTotal();keepScroll(render);}
 function applyPreset(p){DRAFT.kpis=PRESETS[p].map(k=>({...k,id:uid()}));render();}
 async function saveTarget(){
   const m=monthOf(DATE);const key=deptKey(TG.branch,TG.dept);
