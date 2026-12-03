@@ -256,6 +256,7 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     await db.query('select najm_att_sync($1,$2)', [JSON.stringify(rows), 'x']);
     const st = Object.fromEntries((await db.query("select to_char(day,'DD') d, att from najm_ratings where code=$1 and day between '2026-01-01' and '2026-01-31'", [x])).rows.map(r => [r.d, r.att]));
     eq([st['05'], st['06'], st['07']], ['abs', 'off', 'abs']);
+    eq((await db.query("select att_raw from najm_ratings where code=$1 and day='2026-01-05'", [x])).rows[0].att_raw, '-');   // علامة «يوم فاضي» عشان يظهر في أيام للمراجعة
     await db.query("delete from najm_leave_plan where code = any($1)", [[x, y]]);
   });
   test('اللي مش في جدول الراحات: شيفته بتتبع ميعاد الوردية في الشيت، إلا لو شيفته مقفول يدويًا (settings.shiftLocked)', async () => {
@@ -311,12 +312,22 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
   });
   test('ميعاد الوردية في الشيت مش مظبوط (x@دقيقة الدخول): الحالة بتتحسب من شيفت الموظف عندنا بدل ما تتساب فاضية', async () => {
     const x = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept<>'قسم البقاله' order by code limit 1 offset 6", [B])).rows[0].code;
-    const px = `2026-02|${x}:x@530,x@590,x@700,0`;   // الصبح بيبدأ 9:00 (540): 8:50 في ميعاده · 9:50 تأخير كبير · 11:40 فوق الحد · والرابع 0 (ميعاده الصح)
+    const px = `2026-02|${x}:x@530,x@590,x@700`;   // الصبح بيبدأ 9:00 (540): 8:50 في ميعاده · 9:50 تأخير كبير · 11:40 فوق الحد — كلهم x (من غير ولا يوم عادي)
     await db.query("delete from najm_ratings where code=$1 and day between '2026-02-01' and '2026-02-28'", [x]);
     await db.query('select najm_att_sync_compact($1,$2,$3)', [px, require('crypto').createHash('md5').update(px).digest('hex'), 'f']);
     const st = Object.fromEntries((await db.query("select to_char(day,'DD') d, att from najm_ratings where code=$1 and day between '2026-02-01' and '2026-02-28'", [x])).rows.map(r => [r.d, r.att]));
-    eq([st['01'], st['02'], st['03'], st['04']], ['on', 'vlate', 'xlate', 'on']);
+    eq([st['01'], st['02'], st['03']], ['on', 'vlate', 'xlate']);
     await db.query("delete from najm_ratings where code=$1 and day between '2026-02-01' and '2026-02-28'", [x]);
+  });
+  test('موظف ليه جدول وبصم يوم وباقي الأيام ماليهاش صف في الشيت (.): بتتحسب راحة مخططة أو غياب', async () => {
+    const x = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept<>'قسم البقاله' order by code limit 1 offset 8", [B])).rows[0].code;
+    await db.query("delete from najm_leave_plan where code=$1", [x]); await db.query("delete from najm_ratings where code=$1 and day between '2026-01-01' and '2026-01-31'", [x]);
+    await db.query("insert into najm_leave_plan(code, day, n) values ($1,'2026-01-03',1)", [x]);
+    const px = `2026-01|${x}:.,.,.,.,0,0`;   // 1 و2 و3 و4 «.» (مفيش صف) · 5 و6 بصم
+    await db.query('select najm_att_sync_compact($1,$2,$3)', [px, require('crypto').createHash('md5').update(px).digest('hex'), 'f']);
+    const st = Object.fromEntries((await db.query("select to_char(day,'DD') d, att from najm_ratings where code=$1 and day between '2026-01-01' and '2026-01-31'", [x])).rows.map(r => [r.d, r.att]));
+    eq([st['01'], st['02'], st['03'], st['04'], st['05']], ['abs', 'abs', 'off', 'abs', 'on']);
+    await db.query("delete from najm_leave_plan where code=$1", [x]); await db.query("delete from najm_ratings where code=$1 and day between '2026-01-01' and '2026-01-31'", [x]);
   });
   test('اللي بيبصم بيتحسب حاضر حتى لو مكتوب له إجازة أو راحة في الشيت', async () => {
     const x = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept<>'قسم البقاله' order by code limit 1 offset 12", [B])).rows[0].code;
@@ -324,7 +335,7 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     await db.query("delete from najm_leave_plan where code=$1", [x]); await db.query("insert into najm_leave_plan(code, day, n) values ($1,'2026-02-04',1)", [x]);   // 4/2 راحة مخططة وبصم
     await db.query('select najm_att_sync($1,$2)', [JSON.stringify(rows), 'x']);
     const st = Object.fromEntries((await db.query("select to_char(day,'DD') d, att from najm_ratings where code=$1 and day between '2026-02-01' and '2026-02-28'", [x])).rows.map(r => [r.d, r.att]));
-    eq(st, { '03': 'on', '04': 'on' });   // 3/2: إجازة في الشيت + بصمة ← حاضر · 4/2: راحة مخططة + بصمة ← حاضر (5/2 بعد آخر بصمة)
+    eq(st, { '01': 'abs', '02': 'abs', '03': 'on', '04': 'on' });   // 1 و2: ليه جدول ومفيش صف ← غياب للمراجعة   // 3/2: إجازة في الشيت + بصمة ← حاضر · 4/2: راحة مخططة + بصمة ← حاضر (5/2 بعد آخر بصمة)
     await db.query("delete from najm_leave_plan where code=$1", [x]);
   });
   test('التحديث اليومي من الـ Drive: الحكم من ميعاد الوردية، الراحة والغياب، والتعديل اليدوي مبيتكتبش فوقه', async () => {
