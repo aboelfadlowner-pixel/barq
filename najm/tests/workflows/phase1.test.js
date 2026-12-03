@@ -482,6 +482,18 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       window.rateOf = ro; for (const f of Object.keys(sv)) D[f] = sv[f]; return [none, one, banner, tab, abs]; });
     eq(r, [0, true, true, true, false]);
   });
+  test('أيام للمراجعة: اللي بصم في يوم راحته بيظهر («بدّل راحته» / «اشتغل عادي») والراحة بتتنقل', async () => {
+    await as({ username: 'hr1', name: 'الـ HR', role: 'hr', branch: '', shift: '', depts: [] });
+    const e = await p.evaluate(() => { const e = activeEmps().find(x => x.branch === 'البيطاش الرئيسي'); return { code: e.code, name: e.name }; });
+    await p.evaluate(code => { S.dayReview = { pending: [{ code, day: '2026-12-10', type: 'worked' }], done: [], plan: { [code]: ['2026-12-10', '2026-12-17'] } }; day('2026-12-10').att[code] = 'on'; day('2026-12-12').att[code] = 'abs'; go('review'); }, e.code);
+    const t = await main(); ok(t.includes('بصم في يوم راحته') && t.includes('اشتغل عادي') && t.includes(e.name), 'worked-day card');
+    await p.evaluate(code => { document.getElementById('rs-' + code + '-2026-12-10').value = '2026-12-12'; reviewSwap(code, '2026-12-10'); }, e.code);
+    await p.waitForTimeout(150);
+    const r = await p.evaluate(code => [dayRev().pending.length, dayRev().done[0].kind, dayRev().done[0].swap, dayRev().plan[code], peekDay('2026-12-12').att[code], peekDay('2026-12-10').att[code]], e.code);
+    eq(r, [0, 'swap', '2026-12-12', ['2026-12-12', '2026-12-17'], 'off', 'on']);
+    await p.evaluate(code => reviewUndo(code, '2026-12-10'), e.code); await p.waitForTimeout(150);
+    eq(await p.evaluate(code => [dayRev().pending[0]?.type, dayRev().plan[code], peekDay('2026-12-12').att[code], peekDay('2026-12-10').att[code]], e.code), ['worked', ['2026-12-10', '2026-12-17'], 'abs', 'on']);
+  });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');
   await b.close();

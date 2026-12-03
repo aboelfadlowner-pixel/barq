@@ -10,7 +10,7 @@ declare
   arr smallint[]; carr smallint[]; rf text;
   r najm_ratings; st jsonb; dpt text; s text;
   gk text := p_key->>'gkey'; dl timestamptz; pen numeric; own text[]; ret jsonb; er record; a najm_card_appeals; k najm_cards; ap najm_att_appeals;
-  old jsonb; wl jsonb; wmax int; today date := (now() at time zone 'Africa/Cairo')::date;
+  old jsonb; wl jsonb; wmax int; today date := (now() at time zone 'Africa/Cairo')::date; sw date; pn smallint; isw boolean; rv najm_day_reviews;
 begin
   select * into u from public.najm_auth(p_user, p_pin);
   -- wrong PIN: return (not raise) so the failed attempt counted by najm_auth is kept (5 → 15-minute lock)
@@ -158,14 +158,42 @@ begin
     if u.role not in ('ops', 'hr') then raise exception 'najm: HR or operations only' using errcode = '42501'; end if;
     if k_day is null or k_code is null then raise exception 'najm: day and code required'; end if;
     if u.role = 'hr' and public.najm_month_final(to_char(k_day, 'YYYY-MM')) then raise exception 'najm: month is final' using errcode = '42501'; end if;
-    if not exists (select 1 from najm_ratings x where x.code = k_code and x.day = k_day and x.att_raw = '-') then raise exception 'najm: not a blank day'; end if;
+    -- يوم فاضي (من غير بصمة) أو يوم بصم فيه الموظف وهو راحته مكتوبة في شيت الإجازات (اشتغل في راحته)
+    isw := exists (select 1 from najm_ratings x where x.code = k_code and x.day = k_day and x.att in ('on', 'late', 'vlate', 'xlate')
+                   and exists (select 1 from najm_leave_plan l where l.code = k_code and l.day = k_day))
+           or exists (select 1 from najm_day_reviews v where v.code = k_code and v.day = k_day and v.kind in ('worked', 'swap'));
+    if not isw and not exists (select 1 from najm_ratings x where x.code = k_code and x.day = k_day and x.att_raw = '-') then raise exception 'najm: not a blank day'; end if;
     if del then
+      select * into rv from najm_day_reviews where code = k_code and day = k_day;
+      if rv.kind = 'swap' then
+        -- التراجع عن «بدّل راحته»: الراحة ترجع ليومها الأصلي واليوم البديل يرجع غياب
+        delete from najm_leave_plan where code = k_code and day = rv.swap_day;
+        insert into najm_leave_plan(code, day, n) values (k_code, k_day, coalesce(rv.plan_n, 1)) on conflict (code, day) do nothing;
+        update najm_ratings set att = 'abs', att_src = 'sheet', att_time = null, updated_at = now() where code = k_code and day = rv.swap_day and att_src = 'manual' and att = 'off';
+      end if;
       delete from najm_day_reviews where code = k_code and day = k_day;
-      delete from najm_att_times where code = k_code and day = k_day;
-      update najm_ratings set att = 'abs', att_src = 'sheet', att_time = null, updated_at = now() where code = k_code and day = k_day and att_src = 'manual';
+      delete from najm_att_times where code = k_code and day = k_day and rv.kind not in ('worked', 'swap');
+      update najm_ratings set att = 'abs', att_src = 'sheet', att_time = null, updated_at = now() where code = k_code and day = k_day and att_src = 'manual' and coalesce(rv.kind, '') not in ('worked', 'swap');
+    elsif coalesce(p_data->>'kind', '') in ('worked', 'swap') then
+      s := p_data->>'kind';
+      if not exists (select 1 from najm_ratings x where x.code = k_code and x.day = k_day and x.att in ('on', 'late', 'vlate', 'xlate')) then raise exception 'najm: not a worked day'; end if;
+      if s = 'swap' then
+        sw := nullif(p_data->>'swap', '')::date;
+        if sw is null or sw = k_day or to_char(sw, 'YYYY-MM') <> to_char(k_day, 'YYYY-MM') then raise exception 'najm: bad swap day'; end if;
+        if public.najm_month_final(to_char(sw, 'YYYY-MM')) then raise exception 'najm: month is final' using errcode = '42501'; end if;
+        if exists (select 1 from najm_ratings x where x.code = k_code and x.day = sw and x.att in ('on', 'late', 'vlate', 'xlate')) then raise exception 'najm: employee worked that day'; end if;
+        select n into pn from najm_leave_plan where code = k_code and day = k_day;
+        delete from najm_leave_plan where code = k_code and day = k_day;
+        insert into najm_leave_plan(code, day, n) values (k_code, sw, coalesce(pn, 1)) on conflict (code, day) do nothing;
+        update najm_ratings set att = 'off', att_src = 'manual', att_time = null, updated_at = now() where code = k_code and day = sw and (att is null or att in ('abs', 'off'));
+      end if;
+      insert into najm_day_reviews(code, day, kind, reason, by_user, swap_day, plan_n)
+        values (k_code, k_day, s, nullif(trim(p_data->>'reason'), ''), u.username, sw, pn)
+        on conflict (code, day) do update set kind = excluded.kind, reason = excluded.reason, by_user = excluded.by_user, swap_day = excluded.swap_day, plan_n = excluded.plan_n, t_in = null, t_out = null, at = now();
     else
       s := p_data->>'kind';
       if s not in ('off', 'leave', 'abs', 'forgot') then raise exception 'najm: bad decision'; end if;
+      if isw then raise exception 'najm: employee punched that day'; end if;
       if s = 'forgot' then
         -- نسي يبصم: ساعة الدخول إجبارية (من الكاميرات) والخروج اختيارية — الحالة بتتحسب من ميعاد وردية الموظف زي الشيت بالظبط
         select data into st from najm_settings where id = 1;
@@ -517,13 +545,21 @@ begin
                     ), '[]') end,
     'day_review', case when u.role in ('ops', 'hr') then jsonb_build_object(
       -- الأيام الفاضية (من غير بصمة) خارج جدول راحة الموظف، في الشهور المفتوحة، لموظفين ليهم جدول
-      'pending', coalesce((select jsonb_agg(jsonb_build_object('code', r.code, 'day', r.day) order by r.code, r.day) from najm_ratings r
+      'pending', coalesce((select jsonb_agg(jsonb_build_object('code', x.code, 'day', x.day, 'type', x.type) order by x.code, x.day) from (select r.code, r.day, 'blank'::text as type from najm_ratings r
           where r.att = 'abs' and r.att_src = 'sheet' and r.att_raw = '-' and r.day <= (now() at time zone 'Africa/Cairo')::date   -- لحد النهارده: بعد تحديث 7 م الفاضي بيتحسب غياب ويظهر للـ HR في نفس اليوم
             and r.day >= coalesce((select nullif(data->>'reviewFrom', '')::date from najm_settings where id = 1), date '2026-12-01')   -- مراجعة الأيام الفاضية من ديسمبر 2026 (نوفمبر كان تجربة)
             and not public.najm_month_final(to_char(r.day, 'YYYY-MM'))
             and (r.day >= coalesce((select nullif(data->>'monthlyOffFrom', '')::date from najm_settings where id = 1), date '2026-12-01') or exists (select 1 from najm_leave_plan l where l.code = r.code and to_char(l.day, 'YYYY-MM') = to_char(r.day, 'YYYY-MM')))   -- من ديسمبر: اللي مالوش جدول كمان (الزيادة عن 4 أيام فاضية)
-            and not exists (select 1 from najm_leave_plan l where l.code = r.code and l.day = r.day)), '[]'),
-      'done', coalesce((select jsonb_agg(jsonb_build_object('code', d.code, 'day', d.day, 'kind', d.kind, 'reason', d.reason, 'by', d.by_user, 'at', d.at, 'in', d.t_in, 'out', d.t_out) order by d.at desc)
+            and not exists (select 1 from najm_leave_plan l where l.code = r.code and l.day = r.day)
+          union all
+          -- بصم في يوم راحته المكتوبة في شيت الإجازات ← بيظهر للمراجعة: «بدّل راحته» أو «اشتغل عادي» (لحد ما يتقرر)
+          select r.code, r.day, 'worked'::text from najm_ratings r
+          where r.att in ('on', 'late', 'vlate', 'xlate') and r.att_src = 'sheet' and r.day <= (now() at time zone 'Africa/Cairo')::date
+            and r.day >= coalesce((select nullif(data->>'reviewFrom', '')::date from najm_settings where id = 1), date '2026-12-01')
+            and not public.najm_month_final(to_char(r.day, 'YYYY-MM'))
+            and exists (select 1 from najm_leave_plan l where l.code = r.code and l.day = r.day)
+            and not exists (select 1 from najm_day_reviews d where d.code = r.code and d.day = r.day)) x), '[]'),
+      'done', coalesce((select jsonb_agg(jsonb_build_object('code', d.code, 'day', d.day, 'kind', d.kind, 'reason', d.reason, 'by', d.by_user, 'at', d.at, 'in', d.t_in, 'out', d.t_out, 'swap', d.swap_day) order by d.at desc)
           from (select * from najm_day_reviews d0 where not public.najm_month_final(to_char(d0.day, 'YYYY-MM')) order by d0.at desc limit 300) d), '[]'),
       'plan', coalesce((select jsonb_object_agg(p.code, p.days) from (select l.code, jsonb_agg(l.day order by l.day) days
           from najm_leave_plan l where l.day >= date_trunc('month', (now() at time zone 'Africa/Cairo')::date - 40) group by l.code) p), '{}')) end,

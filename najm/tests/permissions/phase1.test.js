@@ -271,6 +271,29 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     eq(await sh(x.code), 'Between');
     await db.query("update najm_employees set shift='Morning' where code = any($1)", [[x.code, z.code]]); await db.query("update najm_settings set data=$1::jsonb where id=1", [JSON.stringify(st)]);
   });
+  test('بصم في يوم راحته المكتوبة: بيظهر للمراجعة، والـ HR تختار «بدّل راحته» (الراحة بتتنقل) أو «اشتغل عادي»، والتراجع بيرجّعها', async () => {
+    const [x, y] = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept<>'قسم البقاله' order by code desc limit 2", [B])).rows.map(r => r.code);
+    const td = new Date().toISOString().slice(0, 10), mo = td.slice(0, 7), other = td.endsWith('-01') ? mo + '-05' : mo + '-01';
+    await save('ops', '0000', 'user', { username: 'hr1' }, { name: 'الـ HR', role: 'hr', pin: '3131' });
+    await db.query("delete from najm_leave_plan where code = any($1)", [[x, y]]); await db.query("delete from najm_day_reviews where code = any($1)", [[x, y]]);
+    await db.query("insert into najm_leave_plan(code, day, n) values ($1,$3,1),($2,$3,1)", [x, y, td]);   // راحتهم النهارده
+    await db.query("insert into najm_ratings(day, code, att, att_src, att_raw) values ($1,$2,'on','sheet','8') , ($1,$3,'late','sheet','20') on conflict (day, code) do update set att=excluded.att, att_src='sheet', att_raw=excluded.att_raw", [td, x, y]);
+    await db.query("insert into najm_ratings(day, code, att, att_src, att_raw) values ($1,$2,'abs','sheet','-') on conflict (day, code) do update set att='abs', att_src='sheet', att_raw='-'", [other, x]);
+    const files = async () => (await asAnon(db, 'select najm_files($1,$2) r', ['hr1', '3131']))[0].r.day_review;
+    const pend = async c => (await files()).pending.filter(p => p.code === c && p.day.slice(0, 10) === td).map(p => p.type);
+    eq([await pend(x), await pend(y)], [['worked'], ['worked']]);
+    await fails(save('hr1', '3131', 'day_review', { day: td, code: x }, { kind: 'off' }), /punched that day/);
+    await save('hr1', '3131', 'day_review', { day: td, code: y }, { kind: 'worked' });   // اشتغل عادي
+    await save('hr1', '3131', 'day_review', { day: td, code: x }, { kind: 'swap', swap: other, reason: 'بدّل راحته' });
+    eq([await pend(x), await pend(y)], [[], []]);
+    const plan = async c => (await db.query("select to_char(day,'YYYY-MM-DD') d from najm_leave_plan where code=$1 order by day", [c])).rows.map(r => r.d);
+    eq([await plan(x), await plan(y)], [[other], [td]]);   // راحة x اتنقلت لليوم البديل، و y فضلت
+    eq((await db.query("select att from najm_ratings where code=$1 and day=$2", [x, other])).rows[0].att, 'off');   // اليوم البديل بقى راحة
+    eq((await db.query("select att from najm_ratings where code=$1 and day=$2", [x, td])).rows[0].att, 'on');       // وهو فضل حاضر
+    await save('hr1', '3131', 'day_review', { day: td, code: x }, null);   // تراجع
+    eq([await plan(x), (await db.query("select att from najm_ratings where code=$1 and day=$2", [x, other])).rows[0].att], [[td], 'abs']);
+    await db.query("delete from najm_leave_plan where code = any($1)", [[x, y]]); await db.query("delete from najm_day_reviews where code = any($1)", [[x, y]]); await db.query("delete from najm_ratings where code = any($1) and day = any($2)", [[x, y], [td, other]]);
+  });
   test('اللي بيبصم بيتحسب حاضر حتى لو مكتوب له إجازة أو راحة في الشيت', async () => {
     const x = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept<>'قسم البقاله' order by code limit 1 offset 12", [B])).rows[0].code;
     const rows = [{ code: x, day: '2026-02-03', shift: '8:00 AM', in: '8:02 AM', leave: 'مرضي' }, { code: x, day: '2026-02-04', shift: '8:00 AM', in: '8:00 AM', leave: '' }, { code: x, day: '2026-02-05', shift: '8:00 AM', in: '', leave: 'مرضي' }];
