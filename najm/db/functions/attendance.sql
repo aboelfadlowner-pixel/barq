@@ -55,7 +55,15 @@ begin
   create temp table _s on commit drop as
     with r as (select * from _r where day <= lastd
                  and code in (select code from _r where day <= lastd and (public.najm_tmin(tin) is not null or leave is not null))
-                 and code in (select code from najm_employees where active)),
+                 and code in (select code from najm_employees where active)
+               union all
+               -- موظف ليه جدول راحات الشهر ده ومفيش ليه ولا بصمة في الشيت لحد دلوقتي: أيامه الفاضية بتتحسب (راحة مخططة / غياب) مش بتتساب فاضية
+               select e.code, g::date, null::text, null::text, null::text, null::text, null::int, null::int
+               from najm_employees e
+               cross join generate_series(date_trunc('month', lastd)::date, lastd, interval '1 day') g
+               where e.active
+                 and exists (select 1 from najm_leave_plan lp where lp.code = e.code and to_char(lp.day, 'YYYY-MM') = to_char(lastd, 'YYYY-MM'))
+                 and e.code not in (select code from _r where day <= lastd and (public.najm_tmin(tin) is not null or leave is not null))),
     c as (select r.*, case when public.najm_tmin(tin) is not null and public.najm_tmin(shift) is not null then   -- بصمة ← حاضر حتى لو مكتوب له إجازة
                              (select case when dd <= grace then 'on' when dd <= latemax then 'late' when dd <= vlatemax then 'vlate' else 'xlate' end
                               from (select (public.najm_tmin(tin) - public.najm_tmin(shift) + 2160) % 1440 - 720 dd) z)
@@ -243,9 +251,19 @@ begin
       if jb <> all(bad) and jb <> coalesce(e.job, '') then ch := ch || jsonb_build_object('job', jb); end if;
       -- نقل فرع بإيد التشغيل/الـ HR (مش من الشيت) بيكسب على الشيت لمدة 60 يوم، عشان الشيت مايرجّعش الموظف لفرعه القديم
       if br <> all(bad) and br <> coalesce(e.branch, '') and not exists (select 1 from najm_emp_moves m where m.code = c and coalesce(m.by_user, '') <> 'sheet' and m.at > now() - interval '60 days') then ch := ch || jsonb_build_object('branch', br); end if;
+      -- اللي مش في جدول الراحات (استثناء) وبيبصم: شيفته بتتبع ميعاد الوردية في شيت البصمة كل يوم (بره المصنع، وبره اللي شيفتهم مقفول يدويًا: settings.shiftLocked)
+      if e.active and not (coalesce(e.branch, '') = any (array(select jsonb_array_elements_text(coalesce(cfg->'leaderBranches', '["المصنع"]'::jsonb)))))
+         and not exists (select 1 from najm_leave_plan lp where lp.code = c and to_char(lp.day, 'YYYY-MM') = to_char(now() at time zone 'Africa/Cairo', 'YYYY-MM'))
+         and c <> all (array(select jsonb_array_elements_text(coalesce(cfg->'shiftLocked', '[]'::jsonb)))) then
+        t := public.najm_tmin(x->>'shiftTime');
+        if t is not null then
+          sh := case when t between bf and bt then 'Between' when t >= ni or t < mo - 120 then 'Night' else 'Morning' end;
+          if sh is distinct from e.shift then ch := ch || jsonb_build_object('shift', sh); end if;
+        end if;
+      end if;
       if ch <> '{}' then
         update najm_employees set name = coalesce(ch->>'name', name), dept = coalesce(ch->>'dept', dept), job = coalesce(ch->>'job', job),
-          branch = coalesce(ch->>'branch', branch), updated_at = now() where code = c;
+          shift = coalesce(ch->>'shift', shift), branch = coalesce(ch->>'branch', branch), updated_at = now() where code = c;
         upd := upd || jsonb_build_object('code', c, 'changes', ch, 'active', e.active);
       end if;
     end if;
