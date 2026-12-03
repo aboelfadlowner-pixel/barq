@@ -249,12 +249,9 @@ begin
   elsif p_kind = 'winners' then
     if del then delete from najm_winners where day = k_day and gkey = p_key->>'gkey';
     else
-      -- رجل اليوم: التشغيل بيعتمد من المرشحين الأربعة — لحد العدد اللي في الإعدادات لكل فرع وشيفت (البيطاش 2، عين شمس 1)
+      -- رجل اليوم: التشغيل بيعتمد أي عدد من المرشحين (العدد اللي في الإعدادات لكل فرع وشيفت مجرد اقتراح)
       wl := case when jsonb_typeof(p_data) = 'array' then p_data else p_data->'codes' end;
-      select data into st from najm_settings where id = 1;
-      wmax := coalesce((st->'winnersBy'->split_part(gk, '|', 1)->>split_part(gk, '|', 2))::int, (st->>'winnersPerShift')::int, 2);
       if jsonb_array_length(coalesce(wl, '[]'::jsonb)) = 0 then raise exception 'najm: choose at least one winner'; end if;
-      if jsonb_array_length(wl) > wmax then raise exception 'najm: too many winners (max %)', wmax; end if;
       insert into najm_winners(day, gkey, codes, candidates, approved_by, approved_at)
         values (k_day, gk, array(select jsonb_array_elements_text(wl)), case when jsonb_typeof(p_data) = 'object' then p_data->'candidates' end, u.username, now())
       on conflict (day, gkey) do update set codes = excluded.codes, candidates = coalesce(excluded.candidates, najm_winners.candidates),
