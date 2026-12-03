@@ -142,15 +142,16 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     const r = (await db.query('select (najm_score(r, e.dept, (select data from najm_settings where id=1))) s from najm_ratings r join najm_employees e on e.code=r.code where r.day=$1 and r.code=$2', [D, c])).rows[0].s;
     eq([+r.base, +r.total], [5, 5.5]);
   });
-  test('رجل اليوم: التشغيل يعتمد لحد 2 في البيطاش و1 في عين شمس، والمرشحين بيتسجلوا', async () => {
+  test('رجل اليوم: التشغيل يعتمد أي عدد من المرشحين (الإعدادات اقتراح بس)، والمرشحين بيتسجلوا', async () => {
     const ms = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' limit 3", [B])).rows.map(r => r.code);
-    await fails(save('ops', '0000', 'winners', { day: ago(1), gkey: B + '|Morning' }, { codes: ms, candidates: [] }), /too many winners/);
+    await save('ops', '0000', 'winners', { day: ago(1), gkey: B + '|Morning' }, { codes: ms, candidates: [] });   // 3 فايزين (أكتر من اقتراح الإعدادات)
+    eq((await db.query('select array_length(codes,1) n from najm_winners where day=$1 and gkey=$2', [ago(1), B + '|Morning'])).rows[0].n, 3);
     await fails(save('br', '1111', 'winners', { day: ago(1), gkey: B + '|Morning' }, { codes: ms.slice(0, 1) }), /operations manager only/);
     await save('ops', '0000', 'winners', { day: ago(1), gkey: B + '|Morning' }, { codes: ms.slice(0, 2), candidates: ms.map(c => ({ code: c, stars: 4.5, cards: 0 })) });
     const w = (await db.query('select codes, candidates, approved_by from najm_winners where day=$1 and gkey=$2', [ago(1), B + '|Morning'])).rows[0];
     eq([w.codes.length, w.candidates.length, w.approved_by], [2, 3, 'ops']);
     const A = 'عين شمس', as = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' limit 2", [A])).rows.map(r => r.code);
-    await fails(save('ops', '0000', 'winners', { day: ago(1), gkey: A + '|Morning' }, { codes: as }), /too many winners/);
+    await save('ops', '0000', 'winners', { day: ago(1), gkey: A + '|Morning' }, { codes: as });   // عين شمس: 2 برضه مسموح
   });
   test('بعد اعتماد رجل اليوم (اليوم مغلق): تعديل التشغيل لازم بسبب، والسجل فيه القديم والجديد', async () => {
     const c = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' limit 1 offset 5", [B])).rows[0].code;

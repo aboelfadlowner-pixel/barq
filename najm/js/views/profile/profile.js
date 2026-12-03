@@ -246,10 +246,10 @@ function mgrCardProgressHTML(u){
 }
 
 // ---------- تقييم النهارده: مين من المقيّمين لسه ماقيّمش موظف بصم (الشرط: الموظف بصم اليوم ده) ----------
-function unratedReport(d=DATE){
+function unratedReport(d=DATE,only=null){
   const D=peekDay(d);const pun=activeEmps().filter(e=>WORK_ST.includes(D.att[e.code]));
   const hasAcct=code=>(S.mgrs||S.users||[]).some(x=>x.active!==false&&String(x.emp_code)===String(code));
-  const raters=(S.mgrs||S.users||[]).filter(u=>['branch','shift','fresh','hygiene','cameras'].includes(u.role)&&u.active!==false);
+  const raters=(S.mgrs||S.users||[]).filter(u=>['branch','shift','fresh','hygiene','cameras'].includes(u.role)&&u.active!==false&&(!only||u.username===only.username));
   const rows=raters.map(u=>{const f=RATE_FIELD[u.role];
     const miss=pun.filter(e=>{if(!inScopeOf(u,e))return false;
       if(u.role==='hygiene')return !(D.hy?.[e.code]||[]).some(v=>v!=null);
@@ -264,4 +264,21 @@ function unratedHTML(){
   const body=late.length?late.map(x=>`<div class="kv" style="align-items:flex-start"><span><b>${esc(x.u.name)}</b> <span class="small muted">${ROLES[x.u.role]}${x.u.branch?' · '+esc(x.u.branch):''}</span><div class="small muted">${x.miss.slice(0,6).map(e=>esc(e.name.split(' ').slice(0,2).join(' '))).join('، ')}${x.miss.length>6?' …':''}</div></span><b style="color:var(--red)">${fmt(x.miss.length)} موظف</b></div>`).join('')
     :`<div class="kv"><span style="color:var(--green)">✅ كل المقيّمين خلّصوا — مفيش موظف بصم ومتقيّمش</span><b>${fmt(R.punched)} حاضر</b></div>`;
   return `<div class="card" style="margin-bottom:12px;border-color:${late.length?'#f3c3be':'var(--green)'}"><h3>📝 تقييم ${esc(DATE)} — ${late.length?'⏳ لسه ماتقيّمش':'✅ خلّص'}</h3><div class="small muted" style="margin-bottom:6px">الموظفين اللي بصّموا اليوم ده بس (${fmt(R.punched)}). التقييم المكمّل بيتحسب متقيّم.</div>${body}</div>`;
+}
+
+// ---------- تنبيه المقيّم: موظف بصم وانت لسه ماقيّمتوش ----------
+function myUnrated(){if(!USER||USER.role==='ops'||isHR())return [];return unratedReport(DATE,USER).rows[0]?.miss||[];}
+function unratedBannerHTML(){
+  const L=myUnrated();if(!L.length)return '';
+  const canAsk=typeof Notification!=='undefined'&&Notification.permission==='default';
+  return `<div class="card" style="margin-bottom:10px;border:2px solid var(--gold);background:#fffaf0"><b>🔔 ${fmt(L.length)} موظف بصّموا ولسه ماقيّمتهمش:</b> <span class="small">${L.slice(0,10).map(e=>esc(e.name.split(' ').slice(0,2).join(' '))).join('، ')}${L.length>10?' …':''}</span>${canAsk?' <button class="btn sm" onclick="enableNotif()">🔔 فعّل الإشعارات على الجهاز</button>':''}</div>`;
+}
+function enableNotif(){try{Notification.requestPermission().then(p=>{toast(p==='granted'?'✔ الإشعارات اتفعّلت':'الإشعارات اترفضت من المتصفح');render();});}catch(e){toast('المتصفح مبيدعمش الإشعارات');}}
+// بيبعت إشعار (توست + إشعار المتصفح لو متفعّل) لما عدد اللي بصّموا ومتقيّموش يزيد
+function notifyUnrated(){
+  if(!USER||USER.role==='ops'||isHR())return;const n=myUnrated().length;const key=`najm-unr:${USER.username}:${DATE}`;let last=null;
+  try{last=localStorage.getItem(key);}catch(e){}
+  if(n>0&&(last==null||n>+last)){toast(`🔔 ${fmt(n)} موظف بصّموا ولسه ماقيّمتهمش`);
+    try{if(typeof Notification!=='undefined'&&Notification.permission==='granted')new Notification('نجم أبو الفضل',{body:`${n} موظف بصّموا ولسه ماقيّمتهمش`,tag:'najm-unr'});}catch(e){}}
+  try{localStorage.setItem(key,String(n));}catch(e){}
 }

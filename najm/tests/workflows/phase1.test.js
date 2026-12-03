@@ -15,7 +15,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     const r = await p.evaluate(() => { const y = new Date(); y.setDate(y.getDate() - 1); const W = peekDay(ymd(y)).winners; return [W['البيطاش الرئيسي|Morning']?.length, W['البيطاش الرئيسي|Night']?.length, W['عين شمس|Morning']?.length, Object.keys(W).some(k => k.endsWith('|Between'))]; });
     eq(r, [2, 2, 1, false]);
     await as(OPS); await p.evaluate(() => { const y = new Date(); y.setDate(y.getDate() - 1); DATE = ymd(y); go('day'); });
-    const t = await main(); ok(t.includes('الليل + Between') && t.includes('اعتماد (٢)'), t.slice(0, 200));
+    const t = await main(); ok(t.includes('الليل + Between') && t.includes('اعتماد اللي معلّم عليهم'), t.slice(0, 200));
   });
   test('مفيش فايز عنده كارت أصفر أو أحمر يومها أو أقل من 4 نجوم', async () => {
     eq(await p.evaluate(() => { const bad = []; for (const [d, D] of Object.entries(S.days)) for (const codes of Object.values(D.winners || {})) for (const c of codes) if (badCardOn(d, c) || score(d, c).total < 4) bad.push(d + ':' + c); return bad; }), []);
@@ -172,9 +172,9 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       return [dayStage(todayC(), 'عين شمس|Night'), dayStage(todayC(), 'البيطاش الرئيسي|Morning'), dayStage(old, gk)]; });
     eq(r[1] >= 2, true); eq(r[2], 4);
   });
-  test('شاشة رجل اليوم: المرشحين الأربعة + مين مش مرشح وليه', async () => {
+  test('شاشة رجل اليوم: أعلى 15 مؤهل (الباقي في «مش مرشحين» وليه)', async () => {
     await as(OPS); await p.evaluate(() => { F.branch = 'البيطاش الرئيسي'; go('day'); });
-    const t = await main(); ok(t.includes('أعلى ٤ مرشحين') && t.includes('مش مرشحين') && t.includes('مفتوح'), t.slice(0, 300));
+    const t = await main(); ok(t.includes('أعلى ١٥ مرشحين') && t.includes('مش مرشحين') && t.includes('مفتوح'), t.slice(0, 300));
   });
   test('تعديل التشغيل في يوم مغلق بيطلب سبب، وبيتسجل مع القيمة القديمة', async () => {
     await p.evaluate(() => { const y = new Date(); y.setDate(y.getDate() - 3); DATE = ymd(y); USER = { username: 'ops', name: 'مدير التشغيل', role: 'ops', branch: '', shift: '', depts: [] }; });
@@ -470,6 +470,17 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       window.html2canvas = async el => { html = el.outerHTML; const c = document.createElement('canvas'); c.width = 10; c.height = 10; return c; };
       const dl = new Promise(res => setTimeout(res, 50)); await shareHonorBoard(); await dl; D.winners = save; return [before, after, (html.match(/class="fc /g) || []).length, html.includes('لوحة الشرف')]; });
     eq(r, [false, true, 2, true]);
+  });
+  test('تنبيه المقيّم: الموظف اللي بصم ومتقيّمش بيظهر عند مدير فرعه (بانر + عداد على التاب)، واللي مابصمش لأ', async () => {
+    await as(MAHMOUD);
+    const r = await p.evaluate(() => { const D = day(DATE); const sv = { att: { ...D.att }, br: { ...D.br }, sh: { ...D.sh }, fr: { ...D.fr }, carry: { ...D.carry } };
+      const e = activeEmps().find(x => inScopeOf(USER, x) && !(S.users || []).some(u => u.emp_code === x.code)); for (const f of Object.keys(sv)) D[f] = {};
+      const ro = window.rateOf; window.rateOf = () => ({ arr: null });
+      const none = myUnrated().length; D.att[e.code] = 'on'; const one = myUnrated().map(x => x.code).includes(e.code);
+      const banner = unratedBannerHTML().includes('بصّموا ولسه ماقيّمتهمش'); renderNav(); const tab = document.querySelector('#nav .cnt') != null;
+      D.att[e.code] = 'abs'; const abs = myUnrated().map(x => x.code).includes(e.code);
+      window.rateOf = ro; for (const f of Object.keys(sv)) D[f] = sv[f]; return [none, one, banner, tab, abs]; });
+    eq(r, [0, true, true, true, false]);
   });
   test('مفيش أخطاء في الصفحة', async () => eq(p.errors, []));
   await run('المرحلة الأولى — الشاشات (نسخة التجربة)');

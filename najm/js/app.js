@@ -31,7 +31,7 @@ const HR_TABS=['review','dayq','hr'];
 const tabOn=t=>t[2]()&&(!isHR()||HR_TABS.includes(t[0]));
 function renderNav(){
   const pend=isOps()?S.cards.filter(c=>cardStatus(c)==='pending').length+(S.appeals||[]).filter(a=>a.status==='pending').length+(S.attAppeals||[]).filter(a=>a.status==='pending').length:0;
-  $('#nav').innerHTML=TABS.filter(tabOn).map(t=>`<button class="${VIEW===t[0]?'on':''}" onclick="go('${t[0]}')">${typeof t[1]==='function'?t[1]():t[1]}${t[0]==='review'&&reviewPending()?`<span class="cnt">${fmt(reviewPending())}</span>`:''}${t[0]==='cards'&&pend?`<span class="cnt">${fmt(pend)}</span>`:''}</button>`).join('');
+  $('#nav').innerHTML=TABS.filter(tabOn).map(t=>`<button class="${VIEW===t[0]?'on':''}" onclick="go('${t[0]}')">${typeof t[1]==='function'?t[1]():t[1]}${t[0]==='review'&&reviewPending()?`<span class="cnt">${fmt(reviewPending())}</span>`:''}${t[0]==='cards'&&pend?`<span class="cnt">${fmt(pend)}</span>`:''}${t[0]==='rate'&&myUnrated().length?`<span class="cnt">${fmt(myUnrated().length)}</span>`:''}</button>`).join('');
   $('#roleBtn').innerHTML=USER?`🔐 ${esc(USER.name)} · ${ROLES[USER.role]} — خروج`:isEmp()?`👤 ${esc(emp(ME).name.split(' ')[0])} — خروج`:'دخول';
 }
 function go(v){VIEW=v;render();window.scrollTo(0,0);}
@@ -44,6 +44,7 @@ function render(){
   renderNav();
   $('#main').innerHTML=frozenBanner()+{screens:()=>`<h2>📺 شاشة الفرع</h2><div class="card" style="max-width:520px"><div class="small muted" style="margin-bottom:8px">افتح رابط الفرع على التلفزيون وسيبه شغال — بيعرض رجل اليوم ودوري الأقسام والكابتن والكؤوس، وبيتحدث كل دقيقة.</div>${tvLinks()}</div>`,dash:vDash,me:vMe,league:vLeague,progress:vProgress,vote:vVote,players:vPlayers,rate:vRate,day:vDay,month:vMonth,target:vTarget,cards:vCards,review:vReview,dayq:vDayq,hr:vHr,emps:vEmps,settings:vSettings}[VIEW]();
   if(typeof banAfterRender==='function')banAfterRender();   // بانر لوحة الفروع بيتشغّل لو ظاهر
+  notifyUnrated();   // تنبيه المقيّم لو في موظف بصم ولسه ماتقيّمش
 }
 // فروع الناس (الشاشات والتقييم والترتيب) — من غير «المحلات» اللي ليها مبيعات وتارجت لوحدها (الباريستا والايس كريم) وناسها لسه مع فرعهم (البيطاش)
 const branches=()=>S.branches.filter(b=>b.kind!=='shop').map(b=>b.name);
