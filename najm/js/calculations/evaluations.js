@@ -13,6 +13,10 @@ const freshOn=(e,d)=>isFresh(e)&&!(S.settings.freshFrom?.[e.dept]&&String(d)<Str
 // تقييم المديرين كل 4 أيام (1، 5، 9، … 29): التقييم بيكمّل لوحده على الأيام اللي بعده لحد ما المدير يعدّله
 // (نفس najm_carry_fill / najm_carry_forward في الداتابيز). البصمة والهايجين والبونص كل يوم.
 const RATE_EVERY=4,CARRY_FIELDS=['br','sh','fr','ops'];
+// النظام الجديد (من scoreV2From): صلاة المدير اتشالت (بتفضل عند الكاميرات بس) ونصها (½) اتوزع على بنود المدير المباشر الأربعة → المدير المباشر من 1.5 بدل 1
+const SCORE_V2_FROM=()=>S.settings.scoreV2From||'2026-12-03';
+const v2=d=>String(d)>=SCORE_V2_FROM();
+const mgrK=d=>v2(d)?1.5:1;
 const shiftDay=(d,n)=>{const t=new Date(`${d}T12:00:00`);t.setDate(t.getDate()+n);return ymd(t);};
 const cycleStart=d=>{const n=+d.slice(8);return d.slice(0,8)+pad(n-(n-1)%RATE_EVERY);};
 const cycleEnd=d=>{const s=+cycleStart(d).slice(8);const last=new Date(+d.slice(0,4),+d.slice(5,7),0).getDate();return d.slice(0,8)+pad(Math.min(last,s+RATE_EVERY-1));};
@@ -33,7 +37,7 @@ function rateOf(d,f,code,show){
   return own?{arr:own,carried:true,from:null}:{arr:null,carried:false,from:null};
 }
 const rateArr=(d,f,code)=>rateOf(d,f,code).arr;
-const rateDone=(d,f,code)=>{const a=f==='hy'?peekDay(d).hy?.[code]:rateOf(d,f,code,true).arr;return f==='hy'?hyScore(a)!=null:crit(a)!=null&&(!['br','sh'].includes(f)||a[4]!=null);};
+const rateDone=(d,f,code)=>{const a=f==='hy'?peekDay(d).hy?.[code]:rateOf(d,f,code,true).arr;return f==='hy'?hyScore(a)!=null:crit(a)!=null&&(!['br','sh'].includes(f)||v2(d)||a[4]!=null);};
 // التقييم محتاج مراجعة في الدورة دي: ماشي على تقييم من دورة قبل كده (المدير يعدّله أو يدوس تأكيد — مش إجباري)
 const rateStale=(d,f,code)=>{if(!CARRY_FIELDS.includes(f))return false;const r=rateOf(d,f,code,true);return !!r.arr&&r.carried&&(r.from==null||r.from<cycleStart(d));};
 function mgrStar(d,code,e){
@@ -42,6 +46,6 @@ function mgrStar(d,code,e){
   let mgr,mc;
   // مدير التشغيل بيقيّم بدل أي مدير ناقص: نصه بيتاخد من تقييمه (ولو الاتنين قيّموا تقييم التشغيل مبيتحسبش)
   const h1=b??o,h2=(freshOn(e,d)?f:s)??o;   // أقسام الفريش: مدير الفرع + مدير الفريش بس (مدير الشيفت مالوش دعوة)
-  mgr=h1==null&&h2==null?null:q25(((h1||0)+(h2||0))/2);mc=h1!=null&&h2!=null;
+  mgr=h1==null&&h2==null?null:q25(((h1||0)+(h2||0))/2*mgrK(d));mc=h1!=null&&h2!=null;
   return {mgr,mc,parts:{br:b,sh:s,fr:f,ops:o}};
 }

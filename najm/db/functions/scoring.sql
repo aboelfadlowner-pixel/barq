@@ -63,7 +63,7 @@ begin
 end $$;
 revoke all on function public.najm_carry_forward(text, date, text) from public, anon, authenticated;
 
--- stars (max 5): البصمة 2 + المدير المباشر 1 + الهايجين 1 + صلاة المدير ½ (كل 4 أيام) + الكاميرات ½ (الصلاة ¼ + البريك ¼ كل يوم)
+-- stars (max 5): البصمة 2 + المدير المباشر 1.5 (قبل scoreV2From: 1) + الهايجين 1 + [صلاة المدير ½ قبل scoreV2From بس] + الكاميرات ½ (الصلاة ¼ + البريك ¼ كل يوم)
 -- + التصرف المثالي ½ Bonus فوق الـ 5. مدير التشغيل مبقاش بيقيّم الموظفين (بيدي «وسام برق» +100 نقطة في الشهر)
 create or replace function public.najm_score(r public.najm_ratings, p_dept text, p_settings jsonb)
 returns jsonb language plpgsql stable set search_path = public as $$
@@ -73,6 +73,8 @@ declare
   a numeric; b numeric := public.najm_crit(r.br); s numeric := public.najm_crit(r.sh);
   f numeric := public.najm_crit(r.fr); h numeric := public.najm_hy(r.hy); o numeric := public.najm_crit(r.ops); h1 numeric; h2 numeric;
   m numeric; mc boolean; tot numeric; anyv boolean; lv smallint; pl numeric; cm numeric; off boolean := r.att in ('abs', 'off', 'leave');
+  -- النظام الجديد (من scoreV2From): صلاة المدير اتشالت ونصها اتوزع على بنود المدير المباشر → المدير المباشر من 1.5
+  v2 boolean := r.day >= coalesce(nullif(p_settings->>'scoreV2From', '')::date, date '2026-12-03');
 begin
   -- يوم غياب أو راحة: مفيش نجوم مديرين ولا صلاة ولا كاميرات
   if off then b := null; s := null; f := null; o := null; end if;
@@ -81,7 +83,7 @@ begin
   select v.level into lv from najm_pray_reviews v
     where v.code = r.code and v.decision = 'cams' and v.cycle = r.day - ((extract(day from r.day)::int - 1) % 4);
   lv := coalesce(lv, r.sh[5], r.br[5], r.ops[5]);
-  pl := case when off or lv is null then null else lv * 0.25 end;
+  pl := case when off or lv is null or v2 then null else lv * 0.25 end;
   -- الكاميرات: صلّى ¼ + التزم بالبريك ¼
   cm := case when off or (r.pray is null and r.brk is null) then null else coalesce(r.pray, 0) * 0.25 + coalesce(r.brk, 0) * 0.25 end;
   a := case when r.att is null or r.att in ('off', 'leave') then null
@@ -91,14 +93,14 @@ begin
   -- مدير التشغيل بيقيّم بدل أي مدير ناقص: النص الناقص بيتاخد من تقييمه (ولو الاتنين قيّموا تقييم التشغيل مبيتحسبش)
   h1 := coalesce(b, o);
   h2 := case when fresh then coalesce(f, o) else coalesce(s, o) end;
-  m := case when h1 is null and h2 is null then null else round((coalesce(h1,0) + coalesce(h2,0)) / 2 * 4) / 4 end;
+  m := case when h1 is null and h2 is null then null else round((coalesce(h1,0) + coalesce(h2,0)) / 2 * (case when v2 then 1.5 else 1 end) * 4) / 4 end;
   mc := h1 is not null and h2 is not null;
   anyv := a is not null or m is not null or h is not null or pl is not null or cm is not null or coalesce(r.bonus,0) > 0;
   -- الأساسي من 5، والتصرف المثالي (½) Bonus منفصل فوقه
   tot := case when anyv then least(5, coalesce(a,0) + coalesce(m,0) + coalesce(h,0) + coalesce(pl,0) + coalesce(cm,0)) + coalesce(r.bonus,0) end;
   return jsonb_build_object('att', r.att, 'att_star', a, 'mgr_star', m, 'hy_star', h, 'bonus', coalesce(r.bonus,0),
     'total', tot, 'base', case when anyv then least(5, coalesce(a,0) + coalesce(m,0) + coalesce(h,0) + coalesce(pl,0) + coalesce(cm,0)) end,
-    'complete', a is not null and mc and pl is not null and r.pray is not null and r.brk is not null,
+    'complete', a is not null and mc and (pl is not null or v2) and r.pray is not null and r.brk is not null,
     'pray_lvl', lv, 'pray_star', pl, 'pray', r.pray, 'brk', r.brk, 'cam_star', cm,
     'parts', jsonb_build_object('br', b, 'sh', s, 'fr', f, 'ops', o), 'fresh', fresh, 'carry', to_jsonb(coalesce(r.carry, '{}')));
 end $$;
