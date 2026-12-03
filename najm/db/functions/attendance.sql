@@ -68,6 +68,12 @@ begin
                              (select case when dd <= grace then 'on' when dd <= latemax then 'late' when dd <= vlatemax then 'vlate' else 'xlate' end
                               from (select (public.najm_tmin(tin) - public.najm_tmin(shift) + 2160) % 1440 - 720 dd) z)
                            when leave is not null then 'leave'
+                           -- ميعاد الوردية في الشيت مش مظبوط (فرق أكتر من 4 ساعات عن الدخول الفعلي) وعندنا ساعة الدخول: بتتحسب من شيفت الموظف عندنا (إعدادات بداية الشيفت)
+                           when tin = 'x' and tr is not null then
+                             (select case when z.dd <= grace then 'on' when z.dd <= latemax then 'late' when z.dd <= vlatemax then 'vlate' else 'xlate' end
+                              from (select ((r.tr - coalesce(public.najm_tmin(case e.shift when 'Between' then coalesce(nullif(cfg->>'betweenTo', ''), cfg->'shiftStart'->>'Between') else cfg->'shiftStart'->>e.shift end),
+                                                             case e.shift when 'Morning' then 540 when 'Between' then 780 when 'Night' then 1020 end) + 2160) % 1440) - 720 dd
+                                    from najm_employees e where e.code = r.code) z where z.dd is not null)
                            when tin is not null then null              -- وقت مش مقروء: بيتساب (مش غياب)
                            when (day >= today and not done_today) or (partial and day = lastd) then null   -- النهارده لسه شغال (أو آخر يوم في الشيت ناقص): اللي مابصمش لسه مبيتحسبش غياب ولا راحة
                            else 'noshow' end s,
