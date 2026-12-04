@@ -59,7 +59,7 @@ if (empsFile) {
   const hasIn = r => /\d:\d\d/.test(r.in);
   const fileLast = out.filter(hasIn).reduce((a, r) => r.day > a ? r.day : a, '');
   const back = (code) => { const D = [...new Set(out.filter(r => r.code === code && hasIn(r)).map(r => r.day))].sort(); let best = null;
-    for (let i = 1; i < D.length; i++) { const gap = Math.round((new Date(D[i]) - new Date(D[i - 1])) / 864e5) - 1; if (gap >= 7) best = { backGap: gap, backDay: D[i] }; } return best || {}; };
+    for (let i = 1; i < D.length; i++) { const gap = Math.round((new Date(D[i]) - new Date(D[i - 1])) / 864e5) - 1; if (gap >= 7 && D[i] <= new Date(Date.now() + 2 * 36e5).toISOString().slice(0, 10)) best = { backGap: gap, backDay: D[i] }; } return best || {}; };
   const week = (code) => { if (!fileLast) return 0; let n = 0; for (let i = 0; i < 7; i++) { const d = new Date(fileLast); d.setDate(d.getDate() - i); const k = d.toISOString().slice(0, 10);
       if (OUTS.has(code + '|' + k) && out.some(r => r.code === code && r.day === k && hasIn(r))) n++; } return n; };
   // monthIn = أيام «دخول + خروج» في الشهر كله — الموظف القديم اللي غاب آخر يومين مبيتسكّبش (15 يوم أو أكتر = شغال)
