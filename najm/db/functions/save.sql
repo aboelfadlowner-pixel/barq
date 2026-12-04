@@ -256,7 +256,7 @@ begin
     insert into najm_leave_plan(code, day, n)
       select x->>'code', ((p_key->>'month') || '-01')::date + (d.v::int - 1), d.i::smallint
       from jsonb_array_elements(p_data->'rows') x, jsonb_array_elements_text(x->'days') with ordinality d(v, i)
-      where exists (select 1 from najm_employees e where e.code = x->>'code') and d.v::int between 1 and 31
+      where exists (select 1 from najm_employees e where e.code = x->>'code') and d.v::int between 1 and 31 and d.i <= 4   -- الراحة 4 أيام بس في الشهر (الخامس بيتتجاهل)
       on conflict (code, day) do nothing;
     insert into najm_history(actor, kind, data) values (u.username, 'leave_plan', jsonb_build_object('month', p_key->>'month', 'employees', jsonb_array_length(p_data->'rows')));
   elsif p_kind = 'alert_seen' then
