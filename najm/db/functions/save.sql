@@ -165,6 +165,12 @@ begin
     if not isw and not exists (select 1 from najm_ratings x where x.code = k_code and x.day = k_day and x.att_raw = '-') then raise exception 'najm: not a blank day'; end if;
     if del then
       select * into rv from najm_day_reviews where code = k_code and day = k_day;
+      if rv.kind = 'quit' then
+        update najm_employees set active = true, updated_at = now() where code = k_code;
+        update najm_ratings set att_src = 'sheet', updated_at = now() where code = k_code and att = 'abs' and att_src = 'manual' and att_raw = '-'
+          and day in (select v.day from najm_day_reviews v where v.code = k_code and v.kind = 'quit');
+        delete from najm_day_reviews where code = k_code and kind = 'quit' and day <> k_day;
+      end if;
       if rv.kind = 'swap' then
         -- التراجع عن «بدّل راحته»: الراحة ترجع ليومها الأصلي واليوم البديل يرجع غياب
         delete from najm_leave_plan where code = k_code and day = rv.swap_day;
@@ -192,8 +198,19 @@ begin
         on conflict (code, day) do update set kind = excluded.kind, reason = excluded.reason, by_user = excluded.by_user, swap_day = excluded.swap_day, plan_n = excluded.plan_n, t_in = null, t_out = null, at = now();
     else
       s := p_data->>'kind';
-      if s not in ('off', 'leave', 'abs', 'forgot') then raise exception 'najm: bad decision'; end if;
+      if s not in ('off', 'leave', 'abs', 'forgot', 'quit') then raise exception 'najm: bad decision'; end if;
       if isw then raise exception 'najm: employee punched that day'; end if;
+      if s = 'quit' then
+        -- ساب الشغل: كل أيامه الفاضية اتقفلت بقرار واحد، والموظف اتوقّف (بيظهر في قايمة الموقوفين في الإعدادات ويتراجع عنه)
+        insert into najm_day_reviews(code, day, kind, reason, by_user)
+          select k_code, d, 'quit', nullif(trim(p_data->>'reason'), ''), u.username
+          from (select q.day d from najm_ratings q where q.code = k_code and q.att = 'abs' and q.att_src = 'sheet' and q.att_raw = '-' union select k_day) z
+          on conflict (code, day) do update set kind = 'quit', reason = excluded.reason, by_user = excluded.by_user, at = now();
+        update najm_ratings set att = 'abs', att_src = 'manual', updated_at = now()
+          where code = k_code and day in (select v.day from najm_day_reviews v where v.code = k_code and v.kind = 'quit');
+        update najm_employees set active = false, updated_at = now() where code = k_code;
+        insert into najm_history(actor, kind, code, day, data) values (u.username, 'emp_quit', k_code, k_day, jsonb_build_object('reason', nullif(trim(p_data->>'reason'), '')));
+      else
       if s = 'forgot' then
         -- نسي يبصم: ساعة الدخول إجبارية (من الكاميرات) والخروج اختيارية — الحالة بتتحسب من ميعاد وردية الموظف زي الشيت بالظبط
         select data into st from najm_settings where id = 1;
@@ -217,6 +234,7 @@ begin
           on conflict (code, day) do update set t_in = excluded.t_in, t_out = excluded.t_out;
       else
         delete from najm_att_times where code = k_code and day = k_day;
+      end if;
       end if;
     end if;
   elsif p_kind = 'att_appeal_decide' then
