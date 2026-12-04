@@ -552,6 +552,17 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       S.settings.closeAt = '03:00'; const a = ['B|Morning', 'B|Night', 'B|Between'].map(g => { const d = closeDeadline('2026-12-04', g); return d.getDate() + ':' + d.getHours(); }); S.settings.closeAt = sv; return [old, a]; });
     eq(r[1], ['5:3', '5:3', '5:3']); ok(r[0][0] !== r[0][1]);
   });
+  test('التشكيلة المثالية: ملعب بكروت (10 موظفين + 2 مديرين بحد أقصى)، لمدير التشغيل بس لحد ما تتنشر للكل، والتاريخ بيرجع زي ما كان', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const d0 = DATE; const sv = S.settings.totwAll; S.settings.totwAll = false;
+      renderNav(); const opsTab = [...document.querySelectorAll('#nav button')].some(b => b.textContent.includes('التشكيلة المثالية'));
+      go('totw'); const pitch = !!document.querySelector('.tp-pitch'); const n = document.querySelectorAll('.tp-c .fc').length;
+      const emps = document.querySelectorAll('.tp-c .fc.tp').length, ids = n;
+      const keep = USER; USER = (S.mgrs || S.users).find(u => u.role === 'shift' || u.role === 'branch'); renderNav(); const mgrHidden = ![...document.querySelectorAll('#nav button')].some(b => b.textContent.includes('التشكيلة المثالية'));
+      S.settings.totwAll = true; renderNav(); const mgrShown = [...document.querySelectorAll('#nav button')].some(b => b.textContent.includes('التشكيلة المثالية'));
+      USER = keep; S.settings.totwAll = sv; go('me'); return [opsTab, pitch, n <= 12, ids === n, mgrHidden, mgrShown, DATE === d0]; });
+    eq(r, [true, true, true, true, true, true, true]);
+  });
   test('تنبيه المقيّم: الموظف اللي بصم ومتقيّمش بيظهر عند مدير فرعه (بانر + عداد على التاب)، واللي مابصمش لأ', async () => {
     await as(MAHMOUD);
     const r = await p.evaluate(() => { const D = day(DATE); const sv = { att: { ...D.att }, br: { ...D.br }, sh: { ...D.sh }, fr: { ...D.fr }, carry: { ...D.carry } };

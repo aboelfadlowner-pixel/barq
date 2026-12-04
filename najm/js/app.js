@@ -16,6 +16,7 @@ const TABS=[
   ['players','كروت اللاعبين',()=>!isGuest()&&(!isOps()||S.settings.showPlayersOps===true)],   // مدير التشغيل: مخفي من الإعدادات (showPlayersOps)
   ['progress','تقارير التقدّم',()=>isMgr()&&!isHy()&&!isLimited()],
   ['vote','صوّت لمديرك',()=>isEmp()],
+  ['totw','التشكيلة المثالية',()=>!isGuest()&&!isHR()&&(isOps()||S.settings.totwAll===true)],   // مدير التشغيل بس لحد ما يتفعّل للكل من الإعدادات (totwAll)
   ['league','سوق الانتقالات',()=>isMgr()&&!isLimited()],
   ['target',()=>isEmp()?'تارجت قسمي':'التارجت والكابتن',()=>!isGuest()],
   ['review','أيام للمراجعة',()=>canReview()],
@@ -41,7 +42,7 @@ function render(){
   if(TV_FULL){tvUpdate();return;}
   if(!TABS.find(t=>t[0]===VIEW&&tabOn(t)))VIEW=isHR()?'review':'dash';
   renderNav();
-  $('#main').innerHTML=frozenBanner()+{screens:()=>`<h2>📺 شاشات التلفزيون</h2><div class="card" style="max-width:560px"><div class="small muted" style="margin-bottom:8px">الروابط دي عامة (من غير تسجيل دخول) — افتحها على التلفزيون وسيبها شغالة: بتعرض رجل اليوم ودوري الأقسام والكابتن والكروت الخضرا والكؤوس، وبتتحدث كل دقيقة. «لوحة الفروع» بتعرض الفرعين مع بعض.</div>${tvLinks()}</div>`,dash:vDash,me:vMe,league:vLeague,progress:vProgress,vote:vVote,players:vPlayers,rate:vRate,day:vDay,month:vMonth,target:vTarget,cards:vCards,review:vReview,dayq:vDayq,hr:vHr,emps:vEmps,settings:vSettings}[VIEW]();
+  $('#main').innerHTML=frozenBanner()+{screens:()=>`<h2>📺 شاشات التلفزيون</h2><div class="card" style="max-width:560px"><div class="small muted" style="margin-bottom:8px">الروابط دي عامة (من غير تسجيل دخول) — افتحها على التلفزيون وسيبها شغالة: بتعرض رجل اليوم ودوري الأقسام والكابتن والكروت الخضرا والكؤوس، وبتتحدث كل دقيقة. «لوحة الفروع» بتعرض الفرعين مع بعض.</div>${tvLinks()}</div>`,dash:vDash,me:vMe,league:vLeague,progress:vProgress,vote:vVote,players:vPlayers,rate:vRate,day:vDay,totw:vTotw,month:vMonth,target:vTarget,cards:vCards,review:vReview,dayq:vDayq,hr:vHr,emps:vEmps,settings:vSettings}[VIEW]();
   if(typeof banAfterRender==='function')banAfterRender();
   tvEmbAfter();   // مشاهد لوحة الفروع بتتقلب لوحدها   // بانر لوحة الفروع بيتشغّل لو ظاهر
   notifyUnrated();   // تنبيه المقيّم لو في موظف بصم ولسه ماتقيّمش
