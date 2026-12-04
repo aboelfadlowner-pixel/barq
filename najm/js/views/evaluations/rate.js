@@ -16,21 +16,21 @@ function vRate(){
   ${isHy()||!field?'':`<div class="card" style="margin-bottom:10px;border-color:#cfc4ff;background:#faf8ff"><b>${isRateDay(DATE)?'📋 النهارده يوم تقييم':'📋 دورة التقييم'}: ${esc(cycleStart(DATE).slice(8))} ← ${esc(cycleEnd(DATE).slice(8))}</b>
     <div class="small muted">التقييم${withPray?' والصلاة':''} كل ${RATE_EVERY} أيام وبيفضل مكمّل لوحده لحد ما تغيّره. البصمة والهايجين والكاميرات بيتغيروا كل يوم.</div>
     ${stale.length?`<div class="row" style="justify-content:space-between;margin-top:6px"><span class="small">🔁 ${fmt(stale.length)} موظف ماشيين على تقييم الدورة اللي فاتت — عدّل اللي اتغير، أو أكّد نفس التقييم</span><button class="btn sm gold" onclick="confirmRates()">✔ تأكيد الكل بنفس التقييم (${fmt(stale.length)})</button></div>`:''}</div>`}
-  ${isOps()?'':unratedBannerHTML()}
+  ${unratedBannerHTML()}
   ${closeBarHTML()}
   ${!isOps()&&list.some(dayLocked)?'<div class="lock" style="margin-bottom:10px">🔒 تقييم اليوم ده مقفول (اتقفل اليوم، أو اتعلن رجل اليوم، أو اليوم عدّى أكتر من يوم) — أي تعديل عن طريق مدير التشغيل.</div>':''}
   <div class="lock" style="margin-bottom:10px">${STARS_TXT()}</div>
   ${filterBar({scoped:true})}
   ${gs.length?`<div class="chips" style="margin-bottom:10px">${[['all','كل المجموعات'],...gs.map(g=>[g.id,g.name]),['none','من غير مجموعة']].map(([k,t])=>`<button class="chip ${RG.g===k?'on':''}" onclick="RG.g='${esc(k)}';render()">${esc(t)}</button>`).join('')}</div>`:''}
   <div class="grid g-emp">${(PG=>PG.items.map(e=>{
-    const s=score(DATE,e.code);const R=rf&&!isHy()?rateOf(DATE,rf,e.code,true):null;const arr=(isHy()?D[field][e.code]:R?.arr)||[];const myC=cardsOf(e.code,DATE,DATE,true);
+    const rf=isOps()?opsFieldOf(e.code):field;const s=score(DATE,e.code);const R=rf&&!isHy()?rateOf(DATE,rf,e.code,true):null;const arr=(isHy()?D[field][e.code]:R?.arr)||[];const myC=cardsOf(e.code,DATE,DATE,true);
     const lk=dayLocked(e);const medal=medalOf(e.code,monthOf(DATE));
     return `<div class="card" id="rc-${e.code}" style="${lk&&!isOps()?'opacity:.6;pointer-events:none':''}">${lk?'<div class="small" style="color:var(--red);font-weight:800">🔒 مقفول</div>':''}
       <div class="emp-top" style="margin-bottom:6px">${ava(e)}<div><div class="emp-name">${esc(e.name)}${medal?' <span title="وسام برق">🏅</span>':''}</div><div class="small muted">${esc(e.job)} · ${esc(e.dept)} · ${esc(e.shift)}${groupOf(e.code)?` · <b>${esc(groupOf(e.code).name)}</b>`:''}</div></div></div>
       ${canAtt?`<div class="seg att" style="margin-bottom:6px;width:100%;display:flex">${Object.entries(ATT).map(([k,v])=>`<button style="flex:1;padding:3px 2px;font-size:11px" data-v="${k}" class="${s.st===k?'on':''}" onclick="setAtt('${e.code}','${k}')">${v}</button>`).join('')}</div>`:`<div class="small" style="margin-bottom:4px">🖐️ البصمة: <b>${s.st?ATT[s.st]:'<span class="muted">لسه ماوصلتش من الشيت</span>'}</b></div>`}
       ${D.attTime?.[e.code]?`<div class="small muted">وقت البصمة: ${esc(D.attTime[e.code])}</div>`:''}${canAtt?'<div class="small muted" style="margin-bottom:4px">البصمة من الشيت أوتوماتيك — غيّرها بس في حالة استثنائية (بسبب)</div>':''}
       ${R?.carried&&R.arr?`<div class="row small" style="justify-content:space-between;color:var(--muted);margin:2px 0">🔁 مكمّل من تقييم ${R.from?`يوم ${esc(R.from.slice(8))}`:'قبل كده'}${rateStale(DATE,rf,e.code)?`<button class="btn sm" onclick="confirmRate('${e.code}')">✔ تأكيد</button>`:''}</div>`:''}
-      ${isHy()?hyRowsHTML(e,arr):rf?`${isOps()?'<div class="small muted" style="margin-bottom:2px">تقييمك بدل مدير ناقص — بيتحسب نص النجمة الناقصة بس (لو مدير الفرع أو الشيفت ماقيّمش)</div>':''}`+CL.map((c,i)=>`<div class="crit"><span class="small">${c}</span><span class="seg">${[0,1,2].map(v=>`<button class="${arr[i]===v?'on':''}" onclick="setCrit('${e.code}',${i},${v})">${v}</button>`).join('')}</span></div>`).join('')
+      ${isHy()?hyRowsHTML(e,arr):rf?`${isOps()?(rf==='br'?'<div class="small muted" style="margin-bottom:2px">انت مدير فرع '+esc(e.branch)+' — التقييم بيتسجّل كمدير فرع (نص النجمة)</div>':'<div class="small muted" style="margin-bottom:2px">تقييمك بدل مدير ناقص — بيتحسب نص النجمة الناقصة بس (لو مدير الفرع أو الشيفت ماقيّمش)</div>'):''}`+CL.map((c,i)=>`<div class="crit"><span class="small">${c}</span><span class="seg">${[0,1,2].map(v=>`<button class="${arr[i]===v?'on':''}" onclick="setCrit('${e.code}',${i},${v})">${v}</button>`).join('')}</span></div>`).join('')
         +(withPray?`<div class="crit"><span class="small">🕌 الصلاة <span class="muted">(كل ${RATE_EVERY} أيام · ½ نجمة)</span></span><span class="seg">${[[2,'ملتزم'],[1,'بيقطع'],[0,'مبيصليش']].map(([v,t])=>`<button style="font-size:12px" class="${arr[4]===v?'on':''}" onclick="setCrit('${e.code}',4,${v})">${t}</button>`).join('')}</span></div>`:''):''}
       ${isOps()?opsInPlaceHTML(e,D)+cashSummaryHTML(e):''}
       <div class="row" style="justify-content:space-between;margin-top:6px"><span>${starsHTML(s.total)} <b>${fmt(s.total,2)}</b></span>
@@ -90,14 +90,14 @@ async function setAtt(code,v){if(!isOps())return;const D=day(DATE);if(D.att[code
   const r=await askText(`تغيير البصمة لـ «${ATT[v]}» — السبب؟ (مثلاً: جهاز البصمة عطلان، مأمورية)`);if(r===null)return;if(!r.trim()){toast('لازم تكتب السبب');return;}
   OLD_VAL={st:D.att[code]??null,time:D.attTime?.[code]??null};mark(D,code);D.att[code]=v;save();render();
   if(await push('att',{day:DATE,code,reason:r.trim()},{st:v,time:D.attTime[code]||null})!==false)toast('✔ اتغيّرت البصمة واتسجل السبب');}
-async function setCrit(code,i,v){const k=await editKey(code);if(!k)return;const D=day(DATE);mark(D,code);const f=RATE_FIELD[USER.role];const bag=D[f];
+async function setCrit(code,i,v){const k=await editKey(code);if(!k)return;const D=day(DATE);mark(D,code);const f=ratingFieldOf(code);const bag=D[f];
   // تقييم المديرين: التعديل بيبدأ من التقييم المكمّل (مش من الأول)، وبيكمّل هو كمان على الأيام اللي بعده
   const cur=isHy()?bag[code]:rateOf(DATE,f,code,true).arr;OLD_VAL=cur?[...cur]:null;if(isHy()&&i===0&&v===HY_NA)return;
   const N=critLen();const a=cur?[...cur].slice(0,N):isHy()?hyBlank(emp(code)):Array(N).fill(null);while(a.length<N)a.push(null);a[i]=a[i]===v?null:v;
   const empty=a.every(x=>x==null||x===HY_NA);dropCarry(D,code,f);if(empty)delete bag[code];else bag[code]=a;save();render();push('rate',k,empty?null:a);}
 function dropCarry(D,code,f){const c=D.carry?.[code];if(c){const n=c.filter(x=>x!==f);if(n.length)D.carry[code]=n;else delete D.carry[code];}}
 // نفس التقييم للدورة الجديدة (مش إجباري — من غيره التقييم القديم بيفضل مكمّل)
-async function confirmRate(code){const k=await editKey(code);if(!k)return;const f=RATE_FIELD[USER.role];const a=rateOf(DATE,f,code,true).arr;if(!a)return;const D=day(DATE);mark(D,code);OLD_VAL=[...a];
+async function confirmRate(code){const k=await editKey(code);if(!k)return;const f=ratingFieldOf(code);const a=rateOf(DATE,f,code,true).arr;if(!a)return;const D=day(DATE);mark(D,code);OLD_VAL=[...a];
   const a4=a.slice(0,critLen());D[f][code]=[...a4];dropCarry(D,code,f);save();render();if(await push('rate',k,a4)!==false)toast('✔ اتأكد التقييم');}
 async function confirmRates(){const f=RATE_FIELD[USER.role];const L=filtered(true).filter(ratable).filter(e=>!dayLocked(e)&&peekDay(DATE).att[e.code]!=='abs'&&peekDay(DATE).att[e.code]!=='off'&&rateStale(DATE,f,e.code));if(!L.length)return;
   if(!await askConfirm(`تأكيد نفس التقييم لـ ${L.length} موظف في الدورة دي؟ (أي حد اتغير عدّله الأول)`))return;
@@ -158,3 +158,8 @@ function opsInPlaceHTML(e,D){
 async function setHyOps(code,i,v){const k=await editKey(code);if(!k)return;const D=day(DATE);mark(D,code);const bag=D.hy||(D.hy={});const cur=bag[code];OLD_VAL=cur?[...cur]:null;if(i===0&&v===HY_NA)return;
   const a=cur?[...cur].slice(0,5):hyBlank(emp(code));while(a.length<5)a.push(null);a[i]=a[i]===v?null:v;
   const empty=a.every(x=>x==null||x===HY_NA);if(empty)delete bag[code];else bag[code]=a;save();render();push('rate',{...k,as:'hy'},empty?null:a);}
+
+// فرع من غير مدير فرع (عين شمس): مدير التشغيل هو مدير الفرع، وتقييمه بيتسجّل في خانة مدير الفرع (br) مش خانة التشغيل
+const branchless=b=>!!b&&!(S.mgrs||S.users||[]).some(u=>u.active!==false&&u.role==='branch'&&userBranches(u).includes(b));
+const opsFieldOf=code=>branchless(emp(code)?.branch)?'br':'ops';
+const ratingFieldOf=code=>isOps()?opsFieldOf(code):RATE_FIELD[USER.role];

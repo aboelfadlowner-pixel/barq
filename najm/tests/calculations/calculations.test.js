@@ -45,6 +45,21 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       S.days = keepD; S.settings.autoFullFrom = keepS; USER = keepU; DATE = keepDATE; return [n1, n2, n3];
     }), [[true], 0, 0]);
   });
+  test('فرع من غير مدير فرع (عين شمس): مدير التشغيل هو مدير الفرع — تقييمه في خانة br، وبيتنبّه للي بصم ومتقيّمش', async () => {
+    eq(await ev(() => {
+      const keepM = S.mgrs, keepU = S.users, keepUser = USER, keepD = S.days, keepS = S.settings.leaderBranches;
+      const e = activeEmps().find(x => !isAcctEmp(x.code)); const b = e.branch;
+      const strip = L => (L || []).filter(u => !(u.role === 'branch' && (u.branch === b || (u.branches || []).includes(b))));
+      S.mgrs = strip(S.mgrs); S.users = strip(S.users); S.settings.leaderBranches = []; USER = { role: 'ops', username: 'ops' };
+      const D = day(DATE), keepAtt = { ...D.att }; D.att = { [e.code]: 'on' };
+      const r = [branchless(b), opsFieldOf(e.code), ratingFieldOf(e.code)];
+      const mi = window.manualIn; window.manualIn = () => false;   // موظف من غير أي تقييم في الدورة
+      const miss1 = myUnrated().map(x => x.code).includes(e.code); window.manualIn = mi;
+      D.br[e.code] = [2, 2, 2, 2]; const miss2 = myUnrated().map(x => x.code).includes(e.code);
+      delete D.br[e.code]; D.att = keepAtt; S.mgrs = keepM; S.users = keepU; USER = keepUser; S.settings.leaderBranches = keepS;
+      return [...r, miss1, miss2];
+    }), [true, 'br', 'br', true, false]);
+  });
   test('المدير المباشر: نص الفرع ونص الشيفت · والبقاله نص الفرع ونص الفريش (الشيفت مالوش دعوة)', async () => {
     eq(await ev(() => {
       const keep = S.days; S.days = { '2026-05-02': { att: {}, br: { a: [2, 2, 2, 2, 2] }, sh: { a: [0, 0, 0, 0, 0] }, fr: { a: [2, 2, 2, 2, 2] }, ops: {}, hy: {}, bonus: {} } };
