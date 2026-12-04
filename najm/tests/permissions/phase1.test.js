@@ -5,6 +5,7 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
   const db = await freshDb('najm_test_p1', { employees: true });
   await db.query("update najm_settings set data = jsonb_set(coalesce(data, '{}'::jsonb), '{monthFinalDay}', '100000') where id = 1");   // شهور الاختبار قديمة: نقفل تجميد الشهر النهائي (واختبار التجميد تحت بيرجّعه)
   await db.query("update najm_settings set data = jsonb_set(coalesce(data, '{}'::jsonb), '{scoreV2From}', '\"2100-01-01\"') where id = 1");   // الاختبارات القديمة على قواعد النجوم القديمة (المدير 1 + صلاة ½)؛ النظام الجديد له اختبار لوحده
+  await db.query("update najm_settings set data = jsonb_set(coalesce(data, '{}'::jsonb), '{voteFromDay}', '1') where id = 1");   // التصويت بيفتح يوم 27 فعليًا — الاختبارات بتفتحه
   const B = 'البيطاش الرئيسي', D = today();
   const ago = n => { const d = new Date(D); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
   const rpc = async (sql, params) => (await asAnon(db, sql, params))[0];
@@ -103,6 +104,9 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
   test('التصويت بكود البصمة بس: صوت واحد لكل كود، ومش بيتغيّر بعدها', async () => {
     eq((await rpc('select najm_vote($1,$2,$3,$4) r', ['125', '', 'device-aaaaaaaaaaaaaaaa', 'br'])).r.ok, true);
     eq((await rpc('select najm_vote($1,$2,$3,$4) r', ['125', '', 'device-bbbbbbbbbbbbbbbb', 'br'])).r.error, 'voted');
+    await db.query("update najm_settings set data = jsonb_set(data, '{voteFromDay}', '32') where id = 1");   // قبل يوم الفتح: التصويت مقفول
+    eq((await rpc('select najm_vote($1,$2,$3,$4) r', ['125', '', 'device-zzzzzzzzzzzzzzzz', 'br'])).r.error, 'closed');
+    await db.query("update najm_settings set data = jsonb_set(data, '{voteFromDay}', '1') where id = 1");
     eq((await rpc('select najm_vote($1,$2,$3,$4) r', ['99999', '', 'device-cccccccccccccccc', 'br'])).r.error, 'pin');
     await save('ops', '0000', 'user', { username: 'camv' }, { name: 'كاميرا', role: 'cameras', branch: B, pin: '4747' });
     eq((await rpc('select najm_vote($1,$2,$3,$4) r', ['133', '', 'device-dddddddddddddddd', 'camv'])).r.error, 'manager');   // الكاميرات مش بتتصوّت لها

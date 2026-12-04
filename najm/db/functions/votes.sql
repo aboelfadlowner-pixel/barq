@@ -7,6 +7,7 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare e najm_employees; u najm_users; m text := to_char(now() at time zone 'Africa/Cairo', 'YYYY-MM');
   ip text := split_part(coalesce(current_setting('request.headers', true)::json->>'x-forwarded-for', ''), ',', 1);
 begin
+  if extract(day from now() at time zone 'Africa/Cairo') < coalesce((select (data->>'voteFromDay')::int from najm_settings where id = 1), 27) then return jsonb_build_object('ok', false, 'error', 'closed'); end if;   -- التصويت بيفتح يوم 27
   -- التصويت بكود البصمة بس: صوت واحد لكل كود في الشهر (ولكل جهاز)، ومش بيتغيّر بعد ما يتسجل
   select * into e from najm_employees where code = trim(coalesce(p_code, '')) and active
     and not exists (select 1 from najm_users x where x.active and x.emp_code = trim(coalesce(p_code, '')));
