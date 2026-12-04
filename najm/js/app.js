@@ -22,7 +22,7 @@ const TABS=[
   ['dayq','بحث باليوم',()=>canReview()],
   ['hr','ملفات الحضور',()=>canHrFile()],
   ['cards','الكروت',()=>isMgr()&&!isHy()&&!isLimited()],
-  ['emps','ملفات الموظفين',()=>isMgr()&&!isHy()&&!isLimited()],
+  ['emps','ملفات الموظفين',()=>isMgr()&&!isHy()&&!isLimited()&&(!isOps()||S.settings.showEmpsOps===true)],   // مدير التشغيل: مخفي من الإعدادات (showEmpsOps)
   ['settings','الإعدادات',()=>isOps()],
   ['screens','شاشات التلفزيون',()=>isMgr()],
 ];
