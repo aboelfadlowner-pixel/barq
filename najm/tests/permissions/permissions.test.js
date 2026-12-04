@@ -5,6 +5,7 @@ const fails = async (p, re) => { try { await p; } catch (e) { if (re && !re.test
 
 (async () => {
   const db = await freshDb('najm_test_perm', { employees: true });
+  await db.query("update najm_settings set data = jsonb_set(coalesce(data, '{}'::jsonb), '{voteFromDay}', '1') where id = 1");   // التصويت بيفتح يوم 27 فعليًا — الاختبارات بتفتحه
   // wrong PIN comes back as {error:'najm: …'} (so the failed attempt stays counted) — treat it like an error here, as the app does
   const save = (u, pin, kind, key, data) => asAnon(db, 'select najm_save($1,$2,$3,$4,$5) r', [u, pin, kind, JSON.stringify(key), data === null ? null : JSON.stringify(data)])
     .then(rows => { const r = rows[0].r; if (r && typeof r.error === 'string' && r.error.startsWith('najm:')) throw new Error(r.error); return rows; });
