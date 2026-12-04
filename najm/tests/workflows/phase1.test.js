@@ -459,6 +459,14 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const a = owedOf(e.code, R).length; R.done.push({ code: e.code, day: '2026-12-08', kind: 'off' }); const b = owedOf(e.code, R).length; return [a, b]; });
     eq(r, [1, 0]);
   });
+  test('تنبيه تأخير دورة المديرين: دورة خلصت من غير ما التشغيل يقيّم مدير بيظهر في «مستني قرارك»، وبيختفي بعد التقييم', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const keep = [DATE, S.mgrCrit, S.settings.autoFullFrom]; DATE = '2026-12-06'; S.settings.autoFullFrom = '2026-12-01'; S.mgrCrit = {};
+      const u = managers()[0]; const a = mgrLateCycles().some(x => x.u.username === u.username && x.cs === '2026-12-01' && x.ce === '2026-12-04');
+      S.mgrCrit = { '2026-12-01': { [u.username]: [2, 2, 2, 2] } }; const b = mgrLateCycles().some(x => x.u.username === u.username);
+      const t = (S.mgrCrit = {}, opsPendingHTML()).includes('لسه ماتقيّمش في دورة'); DATE = keep[0]; S.mgrCrit = keep[1]; S.settings.autoFullFrom = keep[2]; return [a, b, t]; });
+    eq(r, [true, false, true]);
+  });
   test('ياسمين (HR) مش في تقييم المديرين ولا ترتيبهم، وتاب السوق من غير تقييم', async () => {
     await as(OPS);
     const r = await p.evaluate(() => { const hr = { username: 'hr_t', role: 'hr', name: 'HR تجربة', active: true }; S.users.push(hr); (S.mgrs || (S.mgrs = S.users)); go('league'); const l = document.querySelector('#main').innerText; go('me'); const m = document.querySelector('#main').innerText; S.users.pop();

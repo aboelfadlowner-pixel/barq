@@ -81,6 +81,7 @@ begin
     -- هيد الكاشير بيقيّمه مديره (فرع / شيفت) كموظف، مش مدير التشغيل في تقييم المديرين
     if exists (select 1 from najm_users where username = p_key->>'username' and role = 'headcashier') then
       raise exception 'najm: head cashier is rated by his managers' using errcode = '42501'; end if;
+    if not del and not exists (select 1 from najm_users where username = p_key->>'username') then raise exception 'najm: not a manager account'; end if;   -- مفيش تقييم مديرين لحد مالوش حساب (كان بيسيب سطور يتيمة)
     if del then delete from najm_mgr_ratings where day = (p_key->>'day')::date and username = p_key->>'username';
     else insert into najm_mgr_ratings(day, username, crit)
       values ((p_key->>'day')::date, p_key->>'username', array(select (case when v = 'null'::jsonb then 0 else v::text::smallint end) from jsonb_array_elements(p_data) v))
