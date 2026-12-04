@@ -1,9 +1,11 @@
 // نجم أبو الفضل — تاب تقييم اليوم (المديرين والهايجين)
 let RG={g:'all'};
+let RATE_ONLY=null;   // فلتر «الناقصين» لمدير التشغيل: {who,codes}
+function rateOnly(un){if(!un){RATE_ONLY=null;render();return;}const x=unratedReport(DATE).rows.find(r=>r.u.username===un);if(!x||!x.miss.length){toast('مفيش ناقصين');return;}RATE_ONLY={who:x.u.name,codes:new Set(x.miss.map(e=>String(e.code)))};RG.g='all';go('rate');}
 function vRate(){
   if(isCam())return vRateCams();
   if(isHC())return vRateHC();
-  const base=filtered(true).filter(ratable);const gs=ratingGroups().filter(g=>base.some(e=>(g.members||[]).map(String).includes(String(e.code))));const list=RG.g==='all'||!gs.length?base:base.filter(e=>(groupOf(e.code)?.id||'none')===RG.g);const D=peekDay(DATE);const field=isOps()?null:RATE_FIELD[USER.role];const rf=isOps()?'ops':field;   // مدير التشغيل بيقيّم بدل أي مدير ناقص (نص النجمة الناقصة بس)
+  const base=filtered(true).filter(ratable).filter(e=>!RATE_ONLY||RATE_ONLY.codes.has(String(e.code)));const gs=ratingGroups().filter(g=>base.some(e=>(g.members||[]).map(String).includes(String(e.code))));const list=RG.g==='all'||!gs.length?base:base.filter(e=>(groupOf(e.code)?.id||'none')===RG.g);const D=peekDay(DATE);const field=isOps()?null:RATE_FIELD[USER.role];const rf=isOps()?'ops':field;   // مدير التشغيل بيقيّم بدل أي مدير ناقص (نص النجمة الناقصة بس)
   /* البصمة من الشيت — المديرين بيشوفوها بس، والتشغيل بيعدّل استثناء بسبب */const canAtt=isOps();const CL=critList(USER.role);const withPray=hasPrayItem();
   const off=e=>D.att[e.code]==='abs'||isOffSt(D.att[e.code]);
   const left=field?list.filter(e=>!dayLocked(e)&&!off(e)&&!rateDone(DATE,field,e.code)):[];
@@ -16,6 +18,7 @@ function vRate(){
   ${isHy()||!field?'':`<div class="card" style="margin-bottom:10px;border-color:#cfc4ff;background:#faf8ff"><b>${isRateDay(DATE)?'📋 النهارده يوم تقييم':'📋 دورة التقييم'}: ${esc(cycleStart(DATE).slice(8))} ← ${esc(cycleEnd(DATE).slice(8))}</b>
     <div class="small muted">التقييم${withPray?' والصلاة':''} كل ${RATE_EVERY} أيام وبيفضل مكمّل لوحده لحد ما تغيّره. البصمة والهايجين والكاميرات بيتغيروا كل يوم.</div>
     ${stale.length?`<div class="row" style="justify-content:space-between;margin-top:6px"><span class="small">🔁 ${fmt(stale.length)} موظف ماشيين على تقييم الدورة اللي فاتت — عدّل اللي اتغير، أو أكّد نفس التقييم</span><button class="btn sm gold" onclick="confirmRates()">✔ تأكيد الكل بنفس التقييم (${fmt(stale.length)})</button></div>`:''}</div>`}
+  ${RATE_ONLY?`<div class="card" style="margin-bottom:10px;border-color:var(--gold);background:#fffaf0"><div class="row" style="justify-content:space-between"><b>🎯 الناقصين عند ${esc(RATE_ONLY.who)} — ${fmt(RATE_ONLY.codes.size)} موظف بس</b><button class="btn sm" onclick="rateOnly(null)">✕ عرض الكل</button></div><div class="small muted">قيّمهم قبل ما اليوم يتقفل عشان ياخدوا البنود كاملة.</div></div>`:''}
   ${unratedBannerHTML()}
   ${closeBarHTML()}
   ${!isOps()&&list.some(dayLocked)?'<div class="lock" style="margin-bottom:10px">🔒 تقييم اليوم ده مقفول (اتقفل اليوم، أو اتعلن رجل اليوم، أو اليوم عدّى أكتر من يوم) — أي تعديل عن طريق مدير التشغيل.</div>':''}
