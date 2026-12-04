@@ -32,10 +32,10 @@ function vRate(){
       ${R?.carried&&R.arr?`<div class="row small" style="justify-content:space-between;color:var(--muted);margin:2px 0">🔁 مكمّل من تقييم ${R.from?`يوم ${esc(R.from.slice(8))}`:'قبل كده'}${rateStale(DATE,rf,e.code)?`<button class="btn sm" onclick="confirmRate('${e.code}')">✔ تأكيد</button>`:''}</div>`:''}
       ${isHy()?hyRowsHTML(e,arr):rf?`${isOps()?'<div class="small muted" style="margin-bottom:2px">تقييمك بدل مدير ناقص — بيتحسب نص النجمة الناقصة بس (لو مدير الفرع أو الشيفت ماقيّمش)</div>':''}`+CL.map((c,i)=>`<div class="crit"><span class="small">${c}</span><span class="seg">${[0,1,2].map(v=>`<button class="${arr[i]===v?'on':''}" onclick="setCrit('${e.code}',${i},${v})">${v}</button>`).join('')}</span></div>`).join('')
         +(withPray?`<div class="crit"><span class="small">🕌 الصلاة <span class="muted">(كل ${RATE_EVERY} أيام · ½ نجمة)</span></span><span class="seg">${[[2,'ملتزم'],[1,'بيقطع'],[0,'مبيصليش']].map(([v,t])=>`<button style="font-size:12px" class="${arr[4]===v?'on':''}" onclick="setCrit('${e.code}',4,${v})">${t}</button>`).join('')}</span></div>`:''):''}
-      ${isOps()?camSummaryHTML(e,D)+cashSummaryHTML(e):''}
+      ${isOps()?opsInPlaceHTML(e,D)+cashSummaryHTML(e):''}
       <div class="row" style="justify-content:space-between;margin-top:6px"><span>${starsHTML(s.total)} <b>${fmt(s.total,2)}</b></span>
         ${isHy()?`<span class="small">🧼 الهايجين ${fmt(s.hy,2)}</span>`:`<span class="row" style="gap:4px">${isOps()?`<button class="btn sm ${medal?'gold':''}" onclick="giveMedal('${e.code}')">${medal?'🏅 وسام برق ×'+fmt(medal):'🏅 وسام برق'}</button>`:''}</span>`}</div>
-      <div class="small muted">بصمة ${fmt(s.att,2)} · فرع ${fmt(s.parts.br,2)} · شيفت ${fmt(s.parts.sh,2)}${s.parts.ops!=null?` · تشغيل ${fmt(s.parts.ops,2)}`:''}${s.fresh?` · فريش ${fmt(s.parts.fr,2)}`:''} · هايجين ${fmt(s.hy,2)} · صلاة ${fmt(s.pray,2)} · كاميرات ${fmt(s.cam,2)}</div>
+      <div class="small muted">بصمة ${fmt(s.att,2)} · فرع ${fmt(s.parts.br,2)} · شيفت ${fmt(s.parts.sh,2)}${s.parts.ops!=null?` · تشغيل ${fmt(s.parts.ops,2)}`:''}${s.fresh?` · فريش ${fmt(s.parts.fr,2)}`:''} · هايجين ${fmt(s.hy,2)} · صلاة ${fmt(s.pray,2)} · كاميرات ${fmt(s.cam,2)}</div>${s.auto?.length?`<div class="small" style="color:var(--gold-dark,#b07c14);font-weight:700">✨ محسوب كامل لعدم التقييم: ${esc(s.auto.map(k=>AUTO_LBL[k]).join('، '))}</div>`:''}
       ${isHy()?'':`<div class="row" style="margin-top:6px;gap:6px">${['yellow','red','green'].map(c=>`<button class="cardbtn" onclick="giveCard('${e.code}','${c}')"><i class="fcard ${c}"></i>${CARD[c].t.split(' ')[1]}</button>`).join('')}
         ${myC.map(c=>`<span class="badge ${c.color==='red'?'b-red':c.color==='green'?'b-green':'b-gold'}" title="${esc(c.reason)}">${cardStatus(c)==='approved'?'':'⏳ '}<i class="fcard ${c.color}"></i></span>`).join('')}</div>`}
     </div>`;}).join('')+moreBtn(PG))(pageList('rate',list))||'<div class="empty">مفيش موظفين في نطاقك</div>'}</div>`;
@@ -106,8 +106,8 @@ async function confirmRates(){const f=RATE_FIELD[USER.role];const L=filtered(tru
   let fail=0;for(let i=0;i<items.length;i+=10){const R=await Promise.all(items.slice(i,i+10).map(({e,a})=>push('rate',{day:DATE,code:e.code,...(opsClosed(e)?{reason:OPS_REASON[DATE]}:{})},a)));fail+=R.filter(x=>x===false).length;}
   toast(fail?`⚠️ اتأكد ${items.length-fail} بس من ${items.length}`:`✔ اتأكد التقييم لـ ${items.length} موظف`);}
 // الهايجين: الخمس بنود جنب كل موظف — التيشرت إجباري، والباقي فيه «مش مطلوب»
-function hyRowsHTML(e,arr){if(!arr||!arr.length)arr=hyBlank(e);   // «مش مطلوب» من آخر مرة بيظهر من الأول
-  return HY_CRITERIA.map((c,i)=>`<div class="crit"><span class="small">${c}${i===0?' <span class="muted">(إجباري)</span>':''}</span><span class="seg">${[0,1,2].map(v=>`<button class="${arr[i]===v?'on':''}" onclick="setCrit('${e.code}',${i},${v})">${v}</button>`).join('')}${i===0?'':`<button style="font-size:11px" class="${arr[i]===HY_NA?'on':''}" onclick="setCrit('${e.code}',${i},${HY_NA})">مش مطلوب</button>`}</span></div>`).join('')+hyWarnHTML(arr);}
+function hyRowsHTML(e,arr,fn='setCrit'){if(!arr||!arr.length)arr=hyBlank(e);   // «مش مطلوب» من آخر مرة بيظهر من الأول
+  return HY_CRITERIA.map((c,i)=>`<div class="crit"><span class="small">${c}${i===0?' <span class="muted">(إجباري)</span>':''}</span><span class="seg">${[0,1,2].map(v=>`<button class="${arr[i]===v?'on':''}" onclick="${fn}('${e.code}',${i},${v})">${v}</button>`).join('')}${i===0?'':`<button style="font-size:11px" class="${arr[i]===HY_NA?'on':''}" onclick="${fn}('${e.code}',${i},${HY_NA})">مش مطلوب</button>`}</span></div>`).join('')+hyWarnHTML(arr);}
 // تقييم الهايجين ناقص بند ← النجمة مبتتحسبش ومبتظهرش للموظف لحد ما كل الـ 5 بنود يتحددوا (0 لـ 2 أو «مش مطلوب»)
 function hyWarnHTML(arr){const a=arr||[];if(!a.some(v=>v!=null)||hyScore(a)!=null)return '';const miss=HY_CRITERIA.map((c,i)=>a[i]==null?c:null).filter(Boolean);
   return `<div class="small" style="color:var(--red);font-weight:700;margin-top:4px">⚠️ التقييم ناقص (${esc(miss.join('، '))}) — النجمة مش هتظهر للموظف لحد ما تكمّل كل البنود</div>`;}
@@ -147,3 +147,14 @@ async function addCashierEvent(code,band){const b=cashierBands().find(x=>x.id===
 async function delCashierEvent(id){const x=(S.cashierEvents||[]).find(v=>v.id===id);if(!x)return;if(!await askConfirm('مسح الحدث ده؟'))return;
   S.cashierEvents=S.cashierEvents.filter(v=>v.id!==id);if(LIVE)S.cashierPts[x.code]=(S.cashierPts[x.code]||0)-x.pts;save();render();
   if(await push('cashier_event',{id},null)!==false)toast('اتمسح');}
+
+// مدير التشغيل بيقيّم بدل المقيّم المتأخر: الكاميرات (صلاة + بريك) والهايجين — وبيتعلّم في السجل زي تقييم أي مقيّم
+function opsInPlaceHTML(e,D){
+  const camLag=camPresent(e)&&(D.pray?.[e.code]==null||D.brk?.[e.code]==null);
+  const hyLag=camPresent(e)&&!(D.hy?.[e.code]||[]).some(v=>v!=null)&&!isMgrEmp(e.code);
+  return (camLag?'<div class="small muted" style="margin:4px 0 2px">📹 الكاميرات لسه ماسجّلتش — سجّل بدلها:</div>'+camRowsHTML(e,D):camSummaryHTML(e,D))
+    +(hyLag?'<div class="small muted" style="margin:6px 0 2px">🧼 الهايجين لسه ماتقيّمش — قيّم بدله:</div>'+hyRowsHTML(e,D.hy?.[e.code],'setHyOps'):'');
+}
+async function setHyOps(code,i,v){const k=await editKey(code);if(!k)return;const D=day(DATE);mark(D,code);const bag=D.hy||(D.hy={});const cur=bag[code];OLD_VAL=cur?[...cur]:null;if(i===0&&v===HY_NA)return;
+  const a=cur?[...cur].slice(0,5):hyBlank(emp(code));while(a.length<5)a.push(null);a[i]=a[i]===v?null:v;
+  const empty=a.every(x=>x==null||x===HY_NA);if(empty)delete bag[code];else bag[code]=a;save();render();push('rate',{...k,as:'hy'},empty?null:a);}

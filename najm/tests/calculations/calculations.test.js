@@ -17,6 +17,34 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
   test('بنود التقييم: 5 بنود من 0 لـ 2 = نجمة، والناقص مايتحسبش', async () => {
     eq(await ev(() => [crit([2, 2, 2, 2, 2]), crit([1, 1, 1, 1, 1]), crit([2, 2, 1, 2, 2]), crit([2, 2, null, 2, 2]), crit(null)]), [1, 0.5, 1, null, null]);
   });
+  test('الدرجة الكاملة لعدم التقييم: بعد الإغلاق الناقص (هايجين / كاميرات / مدير فرع / شيفت) بياخد الكامل، واللي قيّم بإيده بيتحسب، ومدير التشغيل بيقيّم بدله', async () => {
+    eq(await ev(() => {
+      const keepD = S.days, keepS = S.settings.autoFullFrom, keepV = S.settings.scoreV2From, keepU = S.mgrs; const e = activeEmps().find(x => !isFresh(x) && !isAcctEmp(x.code));
+      S.settings.autoFullFrom = '2026-01-01'; S.settings.scoreV2From = '2026-01-01';
+      const c = e.code, d1 = '2026-01-05', d2 = '2026-01-09';
+      S.days = { [d1]: { att: { [c]: 'on' }, br: {}, sh: {}, fr: {}, ops: {}, hy: {}, pray: {}, brk: {}, bonus: {}, carry: {} }, [d2]: { att: { [c]: 'on' }, br: {}, sh: {}, fr: {}, ops: {}, hy: { [c]: [-1, -1, -1, -1, -1] }, pray: {}, brk: {}, bonus: {}, carry: {} } };
+      const a = score(d1, c); const r1 = [a.total, [...a.auto].sort(), a.complete];
+      S.days[d1].sh[c] = [1, 1, 1, 1]; const b = score(d1, c); const r2 = [b.mgr, [...b.auto].sort()];
+      const r3 = score(d2, c).auto.includes('hy');   // «مش مطلوب» = اتقيّم
+      S.days[d1].ops[c] = [2, 2, 2, 2]; const o = score(d1, c); const r4 = [o.mgr, o.auto.includes('br')];   // مدير التشغيل قيّم بدل مدير الفرع
+      S.settings.autoFullFrom = '2026-02-01'; const old = score(d1, c); const r5 = [old.auto.length, old.total];
+      S.days = keepD; S.settings.autoFullFrom = keepS; S.settings.scoreV2From = keepV; return [r1, r2, r3, r4, r5];
+    }), [[5, ['br', 'cam', 'hy', 'sh'], true], [0.75, ['br', 'cam', 'hy']], false, [0.75, false], [0, 2.75]]);
+  });
+  test('مدير ماقيّمش موظفينه في دورة خلصت: بيظهر في missedCycles (والموظفين الكامل)، ولو قيّم بإيده أو مدير التشغيل قيّم مبيظهرش', async () => {
+    eq(await ev(() => {
+      const keepD = S.days, keepS = S.settings.autoFullFrom, keepU = USER; const u = (S.mgrs || S.users).find(x => x.role === 'shift' && x.active !== false);
+      const e = activeEmps().find(x => inScopeOf(u, x) && ratableBy(u, x) && !isAcctEmp(x.code)); const c = e.code;
+      S.settings.autoFullFrom = '2026-01-01'; USER = { role: 'ops', username: 'ops' };
+      const keepDATE = DATE; DATE = '2026-01-12';
+      const mk = () => ({ att: {}, br: {}, sh: {}, fr: {}, ops: {}, hy: {}, pray: {}, brk: {}, bonus: {}, carry: {} });
+      S.days = { '2026-01-06': mk() }; S.days['2026-01-06'].att[c] = 'on';
+      const n1 = missedCycles(u, 3).filter(m => m.cs === '2026-01-05').map(m => m.list.some(x => x.code === c));
+      S.days['2026-01-07'] = mk(); S.days['2026-01-07'].sh[c] = [2, 2, 2, 2]; const n2 = missedCycles(u, 3).filter(m => m.cs === '2026-01-05').length;
+      delete S.days['2026-01-07'].sh[c]; S.days['2026-01-08'] = mk(); S.days['2026-01-08'].ops[c] = [2, 2, 2, 2]; const n3 = missedCycles(u, 3).filter(m => m.cs === '2026-01-05').length;
+      S.days = keepD; S.settings.autoFullFrom = keepS; USER = keepU; DATE = keepDATE; return [n1, n2, n3];
+    }), [[true], 0, 0]);
+  });
   test('المدير المباشر: نص الفرع ونص الشيفت · والبقاله نص الفرع ونص الفريش (الشيفت مالوش دعوة)', async () => {
     eq(await ev(() => {
       const keep = S.days; S.days = { '2026-05-02': { att: {}, br: { a: [2, 2, 2, 2, 2] }, sh: { a: [0, 0, 0, 0, 0] }, fr: { a: [2, 2, 2, 2, 2] }, ops: {}, hy: {}, bonus: {} } };

@@ -63,6 +63,25 @@ begin
 end $$;
 revoke all on function public.najm_carry_forward(text, date, text) from public, anon, authenticated;
 
+-- ---------------------------------------------------------------- الدرجة الكاملة للبند الناقص بعد وقت الإغلاق
+-- وقت إغلاق يوم (بيتحسب زي najm_close_deadline) عدّى؟ — بشيفت الموظف. ناقص بعد الإغلاق = الكامل، عشان محدش يتظلم من تقصير المقيّم
+create or replace function public.najm_close_passed(p_code text, p_day date, p_settings jsonb)
+returns boolean language sql stable set search_path = public as $$
+  select now() > (((p_day + coalesce(p_settings->'shiftStart'->>g.grp, case g.grp when 'Night' then '17:00' else '09:00' end)::time)
+                   + make_interval(hours => coalesce((p_settings->>'closeAfterHours')::int, 10))) at time zone 'Africa/Cairo')
+  from (select public.najm_shift_group(e.shift) grp from najm_employees e where e.code = p_code) g;
+$$;
+revoke all on function public.najm_close_passed(text, date, jsonb) from public, anon, authenticated;
+
+-- المدير (فرع / شيفت / فريش / تشغيل) قيّم الموظف ده بإيده في الدورة دي (مش مكمّل من دورة قبلها)؟
+create or replace function public.najm_manual_in_cycle(p_code text, p_from date, p_to date, p_f text)
+returns boolean language sql stable set search_path = public as $$
+  select exists (select 1 from najm_ratings x
+    where x.code = p_code and x.day between p_from and p_to and not (p_f = any (coalesce(x.carry, '{}')))
+      and (case p_f when 'br' then x.br when 'sh' then x.sh when 'fr' then x.fr else x.ops end) is not null);
+$$;
+revoke all on function public.najm_manual_in_cycle(text, date, date, text) from public, anon, authenticated;
+
 -- stars (max 5): البصمة 2 + المدير المباشر 1 + الهايجين 1 + الكاميرات 1 (صلاة ½ + بريك ½) من scoreV2From؛ قبله: صلاة المدير ½ + الكاميرات ½ (الصلاة ¼ + البريك ¼ كل يوم)
 -- + التصرف المثالي ½ Bonus فوق الـ 5. مدير التشغيل مبقاش بيقيّم الموظفين (بيدي «وسام برق» +100 نقطة في الشهر)
 create or replace function public.najm_score(r public.najm_ratings, p_dept text, p_settings jsonb)
@@ -75,6 +94,11 @@ declare
   m numeric; mc boolean; tot numeric; anyv boolean; lv smallint; pl numeric; cm numeric; off boolean := r.att in ('abs', 'off', 'leave');
   -- النظام الجديد (من scoreV2From): صلاة المدير اتشالت ونصها راح للكاميرات → الكاميرات من 1
   v2 boolean := r.day >= coalesce(nullif(p_settings->>'scoreV2From', '')::date, date '2026-12-03');
+  -- الدرجة الكاملة لعدم التقييم: من autoFullFrom، على يوم فيه بصمة
+  ac boolean := r.att in ('on', 'late', 'vlate', 'xlate') and p_dept <> '__leader'
+                and r.day >= coalesce(nullif(p_settings->>'autoFullFrom', '')::date, date '2026-12-05');
+  cs date := r.day - ((extract(day from r.day)::int - 1) % 4);
+  ce date; auto text[] := '{}'; brm boolean; shm boolean; frm boolean; om boolean;
 begin
   -- يوم غياب أو راحة: مفيش نجوم مديرين ولا صلاة ولا كاميرات
   if off then b := null; s := null; f := null; o := null; end if;
@@ -91,6 +115,27 @@ begin
                           case r.att when 'on' then 2 when 'late' then 1.2 when 'vlate' then 0.4 else 0 end) end;   -- xlate (فوق الحد) = 0 إلا لو اتغيّر من الإعدادات
   -- نجمة المدير المباشر: نص من مدير الفرع ونص من مدير الشيفت (أو الفريش فود في أقسام الفريش — مدير الشيفت مالوش دعوة).
   -- مدير التشغيل بيقيّم بدل أي مدير ناقص: النص الناقص بيتاخد من تقييمه (ولو الاتنين قيّموا تقييم التشغيل مبيتحسبش)
+  -- الدرجة الكاملة لعدم التقييم (بعد وقت الإغلاق): هايجين وكاميرات كل يوم، ومدير الفرع / الشيفت / الفريش لما الدورة (4 أيام) تخلص من غير تقييم بإيده فيها.
+  -- مدير التشغيل لو قيّم بإيده في الدورة هو اللي بيكمّل، ومعاملة اللي ليه حساب مدير زي الأول (نصه من مدير التشغيل)
+  if ac and not off then
+    if h is null and r.hy is null and public.najm_close_passed(r.code, r.day, p_settings) then h := 1; auto := array_append(auto, 'hy'); end if;
+    if (r.pray is null or r.brk is null) and public.najm_close_passed(r.code, r.day, p_settings) then
+      cm := (coalesce(r.pray, 1) + coalesce(r.brk, 1)) * (case when v2 then 0.5 else 0.25 end); auto := array_append(auto, 'cam'); end if;
+    ce := least((date_trunc('month', r.day) + interval '1 month - 1 day')::date, cs + 3);
+    if public.najm_close_passed(r.code, ce, p_settings)
+       and not exists (select 1 from najm_users x where x.active and x.emp_code = r.code and x.role in ('branch', 'shift', 'fresh', 'ops')) then
+      om := public.najm_manual_in_cycle(r.code, cs, ce, 'ops');
+      brm := public.najm_manual_in_cycle(r.code, cs, ce, 'br');
+      if not brm then b := case when om then null else 1 end; if not om then auto := array_append(auto, 'br'); end if; end if;
+      if fresh then
+        frm := public.najm_manual_in_cycle(r.code, cs, ce, 'fr');
+        if not frm then f := case when om then null else 1 end; if not om then auto := array_append(auto, 'fr'); end if; end if;
+      else
+        shm := public.najm_manual_in_cycle(r.code, cs, ce, 'sh');
+        if not shm then s := case when om then null else 1 end; if not om then auto := array_append(auto, 'sh'); end if; end if;
+      end if;
+    end if;
+  end if;
   h1 := coalesce(b, o);
   h2 := case when fresh then coalesce(f, o) else coalesce(s, o) end;
   m := case when h1 is null and h2 is null then null else round((coalesce(h1,0) + coalesce(h2,0)) / 2 * 4) / 4 end;
@@ -100,7 +145,8 @@ begin
   tot := case when anyv then least(5, coalesce(a,0) + coalesce(m,0) + coalesce(h,0) + coalesce(pl,0) + coalesce(cm,0)) + coalesce(r.bonus,0) end;
   return jsonb_build_object('att', r.att, 'att_star', a, 'mgr_star', m, 'hy_star', h, 'bonus', coalesce(r.bonus,0),
     'total', tot, 'base', case when anyv then least(5, coalesce(a,0) + coalesce(m,0) + coalesce(h,0) + coalesce(pl,0) + coalesce(cm,0)) end,
-    'complete', a is not null and mc and (pl is not null or v2) and r.pray is not null and r.brk is not null,
+    'complete', a is not null and mc and (pl is not null or v2) and ((r.pray is not null and r.brk is not null) or 'cam' = any (auto)),
+    'auto', to_jsonb(auto),
     'pray_lvl', lv, 'pray_star', pl, 'pray', r.pray, 'brk', r.brk, 'cam_star', cm,
     'parts', jsonb_build_object('br', b, 'sh', s, 'fr', f, 'ops', o), 'fresh', fresh, 'carry', to_jsonb(coalesce(r.carry, '{}')));
 end $$;

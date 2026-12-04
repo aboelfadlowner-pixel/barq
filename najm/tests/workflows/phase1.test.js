@@ -452,9 +452,9 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const br = S.users.find(u => u.role === 'branch'); const e = activeEmps().find(x => x.branch === br.branch && inScopeOf(br, x) && !(S.users || []).some(u => u.emp_code === x.code));
       for (const f of ['att', 'br', 'sh', 'fr', 'hy', 'carry', 'pray', 'brk']) D[f] = {};
       const get = () => (unratedReport(DATE).rows.find(x => x.u.username === br.username) || { miss: [] }).miss.map(x => x.code);
-      const ro = window.rateOf; window.rateOf = () => ({ arr: null });   // موظف جديد من غير أي تقييم قديم يكمّل منه
+      const ro = window.rateOf, mi = window.manualIn; window.rateOf = () => ({ arr: null }); window.manualIn = () => false;   // موظف جديد من غير أي تقييم قديم يكمّل منه
       D.att[e.code] = 'on'; const a = get().includes(e.code);   // بصم ومتقيّمش
-      window.rateOf = ro; D.br[e.code] = [2, 2, 2, 2]; const b = get().includes(e.code);   // اتقيّم
+      window.rateOf = ro; window.manualIn = mi; D.br[e.code] = [2, 2, 2, 2]; const b = get().includes(e.code);   // اتقيّم
       D.br = {}; D.att[e.code] = 'abs'; const c = get().includes(e.code);   // غايب
       const html = (D.att = {}, unratedHTML()); for (const f of Object.keys(save)) D[f] = save[f];
       return [a, b, c, html.includes('خلّص')]; });
@@ -489,11 +489,11 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     await as(MAHMOUD);
     const r = await p.evaluate(() => { const D = day(DATE); const sv = { att: { ...D.att }, br: { ...D.br }, sh: { ...D.sh }, fr: { ...D.fr }, carry: { ...D.carry } };
       const e = activeEmps().find(x => inScopeOf(USER, x) && !(S.users || []).some(u => u.emp_code === x.code)); for (const f of Object.keys(sv)) D[f] = {};
-      const ro = window.rateOf; window.rateOf = () => ({ arr: null });
+      const ro = window.rateOf, mi = window.manualIn; window.rateOf = () => ({ arr: null }); window.manualIn = () => false;
       const none = myUnrated().length; D.att[e.code] = 'on'; const one = myUnrated().map(x => x.code).includes(e.code);
       const banner = unratedBannerHTML().includes('بصّموا ولسه ماقيّمتهمش'); renderNav(); const tab = document.querySelector('#nav .cnt') != null;
       D.att[e.code] = 'abs'; const abs = myUnrated().map(x => x.code).includes(e.code);
-      window.rateOf = ro; for (const f of Object.keys(sv)) D[f] = sv[f]; return [none, one, banner, tab, abs]; });
+      window.rateOf = ro; window.manualIn = mi; for (const f of Object.keys(sv)) D[f] = sv[f]; return [none, one, banner, tab, abs]; });
     eq(r, [0, true, true, true, false]);
   });
   test('أيام للمراجعة: اللي بصم في يوم راحته بيظهر («بدّل راحته» / «اشتغل عادي») والراحة بتتنقل', async () => {

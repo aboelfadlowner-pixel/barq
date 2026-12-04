@@ -21,6 +21,7 @@ function todayStarsHTML(code){
   if(s.pub)return `<div class="kv"><span>المجموع</span><span>${starsHTML(s.total)} <b>${fmt(s.total,2)}</b></span></div>`;
   const row=(t,v,max)=>`<div class="kv"><span>${t}</span><b>${v==null?'<span class="muted">لسه</span>':fmt(v,2)+' / '+max}</b></div>`;
   return `${row('🖐️ البصمة',s.att,fmt(S.settings.att?.on??2))}${row('🧑‍💼 مديرك المباشر',s.mgr,fmt(mgrK(DATE)))}${mgrItemsHTML(code)}${row('🧼 الهايجين',s.hy,1)}${v2(DATE)?'':row('🕌 الصلاة (المدير)',s.pray,'½')}${row('📹 الكاميرات (صلاة + بريك)',s.cam,v2(DATE)?'1':'½')}
+    ${s.auto?.length?`<div class="small" style="color:var(--gold-dark,#b07c14);font-weight:700;margin:4px 0">✨ محسوب كامل لعدم التقييم: ${esc(s.auto.map(k=>AUTO_LBL[k]).join('، '))}</div>`:''}
     ${s.bonus?`<div class="kv"><span>⭐ تصرف مثالي (Bonus)</span><b style="color:var(--green)">+${fmt(s.bonus)}</b></div>`:''}
     <div class="kv" style="border-top:1px solid var(--line);padding-top:6px"><span><b>المجموع</b></span><span>${starsHTML(s.total)} <b>${fmt(s.total,2)}</b></span></div>`;
 }
@@ -77,7 +78,7 @@ function mgrProfileHTML(u,self){
       ${r?`<div class="kv"><span>📝 التقييم</span><b>${r.left?`فاضل <span style="color:var(--red)">${fmt(r.left)}</span> من ${fmt(r.total)} موظف`:`<span style="color:var(--green)">✔ خلّصت (${fmt(r.total)})</span>`}</b></div>${r.left?'<button class="btn sm pri" onclick="go(\'rate\')">كمّل التقييم ←</button>':''}`:''}
     </div>`;closeBar=closeBarHTML();}
   const pend=ops&&self?opsPendingHTML():'';
-  const where=ops?'':mgrCardProgressHTML(u);
+  const where=ops?'':missedHTML(u)+mgrCardProgressHTML(u);
   let league='',hist='',team='',given='',mgrs='';
   if(!ops&&u.role!=='hygiene'&&u.role!=='cameras'){
     const sc=mgrScore(u,m,DATE),mm=mgrMonth(u,m,DATE);
@@ -122,6 +123,7 @@ function opsPendingHTML(){
   // التحديث الدوري نفسه واقف (مفيش تحديث من أكتر من 30 ساعة) — النجوم محفوظة زي ما هي وبتكمّل من آخر يوم لما يرجع يشتغل
   {const li=(S.imports||[]).filter(i=>i.kind==='attendance'&&String(i.file_hash||'').startsWith('drive-sync')).map(i=>i.at).sort().pop();
    if(LIVE&&li&&Date.now()-new Date(li)>30*36e5)items.push([`⏳ تحديث البصمة من الشيت واقف من ${fmt(Math.floor((Date.now()-new Date(li))/864e5))} يوم — النجوم محفوظة زي ما هي، وبتكمّل من آخر يوم أول ما يرجع`,"openImports('attendance')"]);}
+  for(const u of managers()){const m=missedCycles(u,1)[0];if(m&&shiftDay(m.ce,10)>=DATE)items.push([`⚠️ ${esc(u.name)} (${ROLES[u.role]}) ماقيّمش ${fmt(m.list.length)} موظف في دورة ${esc(m.cs.slice(8))} ← ${esc(m.ce.slice(8))} — اتحسبلهم الكامل`,`openMgrProfile('${esc(u.username)}')`]);}
   const pc=prayConflicts();if(pc.length)items.push([`🕌 ${fmt(pc.length)} تعارض في الصلاة بين الكاميرات والمدير — اعتمد رأي مين`,"openPrayConflicts()"]);
   const W=peekDay(DATE).winners||{};
   for(const b of branches())for(const g of SHIFT_GROUPS){if(!winnersFor(b,g))continue;if(!activeEmps().some(e=>e.branch===b&&shiftGroup(e.shift)===g))continue;
@@ -270,16 +272,32 @@ function unratedReport(d=DATE,only=null){
       if(u.role==='hygiene')return !(D.hy?.[e.code]||[]).some(v=>v!=null);
       if(hasAcct(e.code))return false;
       if(u.role==='cameras')return D.pray?.[e.code]==null||D.brk?.[e.code]==null;
-      return rateOf(d,f,e.code,true).arr==null;});
+      if(u.role==='shift'&&isFresh(e))return false;
+      return !manualIn(e.code,f,cycleStart(d),d);});   // مدير الفرع / الشيفت / الفريش: لسه ماقيّمش الموظف ده في دورة التقييم الحالية (المكمّل من دورة قبلها مش بيتحسب)
     return {u,miss};});
   return {punched:pun.length,rows};
 }
 function unratedHTML(){
   const R=unratedReport(DATE);const late=R.rows.filter(x=>x.miss.length);
-  const body=late.length?late.map(x=>`<div class="kv" style="align-items:flex-start"><span><b>${esc(x.u.name)}</b> <span class="small muted">${ROLES[x.u.role]}${x.u.branch?' · '+esc(x.u.branch):''}</span><div class="small muted">${x.miss.slice(0,6).map(e=>esc(e.name.split(' ').slice(0,2).join(' '))).join('، ')}${x.miss.length>6?' …':''}</div></span><b style="color:var(--red)">${fmt(x.miss.length)} موظف</b></div>`).join('')
+  const body=late.length?late.map(x=>`<div class="kv" style="align-items:flex-start"><span><b>${esc(x.u.name)}</b> <span class="small muted">${ROLES[x.u.role]}${x.u.branch?' · '+esc(x.u.branch):''}</span><div class="small muted">${x.miss.slice(0,6).map(e=>esc(e.name.split(' ').slice(0,2).join(' '))).join('، ')}${x.miss.length>6?' …':''}</div></span><b style="color:var(--red)">${fmt(x.miss.length)} موظف</b></div>`).join('')+`<div class="small muted" style="margin-top:6px">لو مقيّم اتأخر: افتح «الموظفين» وقيّم بدله (النصف الناقص من مدير الفرع / الشيفت / الفريش بتقيّمه انت، وللهايجين والكاميرات بتسجّل بدلهم). بعد وقت إغلاق اليوم أي بند ناقص بيتحسب كامل للموظف.</div>`
     :`<div class="kv"><span style="color:var(--green)">✅ كل المقيّمين خلّصوا — مفيش موظف بصم ومتقيّمش</span><b>${fmt(R.punched)} حاضر</b></div>`;
   return `<div class="card" style="margin-bottom:12px;border-color:${late.length?'#f3c3be':'var(--green)'}"><h3>📝 تقييم ${esc(DATE)} — ${late.length?'⏳ لسه ماتقيّمش':'✅ خلّص'}</h3><div class="small muted" style="margin-bottom:6px">الموظفين اللي بصّموا اليوم ده بس (${fmt(R.punched)}). التقييم المكمّل بيتحسب متقيّم.</div>${body}</div>`;
 }
+
+// ---------- مدير ماقيّمش موظفينه في دورة خلصت: الموظفين اخدوا الكامل، والمدير بيتسجّل عليه ----------
+function missedCycles(u,n=3){
+  const f=RATE_FIELD[u?.role];if(!USER||!['br','sh','fr'].includes(f))return [];const from=AUTOFULL_FROM();const out=[];
+  let cs=cycleStart(DATE);
+  for(let i=0;i<10&&out.length<n&&cs>=from;i++){const ce=cycleEnd(cs);
+    const list=activeEmps().filter(e=>inScopeOf(u,e)&&ratableBy(u,e)&&!isAcctEmp(e.code)&&(f==='fr'?freshOn(e,cs):f==='sh'?!freshOn(e,cs):true)&&closePassed(e,ce)
+      &&[...Array(+ce.slice(8)-+cs.slice(8)+1)].some((_,k)=>WORK_ST.includes(peekDay(shiftDay(cs,k)).att[e.code]))&&!manualIn(e.code,f,cs,ce)&&!manualIn(e.code,'ops',cs,ce));
+    if(list.length)out.push({cs,ce,list});
+    cs=cycleStart(shiftDay(cs,-1));}
+  return out;}
+function missedHTML(u){const M=missedCycles(u,3);if(!M.length)return '';
+  return `<div class="card" style="margin-bottom:12px;border-color:#f3c3be;background:var(--red-soft)"><h3>⚠️ دورات ماقيّمش فيها</h3>
+    ${M.map(m=>`<div class="small" style="margin:4px 0"><b>دورة ${esc(m.cs.slice(8))} ← ${esc(m.ce.slice(8))}</b> — ماقيّمش ${fmt(m.list.length)} موظف (اتحسبلهم الكامل): ${m.list.slice(0,8).map(e=>esc(e.name.split(' ').slice(0,2).join(' '))).join('، ')}${m.list.length>8?' …':''}</div>`).join('')}
+    <div class="small muted">تقييم الموظفين كل ${RATE_EVERY} أيام جزء من شغل المدير — لو الدورة خلصت من غير تقييم بإيده، الموظف بياخد الكامل والملاحظة دي بتظهر لمدير التشغيل.</div></div>`;}
 
 // ---------- تنبيه المقيّم: موظف بصم وانت لسه ماقيّمتوش ----------
 function myUnrated(){if(!USER||USER.role==='ops'||isHR())return [];return unratedReport(DATE,USER).rows[0]?.miss||[];}
