@@ -42,6 +42,7 @@ async function photoEditorSave(){if(!PE)return;const e=emp(PE.code);const v=(PE.
 // هيد الكاشير محدش بيصوّت له: مفيش خانة «أصوات» ولا شارة التصويت على كارته
 const MC_SHOWN=u=>u?.role==='headcashier'?MC_LBL.filter(x=>x[0]!=='votes'):MC_LBL;
 function mgrFutCard(u,cls='',sty='',noFirst=false){
+  if(u?.role==='headcashier'){const he=mgrEmp(u);if(he)return futCard(he,cls,sty);}
   const f=mgrCardStats(u),me=mgrEmp(u),first=!noFirst&&mgrRanks()[0]?.u.username===u.username&&f.ovr!=null;const ed=first?'icon':f.tier;
   const nm=(u.name||'').split(' ').slice(0,2).join(' ');const pp=me?photoPosOf(me):{x:0,y:0,z:1};
   const ph=me?.photo?`<img src="${me.photo}" alt="" style="transform:translate(${pp.x}%,${pp.y}%) scale(${pp.z})" draggable="false">`:`<div class="fc-ini">${esc((u.name||'?').trim()[0])}</div>`;
