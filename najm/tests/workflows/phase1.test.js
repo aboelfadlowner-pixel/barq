@@ -467,6 +467,12 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const t = (S.mgrCrit = {}, opsPendingHTML()).includes('لسه ماتقيّمش في دورة'); DATE = keep[0]; S.mgrCrit = keep[1]; S.settings.autoFullFrom = keep[2]; return [a, b, t]; });
     eq(r, [true, false, true]);
   });
+  test('كارت هيد الكاشير من غير خانة «أصوات»، وباقي المديرين زي ما هم', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const hc = { username: 'hc_t', name: 'هيد كاشير', role: 'headcashier', branch: 'البيطاش الرئيسي' }, sh = S.users.find(x => x.role === 'shift');
+      return [mgrFutCard(hc).includes('<span>أصوات</span>'), mgrFutCard(sh).includes('<span>أصوات</span>'), (mgrFutCard(hc).match(/<span>/g) || []).length]; });
+    eq(r[0] === false && r[1] === true, true);
+  });
   test('ياسمين (HR) مش في تقييم المديرين ولا ترتيبهم، وتاب السوق من غير تقييم', async () => {
     await as(OPS);
     const r = await p.evaluate(() => { const hr = { username: 'hr_t', role: 'hr', name: 'HR تجربة', active: true }; S.users.push(hr); (S.mgrs || (S.mgrs = S.users)); go('league'); const l = document.querySelector('#main').innerText; go('me'); const m = document.querySelector('#main').innerText; S.users.pop();

@@ -39,17 +39,19 @@ async function photoEditorSave(){if(!PE)return;const e=emp(PE.code);const v=(PE.
   const code=PE.code;PE=null;closeModal();render();if(await push('media',{code},{photo_pos:v})!==false)toast('✔ اتحفظ ضبط الصورة');}
 
 // كارت المدير: نفس شكل كارت الموظف، بأرقام دوري المديرين
+// هيد الكاشير محدش بيصوّت له: مفيش خانة «أصوات» ولا شارة التصويت على كارته
+const MC_SHOWN=u=>u?.role==='headcashier'?MC_LBL.filter(x=>x[0]!=='votes'):MC_LBL;
 function mgrFutCard(u,cls='',sty='',noFirst=false){
   const f=mgrCardStats(u),me=mgrEmp(u),first=!noFirst&&mgrRanks()[0]?.u.username===u.username&&f.ovr!=null;const ed=first?'icon':f.tier;
   const nm=(u.name||'').split(' ').slice(0,2).join(' ');const pp=me?photoPosOf(me):{x:0,y:0,z:1};
   const ph=me?.photo?`<img src="${me.photo}" alt="" style="transform:translate(${pp.x}%,${pp.y}%) scale(${pp.z})" draggable="false">`:`<div class="fc-ini">${esc((u.name||'?').trim()[0])}</div>`;
-  const B=[];if(f.winsN)B.push({i:'👑',n:f.winsN,t:'رجال يوم من فريقك'});if(f.votesN)B.push({i:'🗳️',n:f.votesN,t:'أصوات الموظفين'});{const mc=missedCycles(u,3).length;if(mc)B.push({i:'⚠️',n:mc,t:'دورات ماقيّمش فيها موظفينه'});}
+  const B=[];if(f.winsN)B.push({i:'👑',n:f.winsN,t:'رجال يوم من فريقك'});if(f.votesN&&u.role!=='headcashier')B.push({i:'🗳️',n:f.votesN,t:'أصوات الموظفين'});{const mc=missedCycles(u,3).length;if(mc)B.push({i:'⚠️',n:mc,t:'دورات ماقيّمش فيها موظفينه'});}
   return `<div class="fc ${ed} ${cls}"${sty?` style="${sty}"`:''}><div class="fc-frame"></div><div class="fc-body">
     <div class="fc-ovr"><b>${f.ovr??'—'}</b><span>${esc((ROLES[u.role]||'').replace('مدير ','').replace('مسؤول ',''))}</span></div>
     <div class="fc-bdg">${B.map(x=>`<i title="${esc(x.t)}">${x.i}<sub>${x.n}</sub></i>`).join('')}</div>
     <div class="fc-halo"></div><div class="fc-ph${me?.photo?' has':''}">${ph}</div>
     <div class="fc-low">${f.titles?.length?`<div class="fc-title">${esc(f.titles[0])}</div>`:''}<div class="fc-name">${esc(nm)}</div>
       <div class="fc-icons"><span>🏪 ${esc((userBranches(u)[0]||'').replace('الرئيسي','').trim())}</span><i></i><img src="${LOGO_HEAD}" alt=""><i></i><span>${esc(me?.code||u.username)}</span></div>
-      <div class="fc-stats">${MC_LBL.map(([k,l])=>`<div><b>${f[k]??'—'}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="fc-stats" style="grid-template-columns:repeat(${MC_SHOWN(u).length},1fr)">${MC_SHOWN(u).map(([k,l])=>`<div><b>${f[k]??'—'}</b><span>${l}</span></div>`).join('')}</div>
     </div><div class="fc-gem"></div></div><div class="fc-wing l"></div><div class="fc-wing r"></div></div>`;
 }
