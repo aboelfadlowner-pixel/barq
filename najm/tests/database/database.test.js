@@ -36,6 +36,10 @@ const PRIVATE_FN = ['najm_auth', 'najm_in_scope', 'najm_score', 'najm_emp_auth',
     const f = async (b, cfg) => (await db.query("select najm_fresh_dept('قسم البقاله', $1, $2::jsonb) d", [b, JSON.stringify(cfg)])).rows[0].d;
     eq([await f('عين شمس', {}), await f('البيطاش الرئيسي', {}), await f('عين شمس', { freshExceptBranches: [] })], [null, 'قسم البقاله', 'قسم البقاله']);
   });
+  test('الفاكهه فريش في كل الفروع (حتى عين شمس): مدير الفريش + مدير الفرع بس', async () => {
+    const f = async (d, b, cfg) => (await db.query("select najm_fresh_dept($1, $2, $3::jsonb) d", [d, b, JSON.stringify(cfg)])).rows[0].d;
+    eq([await f('قسم الفاكهه', 'عين شمس', {}), await f('قسم البقاله', 'عين شمس', {}), await f('قسم الفاكهه', 'عين شمس', { freshStrictDepts: [] })], ['قسم الفاكهه', null, null]);
+  });
   test('كل الجداول موجودة', async () => {
     const have = (await q("select tablename from pg_tables where schemaname='public'")).map(r => r.tablename);
     eq(TABLES.filter(t => !have.includes(t)), []);
