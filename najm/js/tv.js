@@ -132,7 +132,7 @@ function sceneBranches(){
       <div class="tv-h" style="font-size:46px;margin:0">🏬 ${esc(b)}</div>
       <div style="display:grid;grid-template-columns:repeat(${tvTgt()?4:3},1fr);gap:12px">${kp(`${fmt(st.pres)}<small style="font-size:22px"> / ${fmt(st.L.length)}</small>`,'حضور النهارده')}${kp(st.avg!=null?fmt(st.avg,1)+' ★':'—','متوسط النجوم','var(--g2)')}${tvTgt()?kp(st.tp!=null?fmt(st.tp)+'%':'—','تارجت الأقسام'):''}${kp('🟩 '+fmt(st.greens),'كروت خضرا','#5fe0a1')}</div>
       <div style="font-size:26px;font-weight:900;color:var(--g2)">🏆 رجل اليوم${W&&W.day!==DATE?' <small style="color:var(--muted)">— آخر إعلان</small>':''}</div>
-      <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;min-height:140px;align-items:center">${W?W.list.map(x=>`<div style="text-align:center">${tvPh(x.e,96,true)}<div style="font-size:22px;font-weight:900;margin-top:6px;max-width:190px">${esc(x.e.name.split(' ').slice(0,2).join(' '))}</div><div style="font-size:17px;color:var(--muted)">شيفت ${esc(x.sh)}</div></div>`).join(''):'<div class="tv-empty" style="font-size:24px">بيتعلن بعد تقييم المديرين</div>'}</div>
+      <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;min-height:200px;align-items:center">${W?W.list.map(x=>`<div style="text-align:center">${tvPh(x.e,96,true)}<div style="font-size:22px;font-weight:900;margin-top:6px;max-width:190px">${esc(x.e.name.split(' ').slice(0,2).join(' '))}</div><div style="font-size:17px;color:var(--muted)">شيفت ${esc(x.sh)}</div></div>`).join(''):'<div class="tv-empty" style="font-size:24px">بيتعلن بعد تقييم المديرين</div>'}</div>
       <div style="font-size:26px;font-weight:900;color:var(--g2)">⭐ أحسن 3 النهارده</div>
       ${R.length?R.map((x,i)=>`<div class="tv-row"><div class="pos ${i<3?'p'+(i+1):''}">${i+1}</div>${tvPh(x.e,56)}<div class="who"><b>${esc(x.e.name)}</b><span>${esc(x.e.dept)} · ${esc(x.e.shift)}</span></div><div style="text-align:center">${tvStars(x.s.total)}</div></div>`).join(''):'<div class="tv-empty" style="font-size:22px">لسه مفيش تقييمات النهارده</div>'}
     </div>`;};
@@ -192,7 +192,7 @@ function sceneCaptain(pg=0,br=TVB){
 function sceneCups(){
   const R=ranks();const top=R.qualified.slice(0,10);const P=prizes();
   const pod=[top[1],top[0],top[2]].map((x,i)=>{if(!x)return '<div class="tv-pod"></div>';const r=[2,1,3][i];const tier=['silver','gold','bronze'][i];
-    return `<div class="tv-pod p${r}">${cupSVG(tier,'cg'+r)}${tvPh(x.e,r===1?130:104,r===1)}<div class="nm">${esc(x.e.name)}</div>
+    return `<div class="tv-pod p${r}">${cupSVG(tier,'cg'+r)}${tvPh(x.e,r===1?130:104,r===1)}<div class="nm">${esc(x.e.name.split(' ').slice(0,3).join(' '))}</div>
       <div class="meta">كود ${esc(x.e.code)} · ${esc(x.e.branch)}</div><div class="amt">${{gold:'🥇 الكأس الدهبي',silver:'🥈 الكأس الفضي',bronze:'🥉 الكأس البرونزي'}[tier]}</div>
       <div class="step">${r}</div></div>`;}).join('');
   return `<div class="tv-h">🏆 كؤوس ${monthName(monthOf(DATE))} <small>— الترتيب لحد النهارده على مستوى أبو الفضل</small></div>
