@@ -108,7 +108,7 @@ function dayViewHTML(R){
   const dec=new Map((R.done||[]).filter(x=>revDay(x.day)===d).map(x=>[x.code,x]));
   const pend=(R.pending||[]).filter(p=>revDay(p.day)===d&&emp(p.code));
   const miss=exp.filter(e=>!works(e));
-  const groups=pend.map(p=>({e:emp(p.code),days:[d]}));
+  const groups=pend.map(p=>({e:emp(p.code),days:[d],tp:{[d]:p.type||'blank'}}));   // النوع بيتبعت عشان اللي بصم في راحته يظهر بأزراره (بدّل راحته / اشتغل عادي) مش «متحسب غياب»
   const decided=miss.filter(e=>dec.has(e.code)||isOffSt(att(e)));
   const finished=d<today;
   const noData=miss.filter(e=>att(e)==null);   // لسه مفيش حالة ليهم: الشيت مابقاش فيه اليوم ده كامل
