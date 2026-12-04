@@ -287,6 +287,8 @@ begin
       and not exists (select 1 from najm_ratings r where r.code = m.code and r.att in ('on', 'late', 'vlate', 'xlate') and r.day > ref - 5)
       and not exists (select 1 from najm_alerts a where a.kind = 'stale' and a.code = m.code and a.created_at > now() - interval '30 days')
   on conflict (kind, coalesce(code, ''), day) do nothing;
+  -- تنبيه عدّى عليه 30 يوم من غير ما حد يشوفه بيتقفل تلقائي (مش بيتمسح)
+  update najm_alerts set seen_by = 'system', seen_at = now() where seen_at is null and created_at < now() - interval '30 days';
   insert into najm_history(actor, kind, data)
     values ('system', 'emp_sync', jsonb_build_object('file', p_file, 'added', added, 'updated', upd, 'skipped', skip));
   return jsonb_build_object('added', added, 'updated', upd, 'skipped', skip);

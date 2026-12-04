@@ -128,6 +128,7 @@ function opsPendingHTML(){
   {const li=(S.imports||[]).filter(i=>i.kind==='attendance'&&String(i.file_hash||'').startsWith('drive-sync')).map(i=>i.at).sort().pop();
    if(LIVE&&li&&Date.now()-new Date(li)>30*36e5)items.push([`⏳ تحديث البصمة من الشيت واقف من ${fmt(Math.floor((Date.now()-new Date(li))/864e5))} يوم — النجوم محفوظة زي ما هي، وبتكمّل من آخر يوم أول ما يرجع`,"openImports('attendance')"]);}
   for(const u of managers()){const m=missedCycles(u,1)[0];if(m&&shiftDay(m.ce,10)>=DATE)items.push([`⚠️ ${esc(u.name)} (${ROLES[u.role]}) ماقيّمش ${fmt(m.list.length)} موظف في دورة ${esc(m.cs.slice(8))} ← ${esc(m.ce.slice(8))} — اتحسبلهم الكامل`,`openMgrProfile('${esc(u.username)}')`]);}
+  for(const l of mgrLateCycles())items.push([`⏰ ${esc(l.u.name)} (${ROLES[l.u.role]}) لسه ماتقيّمش في دورة ${esc(l.cs.slice(8))} ← ${esc(l.ce.slice(8))} — قيّمه من «تقييم المديرين» تحت`,`document.getElementById('mr-${esc(l.u.username)}')?.scrollIntoView({behavior:'smooth',block:'center'})`]);
   const pc=prayConflicts();if(pc.length)items.push([`🕌 ${fmt(pc.length)} تعارض في الصلاة بين الكاميرات والمدير — اعتمد رأي مين`,"openPrayConflicts()"]);
   const W=peekDay(DATE).winners||{};
   for(const b of branches())for(const g of SHIFT_GROUPS){if(!winnersFor(b,g))continue;if(!activeEmps().some(e=>e.branch===b&&shiftGroup(e.shift)===g))continue;
@@ -296,6 +297,13 @@ function unratedHTML(){
 }
 
 // ---------- مدير ماقيّمش موظفينه في دورة خلصت: الموظفين اخدوا الكامل، والمدير بيتسجّل عليه ----------
+// دورة تقييم المديرين (كل 4 أيام) خلصت ومدير التشغيل ماقيّمش مدير فيها — تنبيه بس، مفيش خصم
+function mgrLateCycles(){
+  const pe=shiftDay(cycleStart(DATE),-1);if(pe.slice(0,7)!==DATE.slice(0,7))return [];const cs=cycleStart(pe);if(cs<AUTOFULL_FROM())return [];
+  const rated=un=>Object.entries(S.mgrCrit||{}).some(([d,o])=>d>=cs&&d<=pe&&o&&o[un]);
+  const L=[...managers(),...(S.mgrs||S.users||[]).filter(u=>u.role==='cameras'&&u.active!==false)];
+  return L.filter(u=>!rated(u.username)).map(u=>({u,cs,ce:pe}));
+}
 function missedCycles(u,n=3){
   const f=RATE_FIELD[u?.role];if(!USER||!['br','sh','fr'].includes(f))return [];const from=AUTOFULL_FROM();const out=[];
   let cs=cycleStart(DATE);
