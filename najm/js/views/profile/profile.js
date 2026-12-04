@@ -119,7 +119,7 @@ function opsPendingHTML(){
   const red=S.cards.filter(c=>cardStatus(c)==='pending').length;if(red)items.push([`🟥 ${fmt(red)} كارت أحمر مستني موافقتك`,"go('cards')"]);
   const ap=(S.appeals||[]).filter(a=>a.status==='pending').length+(S.attAppeals||[]).filter(a=>a.status==='pending').length;if(ap)items.push([`✋ ${fmt(ap)} اعتراض مستني قرارك`,"go('cards')"]);
   const cq=(S.complaints||[]).filter(c=>(c.status||'proven')==='pending'||c.appealStatus==='pending').length;if(cq)items.push([`⚠️ ${fmt(cq)} شكوى عميل مستنية مراجعتك`,"go('cards')"]);
-  for(const a of (S.alerts||[]).filter(a=>!a.seen_at))items.push([alertTxt(a),`openAlert(${+a.id})`]);
+  for(const a of (S.alerts||[]).filter(a=>!a.seen_at))items.push([alertTxt(a),`openAlert(${+a.id})`,+a.id]);
   // التحديث الدوري نفسه واقف (مفيش تحديث من أكتر من 30 ساعة) — النجوم محفوظة زي ما هي وبتكمّل من آخر يوم لما يرجع يشتغل
   {const li=(S.imports||[]).filter(i=>i.kind==='attendance'&&String(i.file_hash||'').startsWith('drive-sync')).map(i=>i.at).sort().pop();
    if(LIVE&&li&&Date.now()-new Date(li)>30*36e5)items.push([`⏳ تحديث البصمة من الشيت واقف من ${fmt(Math.floor((Date.now()-new Date(li))/864e5))} يوم — النجوم محفوظة زي ما هي، وبتكمّل من آخر يوم أول ما يرجع`,"openImports('attendance')"]);}
@@ -130,7 +130,7 @@ function opsPendingHTML(){
     if(!W[b+'|'+g])items.push([`🏆 رجل اليوم ${esc(b)} · ${GROUP_NAME[g]} مستني اعتمادك`,`F.branch='${esc(b)}';go('day')`]);}
   const late=[];for(const[d,G]of Object.entries(S.closes||{}))for(const[gk,c]of Object.entries(G))if(c&&!c.closed_by&&c.penalty>0&&d>=ymd(new Date(Date.now()-7*864e5)))late.push(`${d} — ${gk.replace('|',' · ')}`);
   if(late.length)items.push([`⏰ ${fmt(late.length)} يوم ماتسلّمش في الميعاد (اتخصم تلقائي): ${esc(late.slice(0,3).join('، '))}`,"go('rate')"]);
-  return unratedHTML()+`<div class="card" style="margin-bottom:12px;border-color:var(--gold)"><h3>📥 مستني قرارك</h3>${items.length?items.map(([t,a])=>`<div class="kv"><span>${t}</span><button class="btn sm" onclick="${a}">افتح</button></div>`).join(''):'<div class="small muted">مفيش حاجة مستنياك 👏</div>'}</div>`;
+  return unratedHTML()+`<div class="card" style="margin-bottom:12px;border-color:var(--gold)"><h3>📥 مستني قرارك</h3>${items.length?items.map(([t,a,id])=>`<div class="kv"><span>${id!=null?`<input type="checkbox" class="pd-ck" value="${id}" onchange="pendSelUpd()" style="margin-inline-end:8px;transform:scale(1.25)">`:''}${t}</span><button class="btn sm" onclick="${a}">افتح</button></div>`).join('')+(items.some(i=>i[2]!=null)?`<div class="row" style="margin-top:10px"><button class="btn sm" onclick="pendSelAll()">☑️ تحديد كل التنبيهات</button><button class="btn sm red" id="pd_del" onclick="pendDelSel()" disabled>🗑️ امسح المحدد</button></div>`:''):'<div class="small muted">مفيش حاجة مستنياك 👏</div>'}</div>`;
 }
 
 // ---------- شكاوى العملاء على الموظف + الاعتراض ----------
@@ -205,6 +205,10 @@ function openAlert(id){const a=(S.alerts||[]).find(x=>+x.id===id);if(!a)return;c
     :`<div class="small">مابصمش ${fmt(d.gap)} يوم، ورجع يبصم يوم ${esc(a.day)}.${d.active===false?' <b>وهو موقوف في السيستم</b> — لو رجع الشغل فعلاً شغّله من «ملفات الموظفين».':''} اتأكد من الـ HR إيه اللي حصل (إجازة طويلة؟ ساب ورجع؟).</div>`;
   openModal(`<button class="x" onclick="closeModal()">✕</button><h2>${a.kind==='sheet_changed'?'🚨 شيت البصمة اتغيّر':'🔁 موظف رجع يبصم'}</h2><div class="small muted" style="margin-bottom:8px">${esc(new Date(a.created_at||Date.now()).toLocaleString('ar-EG'))}</div>${rows}
     <div class="row" style="margin-top:10px"><button class="btn pri" onclick="alertSeen(${id})">✔ تمام — اتواصلت / اتشاف</button></div>`);}
+function pendSelUpd(){const n=document.querySelectorAll('.pd-ck:checked').length,b=document.getElementById('pd_del');if(b){b.disabled=!n;b.textContent=n?`🗑️ امسح المحدد (${n})`:'🗑️ امسح المحدد';}}
+function pendSelAll(){const c=[...document.querySelectorAll('.pd-ck')],all=c.every(x=>x.checked);c.forEach(x=>x.checked=!all);pendSelUpd();}
+function pendDelSel(){const ids=[...document.querySelectorAll('.pd-ck:checked')].map(x=>+x.value);if(!ids.length||!confirm(`تمسح ${ids.length} تنبيه من «مستني قرارك»؟`))return;
+  for(const id of ids){const a=(S.alerts||[]).find(x=>+x.id===id);if(a){a.seen_at=new Date().toISOString();a.seen_by=USER.username;}push('alert_seen',{id},{});}save();render();}
 async function alertSeen(id){const a=(S.alerts||[]).find(x=>+x.id===id);if(a){a.seen_at=new Date().toISOString();a.seen_by=USER.username;}save();closeModal();render();push('alert_seen',{id},{});}
 
 // ---------- الملف الكامل: تاريخ الموظف طول فترة شغله (نجوم · KPI · كروت · إنجازات) — من غير أي فلوس ----------
