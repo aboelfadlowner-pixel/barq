@@ -435,6 +435,13 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     eq(await p.evaluate(() => [managers().some(u => u.role === 'cameras'), mgrRanks().some(x => x.u.role === 'cameras')]), [false, false]);
     eq(await p.evaluate(() => { const u = S.users.find(x => x.role === 'cameras'); const e = emp(u.emp_code); USER = { username: 'brx', role: 'branch', branch: e.branch, shift: '', depts: [] }; return !!e && ratableBy(USER, e); }), true);   // مدير الفرع بيقيّم موظف الكاميرات عادي
   });
+  test('مدير التشغيل: كروت اللاعبين مخفية (مفتاح في الإعدادات)، والضغط على موظف في «الموظفين» بيفتح كارته الكامل', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const t0 = document.querySelector('#nav').innerText.includes('كروت اللاعبين'); S.settings.showPlayersOps = true; renderNav(); const t1 = document.querySelector('#nav').innerText.includes('كروت اللاعبين'); S.settings.showPlayersOps = false; renderNav();
+      go('rate'); const el = document.querySelector('#main .emp-top'); const hasClick = !!el && (el.getAttribute('onclick') || '').startsWith('openEmp(');
+      el.click(); const m = document.querySelector('#modal').innerText; closeModal(); return [t0, t1, hasClick, m.includes('نجومه النهارده')]; });
+    eq(r, [false, true, true, true]);
+  });
   test('ياسمين (HR) مش في تقييم المديرين ولا ترتيبهم، وتاب السوق من غير تقييم', async () => {
     await as(OPS);
     const r = await p.evaluate(() => { const hr = { username: 'hr_t', role: 'hr', name: 'HR تجربة', active: true }; S.users.push(hr); (S.mgrs || (S.mgrs = S.users)); go('league'); const l = document.querySelector('#main').innerText; go('me'); const m = document.querySelector('#main').innerText; S.users.pop();
