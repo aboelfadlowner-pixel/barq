@@ -6,7 +6,8 @@ function withDate(d,fn){const sv=DATE;DATE=d;RANK_CACHE=null;try{return fn();}fi
 // آخر دورة خلصت: من..لـ (والدورة الحالية بتخلص امتى)
 function totwCycle(){const t=bizToday(),cs=cycleStart(t);const p=new Date(cs+'T00:00:00');p.setDate(p.getDate()-1);const pd=ymd(p);
   const cur=cycleEnd(t);const left=Math.round((new Date(cur+'T00:00:00')-new Date(t+'T00:00:00'))/864e5)+1;
-  return {from:cycleStart(pd),to:cycleEnd(pd),curStart:cs,curEnd:cur,left};}
+  const sameM=monthOf(cycleEnd(pd))===monthOf(t);   // أول الشهر: بيانات الشهر اللي فات مش محمّلة، فبنحسب من أول دورة في الشهر الحالي
+  return {from:sameM?cycleStart(pd):cs,to:sameM?cycleEnd(pd):cs,curStart:cs,curEnd:cur,left,today:t};}
 // أماكن الكروت على الملعب (x% من اليمين · y% من فوق): الأحسن في النص، والموظفين بالتبادل فوق وتحت
 const TOTW_TOP=[[50,23.5],[18,23.5],[82,23.5],[33,39.5],[67,39.5]];
 const TOTW_BOT=[[50,76.5],[33,60.5],[67,60.5],[18,76.5],[82,76.5]];
@@ -14,10 +15,15 @@ function totwPick(to){return withDate(to,()=>{
   const E=activeEmps().filter(e=>!totwHasAcct(e.code)).map(e=>({e,ovr:futStats(e).ovr})).filter(x=>x.ovr!=null).sort((a,b)=>b.ovr-a.ovr||String(a.e.name).localeCompare(String(b.e.name),'ar')).slice(0,TOTW_N);
   const M=managers().map(u=>({u,ovr:mgrCardStats(u).ovr})).filter(x=>x.ovr!=null).sort((a,b)=>b.ovr-a.ovr||String(a.u.name).localeCompare(String(b.u.name),'ar')).slice(0,TOTW_M);
   return {E,M};});}
+// لو الدورة مفيهاش مديرين/موظفين كفاية (بيانات ناقصة) نكمّل من حساب النهارده
+function totwPickFull(C){let P=totwPick(C.to);let asOf=C.to;
+  if(C.today!==C.to&&(P.M.length<TOTW_M||P.E.length<TOTW_N)){const Q=totwPick(C.today);if(Q.M.length>P.M.length||Q.E.length>P.E.length){P=Q;asOf=C.today;}}
+  return {P,asOf};}
 function totwSlot(html,x,y,click){return `<div class="tp-c" style="right:${x}%;top:${y}%"${click?` onclick="${click}" role="button"`:''}>${html}</div>`;}
 function vTotw(){
   const C=totwCycle();let html='';
-  const R=withDate(C.to,()=>{const P=totwPick(C.to);const parts=[];
+  const F=totwPickFull(C);
+  const R=withDate(F.asOf,()=>{const P=F.P;const parts=[];
     P.E.forEach((x,i)=>{const s=(i%2?TOTW_BOT:TOTW_TOP)[i>>1];parts.push(totwSlot(futCard(x.e,'tp'),s[0],s[1],isMgr()?`openEmp('${esc(x.e.code)}')`:''));});
     P.M.forEach((x,i)=>parts.push(totwSlot(mgrFutCard(x.u,'tp','',true),50,i?92.5:7.5,isMgr()?`openMgrProfile('${esc(x.u.username)}')`:'')));
     return {parts,n:P.E.length,m:P.M.length};});
