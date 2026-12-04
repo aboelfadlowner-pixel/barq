@@ -18,7 +18,7 @@ function defaultState(){
       minStarsWinner:4,
       // إغلاق اليوم: آخر ميعاد = بداية الشيفت + closeAfterHours · الخصم بيبدأ من closeStart (التشغيل بيحدده)
       monthFinalDay:2, monthsFinal:{},
-      closeStart:'', closeAfterHours:10, lateClosePenalty:5,
+      closeStart:'', closeAt:'', closeAfterHours:10, lateClosePenalty:5,
       captainMult:3,
       goal:85, targetGoal:100, weeklyOff:1, checkpoints:[10,20],
       prizes:{gold:5000,silver:2000,bronze:1000,top10:500,daily:100,manager:1000},
