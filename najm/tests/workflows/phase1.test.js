@@ -367,7 +367,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
   });
   test('تفاصيل البنود: البقاله (فريش) مدير الفرع + الفريش بس، وباقي الأقسام مدير الفرع + الشيفت', async () => {
     await as(OPS);
-    const r = await p.evaluate(() => { const get = e => { openEmp(e.code); const t = document.body.innerText; return (t.split('تفاصيل البنود')[1] || '').slice(0, 160); };
+    const r = await p.evaluate(() => { const get = e => { openEmp(e.code); const t = document.body.innerText; return (t.split('تفاصيل البنود')[1] || '').slice(0, 320); };
       const g = get(activeEmps().find(x => x.dept === 'قسم البقاله')), o = get(activeEmps().find(x => x.dept !== 'قسم البقاله' && !isFresh(x)));
       return { g: [g.includes('الفريش فود'), g.includes('مدير الشيفت')], o: [o.includes('مدير الشيفت'), o.includes('الفريش فود')] }; });
     eq([r.g, r.o], [[true, false], [true, false]]);
@@ -429,11 +429,17 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     eq([await at('2026-11-19T00:40:00+02:00'), await at('2026-11-19T05:59:00+02:00'), await at('2026-11-19T06:05:00+02:00'), await at('2026-11-18T22:00:00+02:00')], ['2026-11-18', '2026-11-18', '2026-11-19', '2026-11-18']);
   });
   test('الكاميرات بره دوري المديرين: ليها قايمة تقييم خاصة عند التشغيل، وباقي تقييمها زي أي موظف', async () => {
-    await as(OPS); await p.evaluate(() => go('league'));
+    await as(OPS); await p.evaluate(() => go('me'));
     const h = await main();
     ok(h.includes('تقييم فريق الكاميرات'), 'cameras box for ops');
     eq(await p.evaluate(() => [managers().some(u => u.role === 'cameras'), mgrRanks().some(x => x.u.role === 'cameras')]), [false, false]);
     eq(await p.evaluate(() => { const u = S.users.find(x => x.role === 'cameras'); const e = emp(u.emp_code); USER = { username: 'brx', role: 'branch', branch: e.branch, shift: '', depts: [] }; return !!e && ratableBy(USER, e); }), true);   // مدير الفرع بيقيّم موظف الكاميرات عادي
+  });
+  test('ياسمين (HR) مش في تقييم المديرين ولا ترتيبهم، وتاب السوق من غير تقييم', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const hr = { username: 'hr_t', role: 'hr', name: 'HR تجربة', active: true }; S.users.push(hr); (S.mgrs || (S.mgrs = S.users)); go('league'); const l = document.querySelector('#main').innerText; go('me'); const m = document.querySelector('#main').innerText; S.users.pop();
+      return [m.includes('HR تجربة'), l.includes('تقييم المديرين'), m.includes('ترتيب المديرين')]; });
+    eq(r, [false, false, true]);
   });
   test('المدير المثالي: 50% تقييم التشغيل (فني) + 50% أداؤه كموظف — الفريق والتصويت مؤشرات للألقاب بس', async () => {
     const r = await p.evaluate(() => { const m = monthOf(DATE); const u = managers().find(x => mgrEmp(x)) || managers()[0]; const s = mgrScore(u, m, DATE); const W = MGR_W();

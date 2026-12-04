@@ -16,7 +16,7 @@ const TABS=[
   ['players','كروت اللاعبين',()=>!isGuest()],
   ['progress','تقارير التقدّم',()=>isMgr()&&!isHy()&&!isLimited()],
   ['vote','صوّت لمديرك',()=>isEmp()],
-  ['league','المديرين والسوق',()=>isMgr()&&!isLimited()],
+  ['league','سوق الانتقالات',()=>isMgr()&&!isLimited()],
   ['target',()=>isEmp()?'تارجت قسمي':'التارجت والكابتن',()=>!isGuest()],
   ['review','أيام للمراجعة',()=>canReview()],
   ['dayq','بحث باليوم',()=>canReview()],
