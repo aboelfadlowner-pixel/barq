@@ -185,13 +185,17 @@ begin
       if not exists (select 1 from najm_ratings x where x.code = k_code and x.day = k_day and x.att in ('on', 'late', 'vlate', 'xlate')) then raise exception 'najm: not a worked day'; end if;
       if s = 'swap' then
         sw := nullif(p_data->>'swap', '')::date;
-        if sw is null or sw = k_day or to_char(sw, 'YYYY-MM') <> to_char(k_day, 'YYYY-MM') then raise exception 'najm: bad swap day'; end if;
+        if sw is not null then   -- اليوم البديل اختياري: من غيره الراحة بتتشال من الجدول وتبقى «مستحقة» لحد ما الموظف يغيب ويتقرر له راحة
+        if sw = k_day or to_char(sw, 'YYYY-MM') <> to_char(k_day, 'YYYY-MM') then raise exception 'najm: bad swap day'; end if;
         if public.najm_month_final(to_char(sw, 'YYYY-MM')) then raise exception 'najm: month is final' using errcode = '42501'; end if;
         if exists (select 1 from najm_ratings x where x.code = k_code and x.day = sw and x.att in ('on', 'late', 'vlate', 'xlate')) then raise exception 'najm: employee worked that day'; end if;
+        end if;
         select n into pn from najm_leave_plan where code = k_code and day = k_day;
         delete from najm_leave_plan where code = k_code and day = k_day;
+        if sw is not null then
         insert into najm_leave_plan(code, day, n) values (k_code, sw, coalesce(pn, 1)) on conflict (code, day) do nothing;
         update najm_ratings set att = 'off', att_src = 'manual', att_time = null, updated_at = now() where code = k_code and day = sw and (att is null or att in ('abs', 'off'));
+        end if;
       end if;
       insert into najm_day_reviews(code, day, kind, reason, by_user, swap_day, plan_n)
         values (k_code, k_day, s, nullif(trim(p_data->>'reason'), ''), u.username, sw, pn)

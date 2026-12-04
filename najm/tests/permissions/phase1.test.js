@@ -296,6 +296,19 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     eq([await plan(x), (await db.query("select att from najm_ratings where code=$1 and day=$2", [x, other])).rows[0].att], [[td], 'abs']);
     await db.query("delete from najm_leave_plan where code = any($1)", [[x, y]]); await db.query("delete from najm_day_reviews where code = any($1)", [[x, y]]); await db.query("delete from najm_ratings where code = any($1) and day = any($2)", [[x, y], [td, other]]);
   });
+  test('بدّل راحته من غير يوم بديل: الراحة بتتشال من الجدول (مستحقة)، واليوم يفضل حضور، والتراجع بيرجّعها', async () => {
+    const x = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and active and dept<>'قسم البقاله' order by code limit 1", [B])).rows[0].code;
+    const td = new Date().toISOString().slice(0, 10);
+    await db.query("delete from najm_leave_plan where code=$1", [x]); await db.query("delete from najm_day_reviews where code=$1", [x]);
+    await db.query("insert into najm_leave_plan(code, day, n) values ($1,$2,1)", [x, td]);
+    await db.query("insert into najm_ratings(day, code, att, att_src, att_raw) values ($1,$2,'on','sheet','8') on conflict (day, code) do update set att='on', att_src='sheet', att_raw='8'", [td, x]);
+    await save('hr1', '3131', 'day_review', { day: td, code: x }, { kind: 'swap', reason: 'مش عارف البديل' });
+    const plan = async () => (await db.query("select count(*)::int n from najm_leave_plan where code=$1", [x])).rows[0].n;
+    eq([await plan(), (await db.query("select att from najm_ratings where code=$1 and day=$2", [x, td])).rows[0].att, (await db.query("select kind, swap_day from najm_day_reviews where code=$1", [x])).rows[0].kind], [0, 'on', 'swap']);
+    await save('hr1', '3131', 'day_review', { day: td, code: x }, null);   // تراجع
+    eq([await plan(), (await db.query("select count(*)::int n from najm_day_reviews where code=$1", [x])).rows[0].n], [1, 0]);
+    await db.query("delete from najm_leave_plan where code=$1", [x]); await db.query("delete from najm_ratings where code=$1 and day=$2", [x, td]);
+  });
   test('صفّى (ساب الشغل): الـ HR بتوقّف الموظف وكل أيامه الفاضية بتتقفل، والتراجع بيفعّله تاني', async () => {
     const x = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and active order by code desc limit 1", [B])).rows[0].code;
     const td = new Date().toISOString().slice(0, 10), y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
