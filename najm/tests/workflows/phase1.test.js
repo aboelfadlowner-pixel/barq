@@ -417,6 +417,11 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const h = mgrProfileHTML(u, true); return h.includes('class="fc ') && h.includes('كارتك وصل فين') && h.includes('fc-stats');
     }));
     eq(r, [true, true, true, true, true, true]);
+    // نجوم النهارده للمدير (بند بند) وللموظف عند مدير التشغيل
+    {const t = await p.evaluate(() => { const u = S.users.find(x => x.role === 'shift'); const ops = S.users.find(x => x.role === 'ops'); const h = mgrProfileHTML(u, false);
+      const e = activeEmps()[0]; const prev = USER; USER = ops; let h2 = ''; try { openEmp(e.code); h2 = document.body.innerHTML; closeModal(); } finally { USER = prev; }
+      return [h.includes('نجوم النهارده') && h.includes('مدير التشغيل'), h2.includes('نجومه النهارده')]; });
+     eq(t, [true, true]);}
     eq(await p.evaluate(() => mgrProfileHTML(S.users.find(x => x.role === 'ops'), true).includes('كارتك وصل فين')), false);   // مدير التشغيل مالوش كارت
   });
   test('يوم الشغل: بعد 12 بالليل وقبل 6 الصبح لسه يوم امبارح (تقييم شيفت الليل)، ومن 6 اليوم الجديد', async () => {

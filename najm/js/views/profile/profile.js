@@ -26,6 +26,15 @@ function todayStarsHTML(code){
     <div class="kv" style="border-top:1px solid var(--line);padding-top:6px"><span><b>المجموع</b></span><span>${starsHTML(s.total)} <b>${fmt(s.total,2)}</b></span></div>`;
 }
 // كروت «نجومك النهارده» + الشهر — بتتعرض للموظف في صفحته، ولهيد الكاشير في صفحته (هو موظف كمان)
+// نجوم المدير النهارده: تقييم مدير التشغيل بند بند (من 2) + أداؤه كموظف (بصمة · هايجين · كاميرات) — نفس شكل كارت الموظف
+function mgrTodayHTML(u){
+  const c=mgrCritAt(DATE,u.username),a=(c?.arr||[]).slice(0,MGR_N),me=mgrEmp(u),sc=me?score(DATE,me.code):null;
+  const row=(t,v,max)=>`<div class="kv"><span>${t}</span><b>${v==null?'<span class="muted">لسه</span>':fmt(v,2)+' / '+max}</b></div>`;
+  const tbl=c?`<div class="tbl-wrap" style="margin:4px 0 8px"><table style="font-size:12px"><thead><tr><th>البند (من 2)</th><th>مدير التشغيل</th></tr></thead><tbody>${MGR_CRITERIA.slice(0,MGR_N).map((t,i)=>`<tr><td>${esc(t)}</td><td>${a[i]==null?'<span class="muted">—</span>':fmt(a[i],1)}</td></tr>`).join('')}</tbody></table></div><div class="kv"><span>🎯 تقييم التشغيل</span><b>${fmt(a.reduce((x,y)=>x+(y||0),0))} / ${MGR_MAX}</b></div>${c.from<cycleStart(DATE)?`<div class="small muted">تقييم من ${esc(c.from)} — بيكمّل لحد ما يتعدّل</div>`:''}`
+    :`<div class="kv"><span>🎯 تقييم التشغيل</span><b><span class="muted">لسه</span></b></div>`;
+  const own=sc&&sc.st&&sc.st!=='abs'&&!isOffSt(sc.st)?`${row('🖐️ البصمة',sc.att,fmt(S.settings.att?.on??2))}${row('🧼 الهايجين',sc.hy,1)}${row('📹 الكاميرات',sc.cam,v2(DATE)?'1':'½')}`:`<div class="small muted">مفيش بصمة النهارده.</div>`;
+  return `<div class="card" style="margin-bottom:12px"><h3>⭐ نجوم النهارده (${esc(DATE)})</h3>${tbl}${own}</div>`;
+}
 function empCardsHTML(e){
   const m=monthOf(DATE);const ms=msOf(e);const t=ms.target;
   return `    <div class="grid g-2" style="margin-bottom:12px">
@@ -78,7 +87,7 @@ function mgrProfileHTML(u,self){
       ${r?`<div class="kv"><span>📝 التقييم</span><b>${r.left?`فاضل <span style="color:var(--red)">${fmt(r.left)}</span> من ${fmt(r.total)} موظف`:`<span style="color:var(--green)">✔ خلّصت (${fmt(r.total)})</span>`}</b></div>${r.left?'<button class="btn sm pri" onclick="go(\'rate\')">كمّل التقييم ←</button>':''}`:''}
     </div>`;closeBar=closeBarHTML();}
   const pend=ops&&self?opsPendingHTML():'';
-  const where=ops?'':missedHTML(u)+mgrCardProgressHTML(u);
+  const where=ops?'':mgrTodayHTML(u)+missedHTML(u)+mgrCardProgressHTML(u);
   let league='',hist='',team='',given='',mgrs='';
   if(!ops&&u.role!=='hygiene'&&u.role!=='cameras'){
     const sc=mgrScore(u,m,DATE),mm=mgrMonth(u,m,DATE);
