@@ -477,6 +477,14 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       await shareHonorBoard(); D.winners = save; return [calls, htmls[0].includes('صباحي') || htmls[0].includes('Morning') || htmls[0].includes('شيفت'), htmls[0] !== htmls[1]]; });
     eq(r, [2, true, true]);
   });
+  test('رجل اليوم: غير مدير التشغيل مبيشوفش الترتيب والمرشحين — «لسه ماتعتمدش» وبعد الاعتماد رجل اليوم بس', async () => {
+    await as(MAHMOUD);
+    const r = await p.evaluate(() => { const D = day(DATE); const save = D.winners; D.winners = {}; F.branch = ''; go('day'); const a = document.querySelector('#main').innerText;
+      const b = branches()[0]; const g = SHIFT_GROUPS.find(x => winnersFor(b, x) && activeEmps().some(e => e.branch === b && shiftGroup(e.shift) === x));
+      D.winners[`${b}|${g}`] = [activeEmps().find(e => e.branch === b && shiftGroup(e.shift) === g).code]; go('day'); const c = document.querySelector('#main').innerText; D.winners = save;
+      return [a.includes('لسه ماتعتمدش'), a.includes('المرشحين'), c.includes('رجل اليوم'), c.includes('المرشحين (')]; });
+    eq(r, [true, false, true, false]);
+  });
   test('تنبيه المقيّم: الموظف اللي بصم ومتقيّمش بيظهر عند مدير فرعه (بانر + عداد على التاب)، واللي مابصمش لأ', async () => {
     await as(MAHMOUD);
     const r = await p.evaluate(() => { const D = day(DATE); const sv = { att: { ...D.att }, br: { ...D.br }, sh: { ...D.sh }, fr: { ...D.fr }, carry: { ...D.carry } };
