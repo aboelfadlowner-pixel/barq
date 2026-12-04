@@ -65,8 +65,8 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
   });
   test('القوايم الطويلة: 30 موظف بس وزرار «عرض المزيد» بيزوّد 30', async () => {
     await as(OPS);
-    const r = await p.evaluate(() => { const total = activeEmps().length; go('emps'); const a = document.querySelectorAll('#main tbody tr[onclick]').length; const had = /عرض المزيد/.test(document.querySelector('#main').innerText);
-      [...document.querySelectorAll('#main button')].find(x => /عرض المزيد/.test(x.innerText)).click(); const b = document.querySelectorAll('#main tbody tr[onclick]').length; return { total, a, had, b }; });
+    const r = await p.evaluate(() => { const total = activeEmps().length; S.settings.showEmpsOps = true; go('emps'); const a = document.querySelectorAll('#main tbody tr[onclick]').length; const had = /عرض المزيد/.test(document.querySelector('#main').innerText);
+      [...document.querySelectorAll('#main button')].find(x => /عرض المزيد/.test(x.innerText)).click(); S.settings.showEmpsOps = false; const b = document.querySelectorAll('#main tbody tr[onclick]').length; return { total, a, had, b }; });
     ok(r.total > 30, 'demo has ' + r.total);
     eq([r.a, r.had, r.b], [30, true, Math.min(60, r.total)]);
   });
@@ -441,6 +441,11 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       go('rate'); const el = document.querySelector('#main .emp-top'); const hasClick = !!el && (el.getAttribute('onclick') || '').startsWith('openEmp(');
       el.click(); const m = document.querySelector('#modal').innerText; closeModal(); return [t0, t1, hasClick, m.includes('نجومه النهارده')]; });
     eq(r, [false, true, true, true]);
+  });
+  test('مدير التشغيل: تاب «ملفات الموظفين» مخفي (مفتاح في الإعدادات)', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const n = () => document.querySelector('#nav').innerText.includes('ملفات الموظفين'); const a = n(); S.settings.showEmpsOps = true; renderNav(); const b = n(); S.settings.showEmpsOps = false; renderNav(); return [a, b]; });
+    eq(r, [false, true]);
   });
   test('ياسمين (HR) مش في تقييم المديرين ولا ترتيبهم، وتاب السوق من غير تقييم', async () => {
     await as(OPS);
