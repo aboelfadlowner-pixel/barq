@@ -296,6 +296,21 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
     eq([await plan(x), (await db.query("select att from najm_ratings where code=$1 and day=$2", [x, other])).rows[0].att], [[td], 'abs']);
     await db.query("delete from najm_leave_plan where code = any($1)", [[x, y]]); await db.query("delete from najm_day_reviews where code = any($1)", [[x, y]]); await db.query("delete from najm_ratings where code = any($1) and day = any($2)", [[x, y], [td, other]]);
   });
+  test('صفّى (ساب الشغل): الـ HR بتوقّف الموظف وكل أيامه الفاضية بتتقفل، والتراجع بيفعّله تاني', async () => {
+    const x = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and active order by code desc limit 1", [B])).rows[0].code;
+    const td = new Date().toISOString().slice(0, 10), y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    await db.query("delete from najm_day_reviews where code=$1", [x]);
+    for (const d of [td, y]) await db.query("insert into najm_ratings(day, code, att, att_src, att_raw) values ($1,$2,'abs','sheet','-') on conflict (day, code) do update set att='abs', att_src='sheet', att_raw='-'", [d, x]);
+    await save('hr1', '3131', 'day_review', { day: td, code: x }, { kind: 'quit', reason: 'استقال' });
+    const act = async () => (await db.query("select active from najm_employees where code=$1", [x])).rows[0].active;
+    const q = (await db.query("select count(*)::int n from najm_day_reviews where code=$1 and kind='quit'", [x])).rows[0].n;
+    eq([await act(), q >= 2], [false, true]);
+    const pend = (await asAnon(db, 'select najm_files($1,$2) r', ['hr1', '3131']))[0].r.day_review.pending.filter(p => p.code === x);
+    eq(pend.length, 0);
+    await save('hr1', '3131', 'day_review', { day: td, code: x }, null);   // تراجع
+    eq([await act(), (await db.query("select count(*)::int n from najm_day_reviews where code=$1", [x])).rows[0].n], [true, 0]);
+    await db.query("delete from najm_ratings where code=$1 and day = any($2)", [x, [td, y]]);
+  });
   test('موظف مبياخدش إجازات (settings.noAutoOff): أي يوم فاضي غياب للمراجعة بدل ما يتحسب راحة تلقائي', async () => {
     const [x, y] = (await db.query("select code from najm_employees where branch=$1 and shift='Morning' and dept<>'قسم البقاله' order by code limit 2 offset 3", [B])).rows.map(r => r.code);
     const st = (await db.query('select data from najm_settings where id=1')).rows[0].data;

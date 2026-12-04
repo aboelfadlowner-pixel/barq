@@ -19,7 +19,6 @@ const TABS=[
   ['league','سوق الانتقالات',()=>isMgr()&&!isLimited()],
   ['target',()=>isEmp()?'تارجت قسمي':'التارجت والكابتن',()=>!isGuest()],
   ['review','أيام للمراجعة',()=>canReview()],
-  ['dayq','بحث باليوم',()=>canReview()],
   ['hr','ملفات الحضور',()=>canHrFile()],
   ['cards','الكروت',()=>isMgr()&&!isHy()&&!isLimited()],
   ['emps','ملفات الموظفين',()=>isMgr()&&!isHy()&&!isLimited()&&(!isOps()||S.settings.showEmpsOps===true)],   // مدير التشغيل: مخفي من الإعدادات (showEmpsOps)
@@ -27,7 +26,7 @@ const TABS=[
   ['screens','شاشات التلفزيون',()=>isMgr()],
 ];
 // الـ HR بتشوف تابين بس: أيام للمراجعة والبحث/التصدير
-const HR_TABS=['review','dayq','hr'];
+const HR_TABS=['review','hr'];
 const tabOn=t=>t[2]()&&(!isHR()||HR_TABS.includes(t[0]));
 function renderNav(){
   const pend=isOps()?S.cards.filter(c=>cardStatus(c)==='pending').length+(S.appeals||[]).filter(a=>a.status==='pending').length+(S.attAppeals||[]).filter(a=>a.status==='pending').length:0;
