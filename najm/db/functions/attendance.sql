@@ -222,7 +222,8 @@ begin
     if br = 'محل الايس كريم' then br := 'البيطاش الرئيسي'; end if;   -- محل الايس كريم جزء من البيطاش (رجل اليوم والترتيب مع بعض)
     if c !~ '^\d+$' or nm = any(bad) then continue; end if;
     -- رجع يبصم بعد 7 أيام أو أكتر من غير بصمة (في آخر يومين) ← تنبيه لمدير التشغيل مرة واحدة
-    if coalesce((x->>'backGap')::int, 0) >= 7 and nullif(x->>'backDay', '')::date >= (now() at time zone 'Africa/Cairo')::date - 2 then
+    if coalesce((x->>'backGap')::int, 0) >= 7 and nullif(x->>'backDay', '')::date >= (now() at time zone 'Africa/Cairo')::date - 2
+       and nullif(x->>'backDay', '')::date <= (now() at time zone 'Africa/Cairo')::date then   -- تاريخ المستقبل مستحيل (غلط في قراءة الشيت) ← مفيش تنبيه
       insert into najm_alerts(kind, code, day, data)
         values ('comeback', c, (x->>'backDay')::date, jsonb_build_object('name', nm, 'gap', (x->>'backGap')::int, 'branch', br,
                 'active', coalesce((select active from najm_employees where code = c), false)))
