@@ -453,15 +453,12 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       S.dayReview = { pending: [{ code: e.code, day: d, type: 'worked' }], done: [], plan: { [e.code]: [d] } }; const h = dayViewHTML(S.dayReview); return [h.includes('بصم في يوم راحته'), h.includes('اشتغل عادي'), h.includes('متحسب غياب')]; });
     eq(r, [true, true, false]);
   });
-<<<<<<< HEAD
   test('بدّل راحته من غير يوم: بيتسجل، وبطاقة الموظف بتبيّن «راحة مستحقة» لحد ما يتقرر له راحة بعده', async () => {
     await as(OPS);
     const r = await p.evaluate(() => { const e = activeEmps()[0]; const R = { pending: [], done: [{ code: e.code, day: '2026-12-03', kind: 'swap', swap: null }], plan: {} };
       const a = owedOf(e.code, R).length; R.done.push({ code: e.code, day: '2026-12-08', kind: 'off' }); const b = owedOf(e.code, R).length; return [a, b]; });
     eq(r, [1, 0]);
   });
-=======
->>>>>>> origin/main
   test('ياسمين (HR) مش في تقييم المديرين ولا ترتيبهم، وتاب السوق من غير تقييم', async () => {
     await as(OPS);
     const r = await p.evaluate(() => { const hr = { username: 'hr_t', role: 'hr', name: 'HR تجربة', active: true }; S.users.push(hr); (S.mgrs || (S.mgrs = S.users)); go('league'); const l = document.querySelector('#main').innerText; go('me'); const m = document.querySelector('#main').innerText; S.users.pop();
