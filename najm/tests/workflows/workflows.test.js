@@ -151,7 +151,7 @@ const MONEY = /جنيه|[\d٠-٩][\d٠-٩٬,]*\s*ج(?![؀-ۿ])/;
       USER = { username: 'haitham', role: 'branch', branch: 'البيطاش الرئيسي', name: 'هيثم', shift: '', depts: [] }; go('me'); const a = document.querySelector('#main').innerText;
       USER = { username: 'ops', role: 'ops', name: 'مدير التشغيل', branch: '', shift: '', depts: [] }; go('me'); const b = document.querySelector('#main').innerText;
       openMgrProfile('haitham'); const c = document.querySelector('#modal').innerText; closeModal(); USER = null; go('dash');
-      return [a.includes('مهام النهارده') && a.includes('فريقك') && a.includes('دوري المديرين'), b.includes('مستني قرارك') && b.includes('كل المديرين'), c.includes('فريقك')];
+      return [a.includes('مهام النهارده') && a.includes('فريقك') && a.includes('دوري المديرين'), b.includes('مستني قرارك') && b.includes('ترتيب المديرين')&&b.includes('تقييم المديرين'), c.includes('فريقك')];
     });
     eq(r, [true, true, true]);
   });
