@@ -13,7 +13,7 @@ const TABS=[
   ['rate',()=>isCam()?'الكاميرات':isHC()?'الكاشيرات':isOps()?'الموظفين':'تقييم اليوم',()=>isMgr()],
   ['day','رجل اليوم',()=>true],
   ['month','العامل المثالي',()=>true],
-  ['players','كروت اللاعبين',()=>!isGuest()],
+  ['players','كروت اللاعبين',()=>!isGuest()&&(!isOps()||S.settings.showPlayersOps===true)],   // مدير التشغيل: مخفي من الإعدادات (showPlayersOps)
   ['progress','تقارير التقدّم',()=>isMgr()&&!isHy()&&!isLimited()],
   ['vote','صوّت لمديرك',()=>isEmp()],
   ['league','سوق الانتقالات',()=>isMgr()&&!isLimited()],

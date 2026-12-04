@@ -30,7 +30,7 @@ function openEmp(code){
   const caps=t?.caps||[];
   openModal(`<button class="x" onclick="closeModal()">✕</button>
    <div class="row" style="gap:16px;margin-bottom:14px">
-     ${futCard(e,'sm')}
+     ${futCard(e,isOps()?'':'sm')}
      <div style="flex:1;min-width:200px"><h2 style="margin:0">${esc(e.name)}</h2>
        <div class="muted">${esc(e.job)} · ${esc(e.dept)} · ${esc(e.branch)} · شيفت ${esc(e.shift)}</div>
        <div class="row" style="margin-top:6px;gap:6px">${R.company[code]?`<span class="badge b-blue">#${fmt(R.branch[code])} في الفرع</span><span class="badge b-blue">#${fmt(R.company[code])} في المؤسسة من ${fmt(R.total)}</span>`:''}<span class="badge b-gold">🏆 ${fmt(ms.wins)} مرة رجل اليوم</span>${(t=>t?`<span class="badge b-gold">${CUP_NAME[t]}${cash()?` · ${fmt(prizes()[t])} ج`:''}</span>`:'')(cupOf(prizeRank(code)))}${cardsHTML(ms.cards)}</div></div>
