@@ -1,6 +1,7 @@
 // نجم أبو الفضل — إغلاق اليوم: كل مدير بيقفل شيفته (Between مع الليل). آخر ميعاد = بداية الشيفت + closeAfterHours.
 // التأخير بيتخصم من المسؤول تلقائي (najm_apply_late_closes في الداتابيز) — ده نفس الحساب للعرض والتجربة.
 function closeDeadline(d,gk){
+  const ca=S.settings.closeAt;if(/^\d{1,2}:\d{2}$/.test(ca||'')){const [h,mi]=ca.split(':').map(Number);const t=new Date(`${d}T00:00:00`);t.setDate(t.getDate()+1);t.setHours(h,mi,0,0);return t;}   // ميعاد واحد للكل: الساعة دي تاني يوم
   const g=gk.split('|')[1];const st=(S.settings.shiftStart||{})[g]||(g==='Night'?'17:00':'09:00');
   const [h,mi]=st.split(':').map(Number);const t=new Date(`${d}T00:00:00`);t.setHours(h,mi+(+(S.settings.closeAfterHours??10))*60,0,0);return t;
 }

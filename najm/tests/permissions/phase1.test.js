@@ -104,6 +104,12 @@ const { test, run, eq, ok, freshDb, asAnon, today } = require('../helpers');
   test('التصويت بكود البصمة بس: صوت واحد لكل كود، ومش بيتغيّر بعدها', async () => {
     eq((await rpc('select najm_vote($1,$2,$3,$4) r', ['125', '', 'device-aaaaaaaaaaaaaaaa', 'br'])).r.ok, true);
     eq((await rpc('select najm_vote($1,$2,$3,$4) r', ['125', '', 'device-bbbbbbbbbbbbbbbb', 'br'])).r.error, 'voted');
+    // ميعاد قفل واحد للكل
+    const cd = async g => (await db.query("select najm_close_deadline('2026-12-04'::date, $1) at time zone 'Africa/Cairo' t", [g])).rows[0].t.toISOString();
+    const oldM = await cd('b|Morning'), oldN = await cd('b|Night'); ok(oldM !== oldN);
+    await db.query("update najm_settings set data = jsonb_set(data, '{closeAt}', '\"03:00\"') where id = 1");
+    eq([await cd('b|Morning'), await cd('b|Night')].every(x => x.startsWith('2026-12-05T03:00')), true);
+    await db.query("update najm_settings set data = data - 'closeAt' where id = 1");
     await db.query("update najm_settings set data = jsonb_set(data, '{voteFromDay}', '32') where id = 1");   // قبل يوم الفتح: التصويت مقفول
     eq((await rpc('select najm_vote($1,$2,$3,$4) r', ['125', '', 'device-zzzzzzzzzzzzzzzz', 'br'])).r.error, 'closed');
     await db.query("update najm_settings set data = jsonb_set(data, '{voteFromDay}', '1') where id = 1");

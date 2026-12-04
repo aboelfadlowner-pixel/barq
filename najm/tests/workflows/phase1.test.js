@@ -546,6 +546,12 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       return [clickable, cards === row.miss.length || cards <= 30, banner, all >= cards]; });
     eq(r, [true, true, true, true]);
   });
+  test('ميعاد قفل واحد للكل: closeAt = 03:00 يعني يوم 4 بيتقفل 3 الفجر يوم 5 لكل الشيفتات، وفاضي = حساب الشيفت القديم', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const sv = S.settings.closeAt; const old = ['B|Morning', 'B|Night'].map(g => closeDeadline('2026-12-04', g).getHours());
+      S.settings.closeAt = '03:00'; const a = ['B|Morning', 'B|Night', 'B|Between'].map(g => { const d = closeDeadline('2026-12-04', g); return d.getDate() + ':' + d.getHours(); }); S.settings.closeAt = sv; return [old, a]; });
+    eq(r[1], ['5:3', '5:3', '5:3']); ok(r[0][0] !== r[0][1]);
+  });
   test('تنبيه المقيّم: الموظف اللي بصم ومتقيّمش بيظهر عند مدير فرعه (بانر + عداد على التاب)، واللي مابصمش لأ', async () => {
     await as(MAHMOUD);
     const r = await p.evaluate(() => { const D = day(DATE); const sv = { att: { ...D.att }, br: { ...D.br }, sh: { ...D.sh }, fr: { ...D.fr }, carry: { ...D.carry } };

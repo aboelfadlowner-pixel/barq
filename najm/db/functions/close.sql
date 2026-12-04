@@ -3,9 +3,11 @@
 -- آخر ميعاد لإغلاق اليوم = بداية الشيفت + عدد الساعات من الإعدادات (closeAfterHours، الافتراضي 10)، بتوقيت القاهرة
 create or replace function public.najm_close_deadline(p_day date, p_gkey text)
 returns timestamptz language sql stable security definer set search_path = public as $$
-  select ((p_day + coalesce(st.data->'shiftStart'->>split_part(p_gkey, '|', 2),
+  select case when coalesce(st.data->>'closeAt', '') ~ '^\d{1,2}:\d{2}$'
+              then (((p_day + 1) + (st.data->>'closeAt')::time) at time zone 'Africa/Cairo')   -- ميعاد واحد للكل: الساعة دي تاني يوم
+              else ((p_day + coalesce(st.data->'shiftStart'->>split_part(p_gkey, '|', 2),
                             case split_part(p_gkey, '|', 2) when 'Night' then '17:00' else '09:00' end)::time)
-          + make_interval(hours => coalesce((st.data->>'closeAfterHours')::int, 10))) at time zone 'Africa/Cairo'
+          + make_interval(hours => coalesce((st.data->>'closeAfterHours')::int, 10))) at time zone 'Africa/Cairo' end
   from (select (select data from najm_settings where id = 1) as data) st;
 $$;
 

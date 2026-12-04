@@ -67,8 +67,10 @@ revoke all on function public.najm_carry_forward(text, date, text) from public, 
 -- وقت إغلاق يوم (بيتحسب زي najm_close_deadline) عدّى؟ — بشيفت الموظف. ناقص بعد الإغلاق = الكامل، عشان محدش يتظلم من تقصير المقيّم
 create or replace function public.najm_close_passed(p_code text, p_day date, p_settings jsonb)
 returns boolean language sql stable set search_path = public as $$
-  select now() > (((p_day + coalesce(p_settings->'shiftStart'->>g.grp, case g.grp when 'Night' then '17:00' else '09:00' end)::time)
-                   + make_interval(hours => coalesce((p_settings->>'closeAfterHours')::int, 10))) at time zone 'Africa/Cairo')
+  select now() > case when coalesce(p_settings->>'closeAt', '') ~ '^\d{1,2}:\d{2}$'
+                      then (((p_day + 1) + (p_settings->>'closeAt')::time) at time zone 'Africa/Cairo')
+                      else (((p_day + coalesce(p_settings->'shiftStart'->>g.grp, case g.grp when 'Night' then '17:00' else '09:00' end)::time)
+                   + make_interval(hours => coalesce((p_settings->>'closeAfterHours')::int, 10))) at time zone 'Africa/Cairo') end
   from (select public.najm_shift_group(e.shift) grp from najm_employees e where e.code = p_code) g;
 $$;
 revoke all on function public.najm_close_passed(text, date, jsonb) from public, anon, authenticated;
