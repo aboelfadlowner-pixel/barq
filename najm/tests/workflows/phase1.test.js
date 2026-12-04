@@ -447,6 +447,12 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     const r = await p.evaluate(() => { const n = () => document.querySelector('#nav').innerText.includes('ملفات الموظفين'); const a = n(); S.settings.showEmpsOps = true; renderNav(); const b = n(); S.settings.showEmpsOps = false; renderNav(); return [a, b]; });
     eq(r, [false, true]);
   });
+  test('بحث باليوم: اللي بصم في يوم راحته المكتوبة بيظهر «بصم في يوم راحته» بأزراره، مش «متحسب غياب»', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const e = activeEmps().find(x => x.branch === 'البيطاش الرئيسي'); const d = DATE; day(d).att[e.code] = 'on';
+      S.dayReview = { pending: [{ code: e.code, day: d, type: 'worked' }], done: [], plan: { [e.code]: [d] } }; const h = dayViewHTML(S.dayReview); return [h.includes('بصم في يوم راحته'), h.includes('اشتغل عادي'), h.includes('متحسب غياب')]; });
+    eq(r, [true, true, false]);
+  });
   test('ياسمين (HR) مش في تقييم المديرين ولا ترتيبهم، وتاب السوق من غير تقييم', async () => {
     await as(OPS);
     const r = await p.evaluate(() => { const hr = { username: 'hr_t', role: 'hr', name: 'HR تجربة', active: true }; S.users.push(hr); (S.mgrs || (S.mgrs = S.users)); go('league'); const l = document.querySelector('#main').innerText; go('me'); const m = document.querySelector('#main').innerText; S.users.pop();
