@@ -275,6 +275,9 @@ function unratedReport(d=DATE,only=null){
       if(u.role==='shift'&&isFresh(e))return false;
       return !manualIn(e.code,f,cycleStart(d),d);});   // مدير الفرع / الشيفت / الفريش: لسه ماقيّمش الموظف ده في دورة التقييم الحالية (المكمّل من دورة قبلها مش بيتحسب)
     return {u,miss};});
+  // فرع من غير مدير فرع (عين شمس): مدير التشغيل هو مدير الفرع ← بيتنبّه زي أي مقيّم
+  if(!only||only.role==='ops')for(const b of branches().filter(x=>branchless(x)&&!(S.settings.leaderBranches||['المصنع']).includes(x))){
+    const cs=cycleStart(d);rows.push({u:{username:'ops',name:'مدير التشغيل',role:'branch',branch:b},miss:pun.filter(e=>e.branch===b&&!hasAcct(e.code)&&!manualIn(e.code,'br',cs,d))});}
   return {punched:pun.length,rows};
 }
 function unratedHTML(){
@@ -300,7 +303,7 @@ function missedHTML(u){const M=missedCycles(u,3);if(!M.length)return '';
     <div class="small muted">تقييم الموظفين كل ${RATE_EVERY} أيام جزء من شغل المدير — لو الدورة خلصت من غير تقييم بإيده، الموظف بياخد الكامل والملاحظة دي بتظهر لمدير التشغيل.</div></div>`;}
 
 // ---------- تنبيه المقيّم: موظف بصم وانت لسه ماقيّمتوش ----------
-function myUnrated(){if(!USER||USER.role==='ops'||isHR())return [];return unratedReport(DATE,USER).rows[0]?.miss||[];}
+function myUnrated(){if(!USER||isHR())return [];const R=unratedReport(DATE,USER).rows;return USER.role==='ops'?R.flatMap(r=>r.miss):(R[0]?.miss||[]);}
 function unratedBannerHTML(){
   const L=myUnrated();if(!L.length)return '';
   const canAsk=typeof Notification!=='undefined'&&Notification.permission==='default';
@@ -309,7 +312,7 @@ function unratedBannerHTML(){
 function enableNotif(){try{Notification.requestPermission().then(p=>{toast(p==='granted'?'✔ الإشعارات اتفعّلت':'الإشعارات اترفضت من المتصفح');render();});}catch(e){toast('المتصفح مبيدعمش الإشعارات');}}
 // بيبعت إشعار (توست + إشعار المتصفح لو متفعّل) لما عدد اللي بصّموا ومتقيّموش يزيد
 function notifyUnrated(){
-  if(!USER||USER.role==='ops'||isHR())return;const n=myUnrated().length;const key=`najm-unr:${USER.username}:${DATE}`;let last=null;
+  if(!USER||isHR())return;const n=myUnrated().length;const key=`najm-unr:${USER.username}:${DATE}`;let last=null;
   try{last=localStorage.getItem(key);}catch(e){}
   if(n>0&&(last==null||n>+last)){toast(`🔔 ${fmt(n)} موظف بصّموا ولسه ماقيّمتهمش`);
     try{if(typeof Notification!=='undefined'&&Notification.permission==='granted')new Notification('نجم أبو الفضل',{body:`${n} موظف بصّموا ولسه ماقيّمتهمش`,tag:'najm-unr'});}catch(e){}}

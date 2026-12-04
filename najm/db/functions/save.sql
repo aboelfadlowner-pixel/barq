@@ -59,7 +59,7 @@ begin
                        when 'brk' then to_jsonb(r.brk)
                        when 'bonus' then jsonb_build_object('v', r.bonus, 'note', r.bonus_note)
                        else to_jsonb(case u.role when 'branch' then r.br when 'shift' then r.sh when 'fresh' then r.fr
-                                                 when 'hygiene' then r.hy else case when p_key->>'as' = 'hy' then r.hy else r.ops end end) end;
+                                                 when 'hygiene' then r.hy else case when p_key->>'as' = 'hy' then r.hy when u.role = 'ops' and public.najm_branchless(k_code) then r.br else r.ops end end) end;
     if u.role = 'ops' and coalesce(trim(p_key->>'reason'), '') = '' and (
          k_day < today - 1
       or exists (select 1 from najm_winners w join najm_employees e on e.code = k_code
@@ -103,7 +103,7 @@ begin
             and public.najm_fresh_dept(e.dept, e.branch, (select data from najm_settings where id = 1)) is not null) then
         raise exception 'najm: shift managers do not rate fresh departments' using errcode = '42501';
       end if;
-      rf := case u.role when 'branch' then 'br' when 'shift' then 'sh' when 'ops' then 'ops' else 'fr' end;
+      rf := case u.role when 'branch' then 'br' when 'shift' then 'sh' when 'ops' then (case when public.najm_branchless(k_code) then 'br' else 'ops' end) else 'fr' end;   -- مدير التشغيل في فرع من غير مدير فرع (عين شمس) بيقيّم كمدير فرع
       -- 4 بنود (0 لـ 2) — ومدير الفرع / الشيفت بند خامس: الصلاة (2 ملتزم · 1 بيقطع · 0 مبيصليش)
       if arr is not null and (coalesce(array_length(arr, 1), 0) not in (4, case when u.role in ('branch', 'shift', 'ops') then 5 else 4 end)
           or exists (select 1 from unnest(arr) x where x is not null and x not between 0 and 2)) then

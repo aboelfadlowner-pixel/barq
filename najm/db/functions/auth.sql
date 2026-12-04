@@ -85,6 +85,14 @@ $$;
 
 revoke all on function public.najm_in_scope(public.najm_users, text) from public, anon, authenticated;
 
+-- موظف في فرع من غير مدير فرع (عين شمس): مدير التشغيل هو مدير الفرع وتقييمه بيتسجّل في خانة مدير الفرع (br)
+create or replace function public.najm_branchless(p_code text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from najm_employees e where e.code = p_code and coalesce(e.branch, '') <> ''
+    and not exists (select 1 from najm_users x where x.active and x.role = 'branch' and (x.branch = e.branch or e.branch = any (coalesce(x.branches, '{}')))));
+$$;
+revoke all on function public.najm_branchless(text) from public, anon, authenticated;
+
 alter function public.najm_in_scope(public.najm_users, text) volatile;
 
 create or replace function public.najm_upload_ok(p_name text)
