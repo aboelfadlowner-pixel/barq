@@ -63,6 +63,7 @@ body.tvmode>header,body.tvmode>nav,body.tvmode>main,body.tvmode #demoFlag{displa
 .tv-crown{font-size:70px;line-height:1;margin-top:-58px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
 .tv-award .nm{margin-top:12px;padding:10px 14px;border-radius:14px;font-size:38px;font-weight:900;color:#3a2600;line-height:1.15;
   background:linear-gradient(180deg,var(--g1),var(--g2) 45%,var(--g3));box-shadow:0 6px 0 var(--g4)}
+.tv-winners:has(.xxs){gap:12px;padding:12px;flex-wrap:nowrap}.tv-award.xxs{width:224px;flex:none;padding:10px 8px 12px;border-radius:24px} .tv-award.xxs .nm{font-size:21px;margin-top:8px;padding:6px 8px} .tv-award.xxs .meta{font-size:16px;margin-top:8px} .tv-award.xxs .prize{font-size:20px;padding:6px 14px;margin-top:8px} .tv-award.xxs .medal{width:52px}
 .tv-award.sm .nm{font-size:30px} .tv-award.xs .nm{font-size:25px}
 .tv-award .meta{margin-top:12px;font-size:22px;color:var(--muted);font-weight:700}
 .tv-award .prize{display:inline-flex;align-items:center;gap:10px;margin-top:12px;padding:8px 20px;border-radius:30px;font-size:28px;font-weight:900;color:#fff;background:linear-gradient(180deg,#1ea56a,#0f6b45);border:2px solid var(--g2)}
@@ -97,6 +98,7 @@ body.tvmode>header,body.tvmode>nav,body.tvmode>main,body.tvmode #demoFlag{displa
 .tv-caps{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
 .tv-capcard{padding:24px 26px;border-radius:26px;background:linear-gradient(150deg,#3b2a9b,#5b3fd1 60%,#7a5cf0);box-shadow:0 20px 50px rgba(0,0,0,.4);position:relative;overflow:hidden}
 .tv-capcard:after{content:'C';position:absolute;inset-inline-start:-14px;top:-50px;font-size:220px;font-weight:900;opacity:.08}
+.tv-caps.dense{gap:18px}.tv-caps.dense .tv-capcard{padding:14px 20px}.tv-caps.dense .t{font-size:27px}.tv-caps.dense .ring{width:108px;height:108px;font-size:30px;margin:8px auto}.tv-caps.dense .ring>div{width:82px!important;height:82px!important}.tv-caps.dense .ppl .tv-ph{width:48px;height:48px;font-size:20px}.tv-caps.dense .names{font-size:19px;margin-top:4px}.tv-caps.dense .pts{font-size:21px;margin-top:6px}.tv-caps.dense .ppl{margin-top:4px!important}
 .tv-capcard .t{font-size:32px;font-weight:900;line-height:1.2}
 .tv-capcard .ring{width:150px;height:150px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:900;margin:16px auto}
 .tv-capcard .ppl{display:flex;justify-content:center;gap:-10px}
