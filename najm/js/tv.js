@@ -82,7 +82,9 @@ function tvScenes(){   // كل مشهد: {f: الدالة, b: الفرع بتا�
     return L.map(f=>({f,b:TVB}));
   }
   const bs=tvBranches();const L=[{f:sceneBranches,b:null}];
-  for(const b of bs){L.push({f:sceneDay,b});
+  for(const b of bs)L.push({f:sceneDay,b});   // رجل اليوم: شاشة لكل فرع لوحده
+  if(bs.length>1&&bs.some(b=>tvWinnerDay(b)))L.push({f:sceneDayAll,b:null});   // وبعدها كل الفروع مرصوصة جنب بعض
+  for(const b of bs){
     if(tvTgt()&&tgtUnits(b,m,true).some(d=>deptProgress(m,b,d,DATE)?.pct!=null))L.push({f:sceneLeague,b});
     for(const f of capScenes(m,b))L.push({f,b});}
   L.push({f:sceneCards,b:null});
@@ -127,14 +129,14 @@ function tvShow(i,stay){
 function sceneBranches(){
   const bs=tvBranches();
   const panel=b=>{const st=tvStats([b]);const W=tvWinnerDay(b);const R=rankGroup(DATE,st.L).slice(0,3);
-    const kp=(v,t,c)=>`<div style="background:rgba(255,255,255,.08);border-radius:18px;padding:12px 8px;text-align:center"><div style="font-size:44px;font-weight:900;color:${c||'#fff'}">${v}</div><div style="font-size:20px;color:var(--muted);font-weight:800">${t}</div></div>`;
-    return `<div class="tv-glass" style="padding:22px 26px;display:flex;flex-direction:column;gap:14px;min-width:0">
-      <div class="tv-h" style="font-size:46px;margin:0">🏬 ${esc(b)}</div>
+    const kp=(v,t,c)=>`<div style="background:rgba(255,255,255,.08);border-radius:16px;padding:6px 8px;text-align:center"><div style="font-size:36px;font-weight:900;color:${c||'#fff'}">${v}</div><div style="font-size:18px;color:var(--muted);font-weight:800">${t}</div></div>`;
+    return `<div class="tv-glass tv-bpanel" style="padding:14px 22px;display:flex;flex-direction:column;gap:8px;min-width:0;overflow:hidden">
+      <div class="tv-h" style="font-size:38px;margin:0">🏬 ${esc(b)}</div>
       <div style="display:grid;grid-template-columns:repeat(${tvTgt()?4:3},1fr);gap:12px">${kp(`${fmt(st.pres)}<small style="font-size:22px"> / ${fmt(st.L.length)}</small>`,'حضور النهارده')}${kp(st.avg!=null?fmt(st.avg,1)+' ★':'—','متوسط النجوم','var(--g2)')}${tvTgt()?kp(st.tp!=null?fmt(st.tp)+'%':'—','تارجت الأقسام'):''}${kp('🟩 '+fmt(st.greens),'كروت خضرا','#5fe0a1')}</div>
-      <div style="font-size:26px;font-weight:900;color:var(--g2)">🏆 رجل اليوم${W&&W.day!==DATE?' <small style="color:var(--muted)">— آخر إعلان</small>':''}</div>
-      <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;min-height:200px;align-items:center">${W?W.list.map(x=>`<div style="text-align:center">${tvPh(x.e,96,true)}<div style="font-size:22px;font-weight:900;margin-top:6px;max-width:190px">${esc(x.e.name.split(' ').slice(0,2).join(' '))}</div><div style="font-size:17px;color:var(--muted)">شيفت ${esc(x.sh)}</div></div>`).join(''):'<div class="tv-empty" style="font-size:24px">بيتعلن بعد تقييم المديرين</div>'}</div>
-      <div style="font-size:26px;font-weight:900;color:var(--g2)">⭐ أحسن 3 النهارده</div>
-      ${R.length?R.map((x,i)=>`<div class="tv-row"><div class="pos ${i<3?'p'+(i+1):''}">${i+1}</div>${tvPh(x.e,56)}<div class="who"><b>${esc(x.e.name)}</b><span>${esc(x.e.dept)} · ${esc(x.e.shift)}</span></div><div style="text-align:center">${tvStars(x.s.total)}</div></div>`).join(''):'<div class="tv-empty" style="font-size:22px">لسه مفيش تقييمات النهارده</div>'}
+      <div style="font-size:24px;font-weight:900;color:var(--g2)">🏆 رجل اليوم${W&&W.day!==DATE?' <small style="color:var(--muted)">— آخر إعلان</small>':''}</div>
+      <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;min-height:130px;align-items:center">${W?W.list.map(x=>`<div style="text-align:center">${tvPh(x.e,76,true)}<div style="font-size:20px;font-weight:900;margin-top:4px;max-width:180px">${esc(x.e.name.split(' ').slice(0,2).join(' '))}</div><div style="font-size:16px;color:var(--muted)">شيفت ${esc(x.sh)}</div></div>`).join(''):'<div class="tv-empty" style="font-size:24px">بيتعلن بعد تقييم المديرين</div>'}</div>
+      <div style="font-size:24px;font-weight:900;color:var(--g2)">⭐ أحسن 3 النهارده</div>
+      ${R.length?R.map((x,i)=>`<div class="tv-row"><div class="pos ${i<3?'p'+(i+1):''}">${i+1}</div>${tvPh(x.e,48)}<div class="who"><b>${esc(x.e.name)}</b><span>${esc(x.e.dept)} · ${esc(x.e.shift)}</span></div><div style="text-align:center">${tvStars(x.s.total)}</div></div>`).join(''):'<div class="tv-empty" style="font-size:22px">لسه مفيش تقييمات النهارده</div>'}
     </div>`;};
   return `<div class="tv-h">🏬 لوحة الفروع <small>— ${esc(DATE)}</small></div>
   <div style="display:grid;grid-template-columns:repeat(${Math.max(1,bs.length)},1fr);gap:26px;height:calc(100% - 78px)">${bs.map(panel).join('')}</div>`;
@@ -155,18 +157,24 @@ function awardCard(x,size='',dayLabel){const e=x.e;const s=score(x.day||DATE,e.c
   <div class="meta">${esc(e.dept)} · كود <b style="color:#fff">${esc(e.code)}</b>${x.sh?` · شيفت ${esc(x.sh)}`:''}</div>
   ${s.total!=null?`<div style="margin-top:6px">${tvStars(s.total)}</div>`:''}
   <div class="prize">🏆 رجل اليوم</div>${dayLabel?`<div class="meta">${dayLabel}</div>`:''}</div>`;}
+// مقاس الكروت: أكبر عرض بيخلّي كل الكروت تبان كاملة في الشاشة (صف أو أكتر) من غير ما حاجة تتقص
+const TV_AW=1832,TV_AH=764;
+function tvFit(n,extra=0,gap=26,maxW=560){for(let w=maxW;w>=170;w-=5){const cols=Math.max(1,Math.floor((TV_AW+gap)/(w+gap)));const rows=Math.ceil(n/cols);if(rows*(w/.72+extra)+(rows-1)*gap<=TV_AH)return w;}return 170;}
+const tvCardSty=w=>`--w:${w}px;--fs:${(w*.057).toFixed(1)}px`;
+function tvWinCards(list,showBranch){
+  const w=tvFit(list.length,84);const cf=Math.max(15,Math.round(w*.075));
+  return `<div class="tv-cardgrid">${list.map(x=>`<div class="tv-wc" style="width:${w}px">${futCard(x.e,'',tvCardSty(w))}<div class="tv-wsh" style="font-size:${cf}px">👑 ${showBranch?esc(x.b.replace('الرئيسي','').trim())+' · ':''}شيفت ${esc(GROUP_NAME[x.sh]||x.sh)}${x.day&&x.day!==DATE?' · '+new Date(x.day).toLocaleDateString('ar-EG',{weekday:'long'}):''}</div></div>`).join('')}</div>`;
+}
+const tvNoWin=()=>`<div class="tv-glass tv-winners" style="height:calc(100% - 78px)"><div class="tv-empty">${medalSVG('mx').replace('class="medal"','style="width:220px"')}<div>رجل اليوم بيتعلن بعد تقييم المديرين</div></div></div>`;
 function sceneDay(){
   const W=tvWinnerDay();
   const dayName=W?(W.day===DATE?'النهارده':new Date(W.day).toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'})):'';
-  let left;
-  if(W){const n=W.list.length;const size=n===1?'':n===2?'sm':n===3?'xs':'xxs';left=`<div class="tv-glass tv-winners">${W.list.map(x=>awardCard({...x,day:W.day},size)).join('')}</div>`;}
-  else left=`<div class="tv-glass tv-winners"><div class="tv-empty">${medalSVG('mx').replace('class="medal"','style="width:220px"')}<div>رجل اليوم بيتعلن بعد تقييم المديرين</div></div></div>`;
-  const R=rankGroup(DATE,activeEmps().filter(e=>e.branch===TVB)).slice(0,5);
-  return `<div class="tv-h">🏆 رجل اليوم <small>${W?'— '+dayName:''}</small></div>
-  <div class="tv-day" style="height:calc(100% - 78px)">${left}
-    <div class="tv-glass tv-rank"><div class="tv-h" style="font-size:32px;margin:0 0 6px">⭐ ترتيب النهارده في الفرع</div>
-    ${R.length?R.map((x,i)=>`<div class="tv-row"><div class="pos ${i<3?'p'+(i+1):''}">${i+1}</div>${tvPh(x.e,64)}<div class="who"><b>${esc(x.e.name)}<span class="tv-code">${esc(x.e.code)}</span></b><span>${esc(x.e.dept)} · ${esc(x.e.shift)}</span></div><div style="text-align:center">${tvStars(x.s.total)}<div class="sc">${fmt(x.s.total,2)}</div></div></div>`).join(''):'<div class="tv-empty" style="font-size:28px">التقييمات بتتسجل آخر الشيفت</div>'}
-    </div></div>`;
+  return `<div class="tv-h">🏆 رجل اليوم${tvMany()&&TVB?' — '+esc(TVB):''} <small>${W?'— '+dayName:''}</small></div>${W?tvWinCards(W.list.map(x=>({...x,day:W.day,b:TVB}))):tvNoWin()}`;
+}
+// كل رجال اليوم في كل الفروع مرصوصين جنب بعض
+function sceneDayAll(){
+  const list=tvBranches().flatMap(b=>{const W=tvWinnerDay(b);return W?W.list.map(x=>({...x,day:W.day,b})):[];});
+  return `<div class="tv-h">🏆 رجال اليوم — كل الفروع</div>${list.length?tvWinCards(list,true):tvNoWin()}`;
 }
 function sceneLeague(){
   const m=monthOf(DATE);const pace=monthDays(m,DATE).length/daysInMonth(m)*100;
@@ -192,8 +200,7 @@ function sceneCaptain(pg=0,br=TVB){
 function sceneCups(){
   const R=ranks();const top=R.qualified.slice(0,10);const P=prizes();
   const pod=[top[1],top[0],top[2]].map((x,i)=>{if(!x)return '<div class="tv-pod"></div>';const r=[2,1,3][i];const tier=['silver','gold','bronze'][i];
-    return `<div class="tv-pod p${r}">${cupSVG(tier,'cg'+r)}${tvPh(x.e,r===1?130:104,r===1)}<div class="nm">${esc(x.e.name.split(' ').slice(0,3).join(' '))}</div>
-      <div class="meta">كود ${esc(x.e.code)} · ${esc(x.e.branch)}</div><div class="amt">${{gold:'🥇 الكأس الدهبي',silver:'🥈 الكأس الفضي',bronze:'🥉 الكأس البرونزي'}[tier]}</div>
+    return `<div class="tv-pod p${r}">${futCard(x.e,'',tvCardSty(r===1?275:225))}${cupSVG(tier,'cg'+r)}<div class="amt">${{gold:'🥇 الكأس الدهبي',silver:'🥈 الكأس الفضي',bronze:'🥉 الكأس البرونزي'}[tier]}</div>
       <div class="step">${r}</div></div>`;}).join('');
   return `<div class="tv-h">🏆 كؤوس ${monthName(monthOf(DATE))} <small>— الترتيب لحد النهارده على مستوى أبو الفضل</small></div>
   <div class="tv-cups" style="height:calc(100% - 78px)"><div class="tv-glass tv-podium">${pod}</div>
@@ -252,17 +259,10 @@ function tvCelebrate(list){
 function tvLinks(){return `<div class="kv"><span>📺 لوحة الفروع (كل الفروع بتتقلب لوحدها)</span><a class="btn sm gold" target="_blank" rel="noopener" href="?tv=all${DEMO?'&demo=1':''}">فتح الشاشة</a></div>`+branches().map(b=>`<div class="kv"><span>📺 ${esc(b)}</span><a class="btn sm" target="_blank" rel="noopener" href="?tv=${encodeURIComponent(b)}${DEMO?'&demo=1':''}">فتح الشاشة</a></div>`).join('');}
 // TV scenes
 function sceneManagers(){
-  const L=mgrRanks().slice(0,6);const m=monthOf(DATE);const pz=prizes();const P=mgrPts();
-  const top=L[0];
-  return `<div class="tv-h">🎖️ دوري المديرين <small>— ${monthName(m)} لحد النهارده</small></div>
-  <div class="tv-cups" style="height:calc(100% - 78px)">
-   <div class="tv-glass" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px">
-    ${top?`${mgrEmp(top.u)?tvPh(mgrEmp(top.u),170,true):cupSVG('gold','cgm').replace('class="cup"','class="cup" style="width:200px"')}<div style="font-size:26px;color:var(--muted);font-weight:800">المدير المثالي — لحد النهارده · ${fmt(top.score)}/100</div><div class="tv-award" style="width:560px"><div class="nm">${esc(top.u.name)}</div><div class="meta">${ROLES[top.u.role]} · ${esc(top.u.branch||'كل الفروع')}${top.u.shift?' · شيفت '+esc(top.u.shift):''}</div>
-      <div class="prize">🏆 كاس + ${fmt(P.bonus)} نقطة</div></div>`:'<div class="tv-empty">لسه مفيش مديرين</div>'}
-   </div>
-   <div class="tv-glass tv-top10"><div class="tv-h" style="font-size:30px;margin:0 0 6px">⚔️ الترتيب</div>
-    ${L.map((x,i)=>`<div class="tv-row ${x.u.branch===TVB?'tv-mine':''}"><div class="pos ${i<3?'p'+(i+1):''}">${i+1}</div>${mgrEmp(x.u)?tvPh(mgrEmp(x.u),56):''}<div class="who"><b>${esc(x.u.name)}</b><span>${ROLES[x.u.role]}${x.u.shift?' · '+esc(x.u.shift):''} · 🗳️ ${fmt(x.votes)} صوت · 👑 ${fmt(x.wins)}</span></div><div class="tv-amt" style="color:var(--g2)">${fmt(x.score)}/100</div></div>`).join('')}
-   </div></div>`;
+  const L=managers().slice().sort((a,b)=>String(userBranches(a)[0]||'').localeCompare(String(userBranches(b)[0]||''),'ar')||String(ROLES[a.role]).localeCompare(String(ROLES[b.role]),'ar')||String(a.name).localeCompare(String(b.name),'ar'));
+  const w=tvFit(L.length,0,24,520);
+  return `<div class="tv-h">🎖️ المديرين <small>— ${monthName(monthOf(DATE))}</small></div>
+  <div class="tv-cardgrid" style="gap:24px">${L.length?L.map(u=>mgrFutCard(u,'',tvCardSty(w),true)).join(''):'<div class="tv-empty">لسه مفيش مديرين</div>'}</div>`;
 }
 function sceneMarket(){
   const mk=(S.market||[]).find(x=>['listed','decided','approved'].includes(x.status));const e=mk&&emp(mk.code);if(!e)return sceneDay();

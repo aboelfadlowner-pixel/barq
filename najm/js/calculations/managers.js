@@ -53,11 +53,13 @@ function mgrTitles(u){
   const m=monthOf(DATE),pm=prevMonth(m),pl=`${pm}-${pad(daysInMonth(pm))}`;const L=managers().map(x=>({x,s:mgrScore(x,m,DATE),p:mgrScore(x,pm,pl)}));
   const best=(f,min=0)=>{let b=null;for(const r of L)if(f(r)>min&&(!b||f(r)>f(b)))b=r;return b?.x.username;};
   const me=L.find(r=>r.x.username===u.username);if(!me)return [];const T=[];
-  if(best(r=>r.s.opsPct)===u.username)T.push('جوارديولا التشغيل');
-  if(best(r=>r.s.teamPct)===u.username)T.push('تيكي تاكا التشغيل');
+  if(best(r=>r.s.opsPct)===u.username)T.push('المدرب الأفضل');
   if(best(r=>r.s.votes)===u.username)T.push('القائد');
   if(best(r=>r.p.opsPct>0?r.s.opsPct-r.p.opsPct:0)===u.username)T.push('المطوّر');
   if((me.s.ownPct??0)>=98&&monthDays(m,DATE).length>=10)T.push('الملتزم');
+  if(!T.length){   // كل مدير ليه لقب: على حسب أقوى نقطة عنده (ومن غير بيانات كفاية: مدير الفريق)
+    const c=[['مدرب الفريق',me.s.opsPct],['صاحب الانضباط',me.s.ownPct],['مدير الفريق',me.s.teamPct],['محبوب الفريق',me.s.votePct]].filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+    T.push(c.length?c[0][0]:'مدير الفريق');}
   return T;
 }
 

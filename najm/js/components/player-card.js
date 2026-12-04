@@ -1,11 +1,11 @@
 // نجم أبو الفضل — رسم كارت اللاعب (زي FIFA)
 const FC_SHORT=[['sales','سيلز'],['disc','انضباط'],['beh','سلوك'],['skill','قدرة'],['ideal','مثالية']];
-function futCard(e,cls=''){
+function futCard(e,cls='',sty=''){
   const f=futStats(e);const ed=futEdition(e,f);const title=futTitle(e);const B=futBadges(e).slice(0,4);
   const pp=photoPosOf(e);   // ضبط الصورة جوه الكارت: إزاحة وتكبير
   const ph=e.photo?`<img src="${e.photo}" alt="" style="transform:translate(${pp.x}%,${pp.y}%) scale(${pp.z})" draggable="false">`:`<div class="fc-ini">${esc((e.name||'?').trim()[0])}</div>`;
   const brIcon=S.branches.find(b=>b.name===e.branch)?.kind==='factory'?'🏭':'🏪';
-  return `<div class="fc ${ed} ${cls}">${ed==='neon'?'<div class="fc-flame">🔥 في الفورمة</div>':''}<div class="fc-frame"></div><div class="fc-body">
+  return `<div class="fc ${ed} ${cls}"${sty?` style="${sty}"`:''}>${ed==='neon'?'<div class="fc-flame">🔥 في الفورمة</div>':''}<div class="fc-frame"></div><div class="fc-body">
     <div class="fc-ovr"><b>${f.ovr??'—'}</b><span>${esc(posOf(e))}</span></div>
     <div class="fc-bdg">${B.map(x=>`<i title="${esc(x.t)}">${x.i}${x.n?`<sub>${x.n}</sub>`:''}</i>`).join('')}</div>
     <div class="fc-halo"></div><div class="fc-ph${e.photo?' has':''}"${e.photo&&isOps()?` onclick="event.stopPropagation();photoEditor('${esc(e.code)}')" title="اضغط واظبط الصورة" style="cursor:pointer"`:''}>${ph}</div>${ed==='icon'?laurelSVG():''}
@@ -39,12 +39,12 @@ async function photoEditorSave(){if(!PE)return;const e=emp(PE.code);const v=(PE.
   const code=PE.code;PE=null;closeModal();render();if(await push('media',{code},{photo_pos:v})!==false)toast('✔ اتحفظ ضبط الصورة');}
 
 // كارت المدير: نفس شكل كارت الموظف، بأرقام دوري المديرين
-function mgrFutCard(u,cls=''){
-  const f=mgrCardStats(u),me=mgrEmp(u),first=mgrRanks()[0]?.u.username===u.username&&f.ovr!=null;const ed=first?'icon':f.tier;
+function mgrFutCard(u,cls='',sty='',noFirst=false){
+  const f=mgrCardStats(u),me=mgrEmp(u),first=!noFirst&&mgrRanks()[0]?.u.username===u.username&&f.ovr!=null;const ed=first?'icon':f.tier;
   const nm=(u.name||'').split(' ').slice(0,2).join(' ');const pp=me?photoPosOf(me):{x:0,y:0,z:1};
   const ph=me?.photo?`<img src="${me.photo}" alt="" style="transform:translate(${pp.x}%,${pp.y}%) scale(${pp.z})" draggable="false">`:`<div class="fc-ini">${esc((u.name||'?').trim()[0])}</div>`;
   const B=[];if(f.winsN)B.push({i:'👑',n:f.winsN,t:'رجال يوم من فريقك'});if(f.votesN)B.push({i:'🗳️',n:f.votesN,t:'أصوات الموظفين'});
-  return `<div class="fc ${ed} ${cls}"><div class="fc-frame"></div><div class="fc-body">
+  return `<div class="fc ${ed} ${cls}"${sty?` style="${sty}"`:''}><div class="fc-frame"></div><div class="fc-body">
     <div class="fc-ovr"><b>${f.ovr??'—'}</b><span>${esc((ROLES[u.role]||'').replace('مدير ','').replace('مسؤول ',''))}</span></div>
     <div class="fc-bdg">${B.map(x=>`<i title="${esc(x.t)}">${x.i}<sub>${x.n}</sub></i>`).join('')}</div>
     <div class="fc-halo"></div><div class="fc-ph${me?.photo?' has':''}">${ph}</div>

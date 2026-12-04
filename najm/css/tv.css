@@ -110,8 +110,8 @@ body.tvmode>header,body.tvmode>nav,body.tvmode>main,body.tvmode #demoFlag{displa
 .tv-cups{display:grid;grid-template-columns:1.35fr 1fr;gap:30px;height:100%}
 .tv-podium{display:flex;align-items:flex-end;justify-content:center;gap:24px;padding:10px 20px 0}
 .tv-pod{flex:1;max-width:330px;text-align:center;display:flex;flex-direction:column;align-items:center}
-.tv-pod .cup{width:128px;margin-bottom:-6px;filter:drop-shadow(0 12px 20px rgba(0,0,0,.5))}
-.tv-pod.p1 .cup{width:166px}
+.tv-pod .cup{width:104px;margin-bottom:-6px;filter:drop-shadow(0 12px 20px rgba(0,0,0,.5))}
+.tv-pod.p1 .cup{width:132px}
 .tv-pod .nm{font-size:30px;font-weight:900;margin-top:8px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tv-pod .meta{font-size:20px;color:var(--muted);font-weight:700}
 .tv-pod .amt{margin-top:8px;font-size:34px;font-weight:900;padding:4px 18px;border-radius:14px}
@@ -119,9 +119,9 @@ body.tvmode>header,body.tvmode>nav,body.tvmode>main,body.tvmode #demoFlag{displa
 .tv-pod.p2 .amt{background:linear-gradient(180deg,#fff,#a9b2bb);color:#22292f}
 .tv-pod.p3 .amt{background:linear-gradient(180deg,#f6caa0,#ad6630);color:#2f1704}
 .tv-pod .step{width:100%;margin-top:12px;border-radius:18px 18px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:4px;font-size:44px;font-weight:900;color:rgba(255,255,255,.85)}
-.tv-pod.p1 .step{height:120px;background:linear-gradient(180deg,rgba(246,207,85,.55),rgba(246,207,85,.08))}
-.tv-pod.p2 .step{height:80px;background:linear-gradient(180deg,rgba(220,226,232,.45),rgba(220,226,232,.06))}
-.tv-pod.p3 .step{height:52px;background:linear-gradient(180deg,rgba(214,140,80,.5),rgba(214,140,80,.06))}
+.tv-pod.p1 .step{height:90px;background:linear-gradient(180deg,rgba(246,207,85,.55),rgba(246,207,85,.08))}
+.tv-pod.p2 .step{height:60px;background:linear-gradient(180deg,rgba(220,226,232,.45),rgba(220,226,232,.06))}
+.tv-pod.p3 .step{height:40px;background:linear-gradient(180deg,rgba(214,140,80,.5),rgba(214,140,80,.06))}
 .tv-top10{padding:20px 24px}
 .tv-top10 .tv-row{font-size:24px;padding:8px 4px}
 .tv-top10 .tv-row .pos{width:46px;height:46px;font-size:22px}
@@ -163,3 +163,13 @@ body.tvmode>header,body.tvmode>nav,body.tvmode>main,body.tvmode #demoFlag{displa
 .tv-emb:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}
 .tv-fs{position:absolute;top:8px;left:8px;z-index:5;background:rgba(0,0,0,.45);color:#fff;border:0;border-radius:8px;width:34px;height:34px;font-size:18px;cursor:pointer;opacity:.6}
 .tv-fs:hover{opacity:1}
+
+/* كروت اللاعبين على التلفزيون: مرصوصة جنب بعض وتملا الشاشة */
+.tv-cardgrid{display:flex;flex-wrap:wrap;gap:26px;justify-content:center;align-content:center;align-items:flex-start;height:calc(100% - 78px)}
+.tv-wc{display:flex;flex-direction:column;align-items:center;gap:8px}
+.tv-wsh{font-weight:900;color:#3a2600;background:linear-gradient(180deg,var(--g1),var(--g3));padding:2px 12px;border-radius:20px;text-align:center;line-height:1.25;max-width:100%}
+.tv-bpanel .tv-row{font-size:24px;padding:4px 4px;gap:14px}
+.tv-bpanel .tv-row .pos{width:44px;height:44px;font-size:22px}
+.tv-bpanel .tv-row .who b{font-size:24px}
+.tv-podium .fc{margin-bottom:-4px}
+.tv-pod.p3 .step{font-size:30px;padding-top:0;align-items:center}.tv-pod.p2 .step{align-items:center;padding-top:0}

@@ -15,7 +15,7 @@ function vLeague(){
   const camsBox=isOps()?`<div class="card" style="margin-bottom:14px;border-color:#cfc4ff"><div class="sec-title" style="margin:0 0 6px"><h3>📹 تقييم فريق الكاميرات (تشغيل) — دورة ${esc(cs.slice(8))}–${esc(ce.slice(8))}</h3><span class="small muted">قايمة خاصة: بره دوري المديرين. باقي تقييمهم (البصمة والهايجين والمدير المباشر) بيظهر لباقي اليوزرات زي أي موظف.</span></div>
     <div class="grid g-emp">${camUsers.map(rateCard).join('')||'<div class="empty">مفيش حسابات كاميرات</div>'}</div></div>`:'';
   return `<div class="sec-title"><h2>🏟️ دوري المديرين وسوق الانتقالات — ${monthName(m)}</h2>${isOps()?`<button class="btn gold" onclick="closeMonth()">🔒 إقفال ${monthName(m)} وفتح السوق</button>`:''}</div>
-  <div class="lock" style="margin-bottom:12px"><b>المدير المثالي (من 100):</b> ${MGR_W().ops}% تقييم مدير التشغيل (فني) · ${MGR_W().own}% أداؤه كموظف (بصمة · هايجين · كاميرات). <b>أداء الفريق وتصويت الموظفين</b> مش في التقييم: مؤشرات بتدّي <b>ألقاب وأوسمة ونقاط سوق</b> (جوارديولا التشغيل · تيكي تاكا التشغيل · القائد · المطوّر · الملتزم). الجايزة: كاس + ${fmt(P.bonus)} نقطة في رصيده.</div>
+  <div class="lock" style="margin-bottom:12px"><b>المدير المثالي (من 100):</b> ${MGR_W().ops}% تقييم مدير التشغيل (فني) · ${MGR_W().own}% أداؤه كموظف (بصمة · هايجين · كاميرات). <b>أداء الفريق وتصويت الموظفين</b> مش في التقييم: مؤشرات بتدّي <b>ألقاب وأوسمة ونقاط سوق</b> (المدرب الأفضل · القائد · المطوّر · الملتزم). الجايزة: كاس + ${fmt(P.bonus)} نقطة في رصيده.</div>
   ${prev?`<div class="card honor" style="margin-bottom:12px"><b>👑 المدير المثالي لـ ${monthName(prevMonth(m))}: ${esc(mgrName(prev.username))}</b></div>`:''}
   ${rateBox}
   ${camsBox}

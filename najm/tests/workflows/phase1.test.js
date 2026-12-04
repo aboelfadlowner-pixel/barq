@@ -434,7 +434,7 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
     const r = await p.evaluate(() => { const m = monthOf(DATE); const u = managers().find(x => mgrEmp(x)) || managers()[0]; const s = mgrScore(u, m, DATE); const W = MGR_W();
       const exp = s.ownPct == null ? Math.round(s.opsPct) : Math.round((s.opsPct * W.ops + s.ownPct * W.own) / (W.ops + W.own));
       const t = JSON.stringify(Object.keys(mgrCardStats(u)).filter(k => ['ops', 'own', 'team', 'votes', 'wins', 'titles'].includes(k)));
-      const all = managers().flatMap(x => mgrTitles(x)); return [W, s.score === exp, t, all.every(x => ['جوارديولا التشغيل', 'تيكي تاكا التشغيل', 'القائد', 'المطوّر', 'الملتزم'].includes(x)), MGR_CRITERIA.length]; });
+      const all = managers().flatMap(x => mgrTitles(x)); return [W, s.score === exp, t, managers().every(x => mgrTitles(x).length >= 1) && all.every(x => ['المدرب الأفضل', 'القائد', 'المطوّر', 'الملتزم', 'مدرب الفريق', 'صاحب الانضباط', 'مدير الفريق', 'محبوب الفريق'].includes(x)), MGR_CRITERIA.length]; });
     eq(r, [{ ops: 50, own: 50 }, true, '["ops","own","team","votes","wins","titles"]', true, 4]);
   });
   test('شارك كارتي: زرار في صفحة الموظف والمدير، وبيطلّع صورة PNG (مشاركة أو تنزيل)', async () => {
