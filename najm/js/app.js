@@ -33,7 +33,7 @@ function renderNav(){
   $('#nav').innerHTML=TABS.filter(tabOn).map(t=>`<button class="${VIEW===t[0]?'on':''}" onclick="go('${t[0]}')">${typeof t[1]==='function'?t[1]():t[1]}${t[0]==='review'&&reviewPending()?`<span class="cnt">${fmt(reviewPending())}</span>`:''}${t[0]==='cards'&&pend?`<span class="cnt">${fmt(pend)}</span>`:''}${t[0]==='rate'&&myUnrated().length?`<span class="cnt">${fmt(myUnrated().length)}</span>`:''}</button>`).join('');
   $('#roleBtn').innerHTML=USER?`🔐 ${esc(USER.name)} · ${ROLES[USER.role]} — خروج`:isEmp()?`👤 ${esc(emp(ME).name.split(' ')[0])} — خروج`:'دخول';
 }
-function go(v){VIEW=v;render();window.scrollTo(0,0);}
+function go(v){if(v!=='rate')RATE_ONLY=null;VIEW=v;render();window.scrollTo(0,0);}
 // شهر نهائي (اتعتمد أو عدّى يوم النهائي): البصمات والنجوم متجمّدة — للمراجعة بس، والتحديث من الشيت مبيلمسهوش
 function frozenBanner(){const m=monthOf(DATE);return m<monthOf(ymd(new Date()))&&monthFinal(m)?`<div class="lock" style="margin-bottom:10px;border-color:var(--gold)">🔒 <b>${monthName(m)} شهر نهائي</b> — للمراجعة بس. تحديثات الشيت مبتغيّرش فيه، وأي تعديل بيتسجل بسبب.</div>`:'';}
 function shiftMonth(n){const d=new Date(DATE+'T00:00:00');const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));DATE=ymd(d);$('#dayPick').value=DATE;RANK_CACHE=null;LIVE?refresh():render();}

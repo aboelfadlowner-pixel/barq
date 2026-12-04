@@ -534,6 +534,18 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       return [a.includes('لسه ماتعتمدش'), a.includes('المرشحين'), c.includes('رجل اليوم'), c.includes('المرشحين (')]; });
     eq(r, [true, false, true, false]);
   });
+  test('مدير التشغيل: دوس على صف «لسه ماتقيّمش» بيفتح الموظفين الناقصين بس، و«عرض الكل» بيرجّع الباقي', async () => {
+    await as(OPS);
+    const r = await p.evaluate(() => { const D = day(DATE); const sv = { att: { ...D.att }, br: { ...D.br }, sh: { ...D.sh }, fr: { ...D.fr }, carry: { ...D.carry } };
+      const es = activeEmps().filter(x => !(S.users || []).some(u => u.emp_code === x.code)).slice(0, 3); for (const f of Object.keys(sv)) D[f] = {}; es.forEach(e => D.att[e.code] = 'on');
+      const ro = window.rateOf, mi = window.manualIn; window.rateOf = () => ({ arr: null }); window.manualIn = () => false;
+      const row = unratedReport(DATE).rows.find(x => x.miss.length); const clickable = unratedHTML().includes("rateOnly('");
+      rateOnly(row.u.username); const cards = document.querySelectorAll('#main [id^="rc-"]').length; const banner = document.querySelector('#main').innerText.includes('الناقصين عند');
+      rateOnly(null); const all = document.querySelectorAll('#main [id^="rc-"]').length;
+      window.rateOf = ro; window.manualIn = mi; for (const f of Object.keys(sv)) D[f] = sv[f]; RATE_ONLY = null; go('me');
+      return [clickable, cards === row.miss.length || cards <= 30, banner, all >= cards]; });
+    eq(r, [true, true, true, true]);
+  });
   test('تنبيه المقيّم: الموظف اللي بصم ومتقيّمش بيظهر عند مدير فرعه (بانر + عداد على التاب)، واللي مابصمش لأ', async () => {
     await as(MAHMOUD);
     const r = await p.evaluate(() => { const D = day(DATE); const sv = { att: { ...D.att }, br: { ...D.br }, sh: { ...D.sh }, fr: { ...D.fr }, carry: { ...D.carry } };
