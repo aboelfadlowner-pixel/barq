@@ -469,6 +469,14 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const dl = new Promise(res => setTimeout(res, 50)); await shareHonorBoard(); await dl; D.winners = save; return [before, after, (html.match(/class="fc /g) || []).length, html.includes('لوحة الشرف')]; });
     eq(r, [false, true, 2, true]);
   });
+  test('لوحة الشرف: صورة منفصلة لكل شيفت في كل فرع', async () => {
+    await as(OPS);
+    const r = await p.evaluate(async () => { const D = day(DATE); const save = D.winners; D.winners = {}; const b = branches()[0];
+      for (const g of ['Morning', 'Night']) D.winners[`${b}|${g}`] = activeEmps().filter(e => e.branch === b && shiftGroup(e.shift) === g).slice(0, 1).map(e => e.code);
+      let calls = 0, htmls = []; window.html2canvas = async el => { calls++; htmls.push(el.outerHTML); const c = document.createElement('canvas'); c.width = 10; c.height = 10; return c; };
+      await shareHonorBoard(); D.winners = save; return [calls, htmls[0].includes('صباحي') || htmls[0].includes('Morning') || htmls[0].includes('شيفت'), htmls[0] !== htmls[1]]; });
+    eq(r, [2, true, true]);
+  });
   test('تنبيه المقيّم: الموظف اللي بصم ومتقيّمش بيظهر عند مدير فرعه (بانر + عداد على التاب)، واللي مابصمش لأ', async () => {
     await as(MAHMOUD);
     const r = await p.evaluate(() => { const D = day(DATE); const sv = { att: { ...D.att }, br: { ...D.br }, sh: { ...D.sh }, fr: { ...D.fr }, carry: { ...D.carry } };
