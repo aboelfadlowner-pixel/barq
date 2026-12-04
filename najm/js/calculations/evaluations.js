@@ -41,12 +41,27 @@ const rateArr=(d,f,code)=>rateOf(d,f,code).arr;
 const rateDone=(d,f,code)=>{const a=f==='hy'?peekDay(d).hy?.[code]:rateOf(d,f,code,true).arr;return f==='hy'?hyScore(a)!=null:crit(a)!=null&&(!['br','sh'].includes(f)||v2(d)||a[4]!=null);};
 // التقييم محتاج مراجعة في الدورة دي: ماشي على تقييم من دورة قبل كده (المدير يعدّله أو يدوس تأكيد — مش إجباري)
 const rateStale=(d,f,code)=>{if(!CARRY_FIELDS.includes(f))return false;const r=rateOf(d,f,code,true);return !!r.arr&&r.carried&&(r.from==null||r.from<cycleStart(d));};
+// ---------- الدرجة الكاملة لعدم التقييم (نفس najm_score في الداتابيز) ----------
+// بعد وقت إغلاق اليوم: البند الناقص بياخد الكامل عشان محدش يتظلم من تقصير المقيّم (من settings.autoFullFrom)
+const AUTOFULL_FROM=()=>S.settings.autoFullFrom||'2026-12-05';
+const AUTO_LBL={br:'مدير الفرع',sh:'مدير الشيفت',fr:'مدير الفريش',hy:'الهايجين',cam:'الكاميرات'};
+const closePassed=(e,d)=>!!e&&Date.now()>closeDeadline(d,'|'+shiftGroup(e.shift)).getTime();
+const isAcctEmp=code=>(S.mgrs||S.users||[]).some(u=>u.active!==false&&u.emp_code&&String(u.emp_code)===String(code)&&['branch','shift','fresh','ops'].includes(u.role));
+const autoOn=(d,code,e)=>WORK_ST.includes(peekDay(d).att[code])&&String(d)>=AUTOFULL_FROM()&&!isLeaderBr(e);
+// المدير قيّم الموظف ده بإيده في الدورة (مش مكمّل من دورة قبلها)؟
+function manualIn(code,f,cs,ce){for(let d=cs;d<=ce;d=shiftDay(d,1)){const D=S.days[d];if(D&&D[f]?.[code]&&!D.carry?.[code]?.includes(f))return true;}return false;}
 function mgrStar(d,code,e){
-  const st=peekDay(d).att[code];if(st==='abs'||isOffSt(st))return {mgr:null,mc:false,parts:{br:null,sh:null,fr:null}};   // يوم غياب أو راحة: مفيش نجوم مديرين
-  const b=crit(rateArr(d,'br',code)),s=crit(rateArr(d,'sh',code)),f=crit(rateArr(d,'fr',code)),o=crit(rateArr(d,'ops',code));
+  const st=peekDay(d).att[code];if(st==='abs'||isOffSt(st))return {mgr:null,mc:false,parts:{br:null,sh:null,fr:null},auto:[]};   // يوم غياب أو راحة: مفيش نجوم مديرين
+  let b=crit(rateArr(d,'br',code)),s=crit(rateArr(d,'sh',code)),f=crit(rateArr(d,'fr',code));const o=crit(rateArr(d,'ops',code));const auto=[];
+  // الدورة (4 أيام) خلصت وبعد إغلاق آخر يوم فيها: مدير الفرع / الشيفت / الفريش اللي ماقيّمش بإيده ← الكامل (إلا لو مدير التشغيل قيّم بدله بإيده)
+  if(autoOn(d,code,e)&&!isAcctEmp(code)){const cs=cycleStart(d),ce=cycleEnd(d);
+    if(closePassed(e,ce)){const om=manualIn(code,'ops',cs,ce);
+      if(!manualIn(code,'br',cs,ce)){b=om?null:1;if(!om)auto.push('br');}
+      if(freshOn(e,d)){if(!manualIn(code,'fr',cs,ce)){f=om?null:1;if(!om)auto.push('fr');}}
+      else if(!manualIn(code,'sh',cs,ce)){s=om?null:1;if(!om)auto.push('sh');}}}
   let mgr,mc;
   // مدير التشغيل بيقيّم بدل أي مدير ناقص: نصه بيتاخد من تقييمه (ولو الاتنين قيّموا تقييم التشغيل مبيتحسبش)
   const h1=b??o,h2=(freshOn(e,d)?f:s)??o;   // أقسام الفريش: مدير الفرع + مدير الفريش بس (مدير الشيفت مالوش دعوة)
   mgr=h1==null&&h2==null?null:q25(((h1||0)+(h2||0))/2*mgrK(d));mc=h1!=null&&h2!=null;
-  return {mgr,mc,parts:{br:b,sh:s,fr:f,ops:o}};
+  return {mgr,mc,parts:{br:b,sh:s,fr:f,ops:o},auto};
 }

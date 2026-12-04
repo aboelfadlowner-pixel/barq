@@ -11,16 +11,18 @@ function score(d,code){
   // employees (no login) only get the day's total from the database, not the details
   if(P&&!D.full?.[code])return {st:P.att,att:attStar(P.att),mgr:null,ops:null,parts:{},fresh:freshOn(e,d),bonus:P.bonus?.5:0,base:P.total==null?null:P.total-(P.bonus?.5:0),total:P.total,complete:P.complete,pub:true};
   const att=attStar(st);                                   // البصمة
-  const {mgr,mc,parts}=mgrStar(d,code,e);                  // المدير المباشر (مكمّل من آخر تقييم)
+  const {mgr,mc,parts,auto}=mgrStar(d,code,e);                  // المدير المباشر (مكمّل من آخر تقييم)
   const off=st==='abs'||isOffSt(st);const o=null;   // مدير التشغيل مبقاش بيقيّم الموظفين (بيدي وسام برق)
   const lv=prayLevel(d,code);const pr=off||lv==null||v2(d)?null:lv*CAM_Q;   // صلاة المدير (كل 4 أيام): ملتزم ½ · بيقطع ¼ · مبيصليش 0
-  const pv=D.pray?.[code],bv=D.brk?.[code];const cm=off||(pv==null&&bv==null)?null:(pv||0)*camQ(d)+(bv||0)*camQ(d);   // الكاميرات: الصلاة + البريك (½ + ½ من 3/12، قبلها ¼ + ¼)
-  const h=hyStar(D,code);                                  // الهايجين
+  const pv=D.pray?.[code],bv=D.brk?.[code];let cm=off||(pv==null&&bv==null)?null:(pv||0)*camQ(d)+(bv||0)*camQ(d);   // الكاميرات: الصلاة + البريك (½ + ½ من 3/12، قبلها ¼ + ¼)
+  let h=hyStar(D,code);                                  // الهايجين
+  // بعد إغلاق اليوم: الهايجين والكاميرات اللي ماتقيّموش ← الكامل (وبيتعلّم في auto)
+  if(!off&&autoOn(d,code,e)&&closePassed(e,d)){if(h==null&&!D.hy?.[code]){h=1;auto.push('hy');}if(pv==null||bv==null){cm=((pv??1)+(bv??1))*camQ(d);auto.push('cam');}}
   const bonus=D.bonus[code]?.v||0;                         // التصرف المثالي
   const any=att!=null||mgr!=null||h!=null||pr!=null||cm!=null||bonus>0;
   const base=any?Math.min(5,(att||0)+(mgr||0)+(h||0)+(pr||0)+(cm||0)):null;   // الأساسي من 5
   const total=any?base+bonus:null;                                     // + ½ مثالي (Bonus)
-  return {st,att,mgr,ops:o,hy:h,pray:pr,prayLvl:lv,cam:cm,pv,bv,parts,fresh:freshOn(e,d),bonus,base,total,complete:att!=null&&mc&&(pr!=null||v2(d))&&pv!=null&&bv!=null};
+  return {st,att,mgr,ops:o,hy:h,pray:pr,prayLvl:lv,cam:cm,pv,bv,parts,fresh:freshOn(e,d),bonus,base,total,complete:att!=null&&mc&&(pr!=null||v2(d))&&((pv!=null&&bv!=null)||auto.includes('cam')),auto};
 }
 
 // صلاة المدير في اليوم ده: قرار مدير التشغيل لو في تعارض اتراجع (رأي الكاميرات)، وإلا البند الخامس عند مدير الشيفت ثم الفرع

@@ -324,10 +324,10 @@ end $$;
 grant execute on function public.najm_hr_month(text, text, text) to anon, authenticated;
 
 -- مين من المقيّمين (مدير فرع / شيفت / فريش-ليدر / هايجين / كاميرات) لسه ماقيّمش موظفين بصّموا في اليوم ده — للتنبيه (التقرير بتاع المزامنة بيبعته على الموبايل)
--- الشرط: الموظف بصم اليوم ده. التقييم المكمّل (من الدورة اللي فاتت) بيتحسب متقيّم. الموظف اللي ليه حساب مدير مبيتحسبش إلا للهايجين.
+-- الشرط: الموظف بصم اليوم ده. مدير الفرع / الشيفت / الفريش: لسه ماقيّمش الموظف ده في الدورة الحالية (التقييم المكمّل من دورة قبلها مبيتحسبش). الهايجين والكاميرات كل يوم. الموظف اللي ليه حساب مدير مبيتحسبش إلا للهايجين.
 create or replace function public.najm_unrated(p_day date)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare res jsonb;
+declare res jsonb; cs date := p_day - ((extract(day from p_day)::int - 1) % 4);   -- أول يوم في دورة التقييم (كل 4 أيام)
 begin
   with fac as (select jsonb_array_elements_text(coalesce(data->'leaderBranches', '["المصنع"]'::jsonb)) b from najm_settings
                where id = 1 and coalesce(data->>'hideFactory', 'true') <> 'false'),
@@ -344,7 +344,9 @@ begin
     where case u.role
       when 'hygiene' then p.hy is null
       else not exists (select 1 from najm_users x where x.active and x.emp_code = p.code) and
-        case u.role when 'branch' then p.br is null when 'shift' then p.sh is null when 'fresh' then p.fr is null
+        case u.role when 'branch' then not public.najm_manual_in_cycle(p.code, cs, p_day, 'br')
+                    when 'shift' then not public.najm_manual_in_cycle(p.code, cs, p_day, 'sh')
+                    when 'fresh' then not public.najm_manual_in_cycle(p.code, cs, p_day, 'fr')
                     when 'cameras' then (p.pray is null or p.brk is null) end
     end),
   c as (select username, count(*) n, jsonb_agg(jsonb_build_object('code', code, 'name', ename) order by code) list from m group by username)

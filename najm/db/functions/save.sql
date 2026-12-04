@@ -59,7 +59,7 @@ begin
                        when 'brk' then to_jsonb(r.brk)
                        when 'bonus' then jsonb_build_object('v', r.bonus, 'note', r.bonus_note)
                        else to_jsonb(case u.role when 'branch' then r.br when 'shift' then r.sh when 'fresh' then r.fr
-                                                 when 'hygiene' then r.hy else r.ops end) end;
+                                                 when 'hygiene' then r.hy else case when p_key->>'as' = 'hy' then r.hy else r.ops end end) end;
     if u.role = 'ops' and coalesce(trim(p_key->>'reason'), '') = '' and (
          k_day < today - 1
       or exists (select 1 from najm_winners w join najm_employees e on e.code = k_code
@@ -86,7 +86,7 @@ begin
   elsif p_kind = 'rate' then
     arr := case when del then null else array(select (case when v = 'null'::jsonb then null else v::text::smallint end)
                                              from jsonb_array_elements(p_data) v) end;
-    if u.role = 'hygiene' then
+    if u.role = 'hygiene' or (u.role = 'ops' and p_key->>'as' = 'hy') then   -- مدير التشغيل بيقيّم الهايجين بدل المقيّم المتأخر (as = hy)
       -- اللبس: 5 بنود — التيشرت إجباري (0 لـ 2)، والباقي 0 لـ 2 أو −1 «مش مطلوب»
       if arr is not null and (coalesce(array_length(arr, 1), 0) <> 5 or coalesce(arr[1], 0) not between 0 and 2
           or exists (select 1 from generate_series(2, 5) i where coalesce(arr[i], 0) not between -1 and 2)) then

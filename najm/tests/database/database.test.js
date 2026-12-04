@@ -40,6 +40,26 @@ const PRIVATE_FN = ['najm_auth', 'najm_in_scope', 'najm_score', 'najm_emp_auth',
     const f = async (d, b, cfg) => (await db.query("select najm_fresh_dept($1, $2, $3::jsonb) d", [d, b, JSON.stringify(cfg)])).rows[0].d;
     eq([await f('قسم الفاكهه', 'عين شمس', {}), await f('قسم البقاله', 'عين شمس', {}), await f('قسم الفاكهه', 'عين شمس', { freshStrictDepts: [] })], ['قسم الفاكهه', null, null]);
   });
+  test('الدرجة الكاملة لعدم التقييم: بعد وقت الإغلاق الهايجين والكاميرات ومدير الفرع والشيفت الناقصين بياخدوا الكامل (وبتتعلّم auto)، واللي قيّم بإيده بيتحسب', async () => {
+    const code = (await db.query("select code from najm_employees where code not in (select emp_code from najm_users where emp_code is not null) limit 1")).rows[0].code;
+    const cfg = JSON.stringify({ autoFullFrom: '2026-01-01', scoreV2From: '2026-01-01', freshDepts: [] });
+    const sc = async d => (await db.query("select najm_score(r, 'قسم الكاشير', $2::jsonb) s from najm_ratings r where r.code=$1 and r.day=$3", [code, cfg, d])).rows[0].s;
+    await db.query("delete from najm_ratings where code=$1 and day between '2026-01-01' and '2026-01-31'", [code]);
+    await db.query("insert into najm_ratings(day, code, att) values ('2026-01-05',$1,'on'),('2026-01-09',$1,'on')", [code]);
+    const a = await sc('2026-01-05');
+    eq([a.total, a.base, [...a.auto].sort(), a.complete], [5, 5, ['br', 'cam', 'hy', 'sh'], true]);
+    // مدير الشيفت قيّم في الدورة (5 لـ 8) بإيده ← نصه بيتحسب من تقييمه مش الكامل
+    await db.query("update najm_ratings set sh='{1,1,1,1}', carry='{}' where code=$1 and day='2026-01-05'", [code]);
+    const b = await sc('2026-01-05');
+    eq([b.mgr_star, [...b.auto].sort()], [0.75, ['br', 'cam', 'hy']]);
+    // الهايجين «مش مطلوب» لكل البنود = اتقيّم (مش ناقص) ← مفيش درجة كاملة
+    await db.query("update najm_ratings set hy='{-1,-1,-1,-1,-1}' where code=$1 and day='2026-01-09'", [code]);
+    eq(!(await sc('2026-01-09')).auto.includes('hy'), true);
+    // قبل autoFullFrom مفيش حاجة بتتغيّر
+    const old = (await db.query("select najm_score(r, 'قسم الكاشير', $2::jsonb) s from najm_ratings r where r.code=$1 and r.day='2026-01-05'", [code, JSON.stringify({ autoFullFrom: '2026-02-01', scoreV2From: '2026-01-01', freshDepts: [] })])).rows[0].s;
+    eq([old.auto.length, old.total], [0, 2.25]);
+    await db.query("delete from najm_ratings where code=$1 and day between '2026-01-01' and '2026-01-31'", [code]);
+  });
   test('كل الجداول موجودة', async () => {
     const have = (await q("select tablename from pg_tables where schemaname='public'")).map(r => r.tablename);
     eq(TABLES.filter(t => !have.includes(t)), []);
