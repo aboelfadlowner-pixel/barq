@@ -109,7 +109,11 @@ function mgrProfileHTML(u,self){
     const C=S.cards.filter(c=>c.by===u.username).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
     if(u.role!=='hygiene')given=`<div class="card"><h3>🟨🟥🟩 الكروت اللي اديتها</h3>${C.map(c=>{const st=CARD_STATUS[cardStatus(c)]||['',''];return `<div class="small" style="margin:4px 0"><i class="fcard ${c.color}"></i> <b>${esc(c.date)}</b> — ${esc(emp(c.code)?.name||c.code)}: ${esc(c.reason)} ${cardStatus(c)==='approved'?'':`<span class="badge ${st[1]}">${st[0]}</span>`}</div>`;}).join('')||'<div class="small muted">مفيش</div>'}</div>`;
   }
+<<<<<<< HEAD
+  if(ops&&self)mgrs=mgrRateBoxHTML()+mgrRankHTML();
+=======
   if(ops&&self)mgrs=mgrRankHTML()+mgrRateBoxHTML();
+>>>>>>> origin/main
   const hc=(u.role==='headcashier'&&self&&me)?empCardsHTML(me):'';   // هيد الكاشير موظف كمان: نجومه وشهره زي باقي الموظفين
   return `<div style="max-width:980px;margin:0 auto">${head}${hc?`<div style="margin-bottom:12px">${hc}</div>`:''}${ops?`${tasks}${closeBar}${pend}`:`<div class="grid g-2" style="margin-bottom:12px">${tasks||''}${league}</div>${closeBar}${where}`}<div class="grid g-2">${team}${given}${hist}</div>${mgrs}
     ${self&&ops?`<div class="row" style="margin-top:10px"><button class="btn sm" onclick="mgrChangePin()">🔑 تغيير الرقم السري</button><button class="btn sm" onclick="openLogin()">خروج</button></div>`:''}</div>`;
