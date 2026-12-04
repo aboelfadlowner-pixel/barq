@@ -6,7 +6,7 @@ function crit(arr){if(!arr||arr.length<4)return null;const a=arr.slice(0,4);if(a
 const isLeaderBr=e=>(S.settings.leaderBranches||['المصنع']).includes(e?.branch);
 const ratingGroups=()=>S.settings.ratingGroups||[];
 const groupOf=code=>ratingGroups().find(g=>(g.members||[]).map(String).includes(String(code)))||null;
-const isFresh=e=>isLeaderBr(e)||((S.settings.freshDepts||[]).includes(e?.dept)&&!(S.settings.freshExceptBranches||['عين شمس']).includes(e?.branch));   // عين شمس مفيهاش مدير فريش: مدير الفرع + مدير الشيفت
+const isFresh=e=>isLeaderBr(e)||((S.settings.freshDepts||[]).includes(e?.dept)&&(!(S.settings.freshExceptBranches||['عين شمس']).includes(e?.branch)||(S.settings.freshStrictDepts||['قسم الفاكهه']).includes(e?.dept)));   // عين شمس مفيهاش مدير فريش: مدير الفرع + مدير الشيفت
 // الحساب بيعتبر القسم فريش من تاريخ معيّن (settings.freshFrom[القسم] = أول يوم) — عشان قسم يتضاف في نص السنة من غير ما أرقام الشهور اللي فاتت تتغيّر
 const freshOn=(e,d)=>isFresh(e)&&!(S.settings.freshFrom?.[e.dept]&&String(d)<String(S.settings.freshFrom[e.dept]));
 // direct manager star: half branch manager + half shift manager; in fresh-food departments a third each with the fresh-food manager

@@ -5,7 +5,9 @@ create or replace function public.najm_fresh_dept(p_dept text, p_branch text, p_
 returns text language sql stable set search_path = public as $$
   -- المصنع (leaderBranches): مدير المصنع + ليدر القسم، من غير شيفتات — بيتحسب زي الفريش (نص / نص)
   select case when p_branch = any (array(select jsonb_array_elements_text(coalesce(p_settings->'leaderBranches', '["المصنع"]'::jsonb)))) then '__leader'
-              when p_branch = any (array(select jsonb_array_elements_text(coalesce(p_settings->'freshExceptBranches', '["عين شمس"]'::jsonb)))) then null
+              -- الفاكهه (freshStrictDepts) فريش في كل الفروع: مدير الفريش + مدير الفرع بس، مدير الشيفت مبيقيّمهاش حتى في الفروع المستثناة
+              when p_branch = any (array(select jsonb_array_elements_text(coalesce(p_settings->'freshExceptBranches', '["عين شمس"]'::jsonb))))
+                   and not (p_dept = any (array(select jsonb_array_elements_text(coalesce(p_settings->'freshStrictDepts', '["قسم الفاكهه"]'::jsonb))))) then null
               else p_dept end;
 $$;
 revoke all on function public.najm_fresh_dept(text, text, jsonb) from public, anon, authenticated;

@@ -242,6 +242,10 @@ const { test, run, eq, ok, browser, openApp } = require('../helpers');
       const r = [freshOn(e, '2026-11-30'), freshOn(e, '2026-12-01'), freshOn({ dept: 'قسم البقاله' }, '2026-11-30'), freshOn({ dept: 'قسم تاني' }, '2026-12-05')];
       [S.settings.freshDepts, S.settings.freshFrom] = keep; return r; }), [false, true, true, false]);
   });
+  test('الفاكهه فريش حتى في عين شمس (مدير الشيفت مبيقيّمهاش)، والبقاله في عين شمس زي الأول', async () => {
+    eq(await ev(() => { const k = S.settings.freshDepts; S.settings.freshDepts = ['قسم البقاله', 'قسم الفاكهه'];
+      const r = [isFresh({ dept: 'قسم الفاكهه', branch: 'عين شمس' }), isFresh({ dept: 'قسم البقاله', branch: 'عين شمس' }), isFresh({ dept: 'قسم الفاكهه', branch: 'البيطاش الرئيسي' })]; S.settings.freshDepts = k; return r; }), [true, false, true]);
+  });
   test('تقييم المدير بيكمّل جوه الشهر بس (يوم 1 من غير تقييم قديم)', async () => {
     eq(await ev(() => { const e = activeEmps()[0], c = e.code; const keep = [S.days['2026-11-28'], S.days['2026-11-30'], S.days['2026-12-01']];
       S.days['2026-11-28'] = { ...EMPTY_DAY, br: { [c]: [2, 2, 2, 2, 2] }, att: { [c]: 'on' }, carry: {} };

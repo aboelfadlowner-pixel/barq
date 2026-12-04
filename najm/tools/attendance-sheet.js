@@ -27,8 +27,9 @@ const out = []; let blocks = 0; const EMPS = {}; const OUTS = new Set();
 for (const name of wb.SheetNames) {
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: false, defval: '' });
   for (let i = 0; i < rows.length; i++) {
-    if (norm(rows[i][0]) !== norm('الكود')) continue;
-    const code = String(rows[i][1] ?? '').trim(); if (!code) continue;
+    // عنوان «الكود» ممكن يبقى في أي عمود (التخطيط الجديد بيبدأ من عمود 2) — بنعتمد عليه لما يكون في نفس الصف «الاسم»، والكود أول خانة مليانة بعده
+    const cj = rows[i].findIndex(x => norm(x) === norm('الكود')); if (cj < 0 || !rows[i].some(x => norm(x) === norm('الاسم'))) continue;
+    let code = ''; for (let k = cj + 1; k < cj + 4; k++) { const v = String(rows[i][k] ?? '').trim(); if (v) { code = v; break; } } if (!code) continue;
     let h = -1; for (let k = i + 1; k < Math.min(i + 6, rows.length); k++) if (rows[k].some(c => norm(c) === norm('معاد الورديه'))) { h = k; break; }
     if (h < 0) continue;
     const H = rows[h].map(norm); const ix = n => H.indexOf(norm(n));
