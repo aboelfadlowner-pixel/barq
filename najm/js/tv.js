@@ -65,12 +65,16 @@ function tvEmbAfter(){   // بيتنادى بعد كل render
 }
 // the most recent day (today or up to 3 days back) whose man of the day was announced for this branch
 function tvWinnerDay(b=TVB){for(let i=0;i<4;i++){const d=new Date(DATE);d.setDate(d.getDate()-i);const k=ymd(d);const W=Object.entries(peekDay(k).winners||{}).filter(([g])=>g.startsWith(b+'|'));if(W.length)return {day:k,list:W.flatMap(([g,codes])=>codes.map(c=>({e:emp(c),sh:g.split('|')[1]}))).filter(x=>x.e)};}return null;}
+// شارة الكابتن: 6 منتجات في الصفحة، والباقي في صفحات تانية (مفيش حاجة بتتخفي)
+const CAP_PER=6;
+function capSkus(m,b){const g=new Set();for(const c of captainsIn(m,DATE,e=>e.branch===b))g.add(c.sku);return g.size;}
+function capScenes(m,b){const n=capSkus(m,b);return Array.from({length:Math.ceil(n/CAP_PER)},(_,i)=>()=>sceneCaptain(i,b));}
 function tvScenes(){   // كل مشهد: {f: الدالة, b: الفرع بتاعه (null = على مستوى الشركة)}
   const m=monthOf(DATE);
   if(!tvMany()){
     const L=[sceneDay];
     if(tvTgt()&&tgtUnits(TVB,m,true).some(d=>deptProgress(m,TVB,d,DATE)?.pct!=null))L.push(sceneLeague);
-    if(captainsIn(m,DATE,e=>e.branch===TVB).length)L.push(sceneCaptain);
+    L.push(...capScenes(m,TVB));
     if(tvBranches().includes(TVB))L.push(sceneCards);
     if(ranks().rows.length)L.push(sceneCups,scenePlayer);
     if(managers().length)L.push(sceneManagers);
@@ -80,7 +84,7 @@ function tvScenes(){   // كل مشهد: {f: الدالة, b: الفرع بتا�
   const bs=tvBranches();const L=[{f:sceneBranches,b:null}];
   for(const b of bs){L.push({f:sceneDay,b});
     if(tvTgt()&&tgtUnits(b,m,true).some(d=>deptProgress(m,b,d,DATE)?.pct!=null))L.push({f:sceneLeague,b});
-    if(captainsIn(m,DATE,e=>e.branch===b).length)L.push({f:sceneCaptain,b});}
+    for(const f of capScenes(m,b))L.push({f,b});}
   L.push({f:sceneCards,b:null});
   if(ranks().rows.length){L.push({f:sceneCups,b:null});for(const b of bs)L.push({f:scenePlayer,b});}
   if(managers().length)L.push({f:sceneManagers,b:null});
@@ -146,7 +150,7 @@ function sceneCards(){
   <div style="display:grid;grid-template-columns:repeat(${Math.max(1,bs.length)},1fr);gap:26px;height:calc(100% - 78px)">${bs.map(col).join('')}</div>`;
 }
 function awardCard(x,size='',dayLabel){const e=x.e;const s=score(x.day||DATE,e.code);return `<div class="tv-award ${size}">${medalSVG('md'+e.code+size)}
-  <div class="tv-crown">👑</div><div style="display:flex;justify-content:center">${tvPh(e,size==='xs'?150:size==='sm'?180:230,true)}</div>
+  <div class="tv-crown">👑</div><div style="display:flex;justify-content:center">${tvPh(e,size==='xxs'?110:size==='xs'?150:size==='sm'?180:230,true)}</div>
   <div class="nm">${esc(e.name)}</div>
   <div class="meta">${esc(e.dept)} · كود <b style="color:#fff">${esc(e.code)}</b>${x.sh?` · شيفت ${esc(x.sh)}`:''}</div>
   ${s.total!=null?`<div style="margin-top:6px">${tvStars(s.total)}</div>`:''}
@@ -155,7 +159,7 @@ function sceneDay(){
   const W=tvWinnerDay();
   const dayName=W?(W.day===DATE?'النهارده':new Date(W.day).toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'})):'';
   let left;
-  if(W){const n=W.list.length;const size=n===1?'':n===2?'sm':'xs';left=`<div class="tv-glass tv-winners">${W.list.map(x=>awardCard({...x,day:W.day},size)).join('')}</div>`;}
+  if(W){const n=W.list.length;const size=n===1?'':n===2?'sm':n===3?'xs':'xxs';left=`<div class="tv-glass tv-winners">${W.list.map(x=>awardCard({...x,day:W.day},size)).join('')}</div>`;}
   else left=`<div class="tv-glass tv-winners"><div class="tv-empty">${medalSVG('mx').replace('class="medal"','style="width:220px"')}<div>رجل اليوم بيتعلن بعد تقييم المديرين</div></div></div>`;
   const R=rankGroup(DATE,activeEmps().filter(e=>e.branch===TVB)).slice(0,5);
   return `<div class="tv-h">🏆 رجل اليوم <small>${W?'— '+dayName:''}</small></div>
@@ -174,12 +178,12 @@ function sceneLeague(){
    ${L.map(x=>{const c=x.p.pct>=pace?'ok':x.p.pct>=pace*.8?'mid':'low';return `<div class="tv-bar"><div class="v">${fmt(x.p.pct)}%</div><div class="col ${c}" style="height:${h(x.p.pct)}%">${x.caps?'<div class="tv-capb">C</div>':''}</div><div class="lb">${esc(x.d.replace(/^قسم /,''))}<div style="font-size:18px;color:var(--muted)">${x.p.type==='sales'?'مبيعات':'تشغيلي'}</div></div></div>`;}).join('')}
    </div></div>`;
 }
-function sceneCaptain(){
-  const m=monthOf(DATE);const caps=captainsIn(m,DATE,e=>e.branch===TVB);
+function sceneCaptain(pg=0,br=TVB){
+  const m=monthOf(DATE);const caps=captainsIn(m,DATE,e=>e.branch===br);
   const g={};for(const c of caps)(g[c.sku]||(g[c.sku]={...c,people:[]})).people.push(emp(c.code));
-  const L=Object.values(g).sort((a,b)=>(b.pct||0)-(a.pct||0)).slice(0,6);
-  return `<div class="tv-h">🎗️ شارة الكابتن <small>— المنتجات اللي مركزين عليها الشهر ده</small></div>
-  <div class="tv-caps">${L.map(c=>{const p=Math.min(100,c.pct||0);return `<div class="tv-capcard"><div class="t">${esc(c.name)}</div>
+  const ALL=Object.values(g).sort((a,b)=>(b.pct||0)-(a.pct||0));const L=ALL.slice(pg*CAP_PER,(pg+1)*CAP_PER);const pages=Math.ceil(ALL.length/CAP_PER);
+  return `<div class="tv-h">🎗️ شارة الكابتن <small>— المنتجات اللي مركزين عليها الشهر ده${pages>1?` · صفحة ${fmt(pg+1)} من ${fmt(pages)}`:''}</small></div>
+  <div class="tv-caps${L.length>3?' dense':''}">${L.map(c=>{const p=Math.min(100,c.pct||0);return `<div class="tv-capcard"><div class="t">${esc(c.name)}</div>
     <div class="ring" style="background:conic-gradient(#ffd54a ${p*3.6}deg,rgba(255,255,255,.18) 0)"><div style="width:118px;height:118px;border-radius:50%;background:#4a35b8;display:flex;align-items:center;justify-content:center">${fmt(c.pct)}%</div></div>
     <div class="ppl" style="margin-top:10px">${c.people.filter(Boolean).map(e=>tvPh(e,62)).join('')}</div>
     <div class="names">${c.people.filter(Boolean).map(e=>esc(e.name.split(' ').slice(0,2).join(' '))).join(' · ')}</div>
